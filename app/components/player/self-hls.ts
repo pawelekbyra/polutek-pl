@@ -71,6 +71,41 @@ export function connectionStartEstimate(connection: NetworkInformationLike | und
   return Math.round(Math.min(Math.max(mbps, 0.3), 10) * 1_000_000 * 0.8);
 }
 
+/** Renew the delivery token before a request when it expires within this window. */
+export const TOKEN_RENEW_BEFORE_MS = 30_000;
+/** Longest a request waits for a token renewal before going out anyway. */
+export const TOKEN_RENEW_WAIT_MS = 10_000;
+/** Requests do not start a renewal more often than this (a client clock far ahead would renew on every segment). */
+export const TOKEN_RENEW_MIN_GAP_MS = 10_000;
+
+/**
+ * `ensureFreshToken` for hls.js requests: when the newest token expires within TOKEN_RENEW_BEFORE_MS (a
+ * tab that slept or a pause longer than the token) the request waits for a renewal, at most
+ * TOKEN_RENEW_WAIT_MS, then goes out anyway (the 401/403 retry renews again). Renewals started from here
+ * are TOKEN_RENEW_MIN_GAP_MS apart.
+ */
+export function createTokenFreshener(input: {
+  expiresAt: () => number | null;
+  renew: () => Promise<unknown>;
+  now?: () => number;
+}): () => Promise<void> {
+  const now = input.now ?? Date.now;
+  let lastStart = Number.NEGATIVE_INFINITY;
+  let pending: Promise<unknown> | null = null;
+  return async () => {
+    const expiresAt = input.expiresAt();
+    if (!expiresAt || expiresAt - now() > TOKEN_RENEW_BEFORE_MS) return;
+    if (!pending) {
+      if (now() - lastStart < TOKEN_RENEW_MIN_GAP_MS) return;
+      lastStart = now();
+      pending = input.renew().catch(() => null).finally(() => { pending = null; });
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([pending, new Promise((resolve) => { timer = setTimeout(resolve, TOKEN_RENEW_WAIT_MS); })]);
+    clearTimeout(timer);
+  };
+}
+
 /** 401/403 retries per request: the token is renewed meanwhile and the retry uses it. */
 export const HLS_AUTH_RETRIES = 3;
 

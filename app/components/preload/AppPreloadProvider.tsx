@@ -9,7 +9,7 @@ import { readPlaybackPlan } from "@/lib/video-api-contracts/contracts";
 import { resolvePlaybackViewerKey } from "./playback-viewer-key";
 import type { InitialPlaybackPlan } from "./initial-playback-plan";
 import { isUpcomingPremiere } from "@/lib/premiere";
-import { isPlayablePlaybackPlan } from "../playback-plan-state";
+import { isPlayablePlaybackPlan, isStalePlaybackPlan } from "../playback-plan-state";
 import { MediaWarmup, isConstrainedConnection, type ConnectionLike, type WarmupInput } from "./media-warmup";
 import { usePassActivated } from "../premium-pass/pass-activation";
 
@@ -140,7 +140,8 @@ export function AppPreloadProvider({
 
     const cacheKey = `${requestViewerKey}\u0000${videoId}`;
     const existing = playbackRecords.current.get(cacheKey);
-    if (existing?.status === "ready") return Promise.resolve(existing.plan);
+    if (existing?.status === "ready" && !isStalePlaybackPlan(existing.plan)) return Promise.resolve(existing.plan);
+    if (existing?.status === "ready") playbackRecords.current.delete(cacheKey);
     if (existing?.promise) return existing.promise;
 
     const requestId = ++requestIdRef.current;
@@ -245,6 +246,11 @@ export function AppPreloadProvider({
     if (!viewerKey) return null;
     const record = playbackRecords.current.get(`${viewerKey}\u0000${videoId}`);
     if (record?.viewerKey !== viewerKey || record.status !== "ready") return null;
+    // A delivery token lives 5 minutes (protected videos): a plan kept longer is asked for again.
+    if (isStalePlaybackPlan(record.plan)) {
+      playbackRecords.current.delete(`${viewerKey}\u0000${videoId}`);
+      return null;
+    }
     return record.plan;
   }, [viewerKey]);
 

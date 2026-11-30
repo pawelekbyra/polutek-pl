@@ -173,3 +173,16 @@ export function isPlayablePlaybackPlan(
       (!expectedVideoId || plan.videoId === expectedVideoId),
   );
 }
+
+/** A kept (preloaded or server-seeded) plan with less delivery-token time left than this is not reused. */
+export const STALE_PLAN_REMAINING_MS = 150_000;
+
+/**
+ * True when a kept plan's signed delivery token is about to expire (or has): protected videos get 5 minute
+ * tokens (DP05), so a plan warmed on hover or seeded by the server and used minutes later must be asked for
+ * again instead of mounting a player that starts with an expired URL. A plan without expiry is never stale.
+ */
+export function isStalePlaybackPlan(plan: PlaybackPlan | null, nowMs: number = Date.now()): boolean {
+  const expiresAt = plan?.source?.expiresAt ? new Date(plan.source.expiresAt).getTime() : NaN;
+  return Number.isFinite(expiresAt) && expiresAt - nowMs < STALE_PLAN_REMAINING_MS;
+}

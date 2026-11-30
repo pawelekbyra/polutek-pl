@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import Hls from 'hls.js';
 import {
   HLS_AUTH_RETRIES,
+  TOKEN_RENEW_BEFORE_MS,
+  TOKEN_RENEW_MIN_GAP_MS,
+  TOKEN_RENEW_WAIT_MS,
   buildSelfHlsConfig,
+  createTokenFreshener,
   connectionStartEstimate,
   streamIdentity,
   withCurrentToken,
@@ -97,5 +101,63 @@ describe('own HLS player helpers', () => {
     // the manifest and playlists are covered too
     expect(cfg.manifestLoadPolicy!.default.errorRetry!.shouldRetry).toBeTypeOf('function');
     expect(cfg.playlistLoadPolicy!.default.errorRetry!.shouldRetry).toBeTypeOf('function');
+  });
+});
+
+describe('createTokenFreshener (hls.js requests after a pause or a slept tab)', () => {
+  it('does nothing while the token has more than the renew window left', async () => {
+    let now = 1_000_000;
+    const renew = vi.fn(async () => null);
+    const ensure = createTokenFreshener({ expiresAt: () => now + 4 * 60_000, renew, now: () => now });
+    await ensure();
+    expect(renew).not.toHaveBeenCalled();
+    expect(createTokenFreshener({ expiresAt: () => null, renew, now: () => now })).toBeTypeOf('function');
+    await createTokenFreshener({ expiresAt: () => null, renew, now: () => now })();
+    expect(renew).not.toHaveBeenCalled();
+  });
+
+  it('waits for the renewal when the token is expiring or expired (resume after a long pause)', async () => {
+    const now = 1_000_000;
+    let release!: () => void;
+    const renew = vi.fn(() => new Promise<void>((resolve) => { release = resolve; }));
+    const ensure = createTokenFreshener({ expiresAt: () => now - 60_000, renew, now: () => now });
+    let done = false;
+    const run = ensure().then(() => { done = true; });
+    await Promise.resolve();
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(done).toBe(false);
+    release();
+    await run;
+    expect(done).toBe(true);
+  });
+
+  it('gives up waiting after TOKEN_RENEW_WAIT_MS and lets the request go out', async () => {
+    vi.useFakeTimers();
+    try {
+      const renew = vi.fn(() => new Promise<void>(() => undefined));
+      const ensure = createTokenFreshener({ expiresAt: () => Date.now() + TOKEN_RENEW_BEFORE_MS - 1, renew });
+      let done = false;
+      void ensure().then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(TOKEN_RENEW_WAIT_MS - 1);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('concurrent requests share one renewal; a failed renewal is not restarted by every segment', async () => {
+    let now = 1_000_000;
+    const renew = vi.fn(async () => { throw new Error('network'); });
+    const ensure = createTokenFreshener({ expiresAt: () => now - 1, renew, now: () => now });
+    await Promise.all([ensure(), ensure(), ensure()]);
+    expect(renew).toHaveBeenCalledTimes(1);
+    now += TOKEN_RENEW_MIN_GAP_MS - 1;
+    await ensure();
+    expect(renew).toHaveBeenCalledTimes(1);
+    now += 2;
+    await ensure();
+    expect(renew).toHaveBeenCalledTimes(2);
   });
 });

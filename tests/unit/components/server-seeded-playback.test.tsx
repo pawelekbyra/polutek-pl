@@ -84,13 +84,13 @@ function Probe({ onReady }: { onReady: (api: ReturnType<typeof useAppPreload>) =
   return null;
 }
 
-function Tree({ children, viewerKey = "anonymous" }: { children?: React.ReactNode; viewerKey?: string }) {
+function Tree({ children, viewerKey = "anonymous", plan = readyPlan("hero") }: { children?: React.ReactNode; viewerKey?: string; plan?: PlaybackPlan }) {
   return (
     <QueryClientProvider client={new QueryClient()}>
       <AppPreloadProvider
         selectedVideo={hero}
         allVideos={allVideos}
-        initialPlayback={{ videoId: "hero", viewerKey, plan: readyPlan("hero") }}
+        initialPlayback={{ videoId: "hero", viewerKey, plan }}
       >
         {children}
       </AppPreloadProvider>
@@ -212,5 +212,54 @@ describe("warming other videos", () => {
     const api = await getApi();
     await act(async () => { await api.warmVideo("members", { priority: "critical" }); });
     expect(planRequests()).toHaveLength(1);
+  });
+});
+
+describe("delivery tokens are short (DP05): a kept plan is not reused near its expiry", () => {
+  const expiringIn = (ms: number): PlaybackPlan => {
+    const plan = readyPlan("hero");
+    return { ...plan, source: { ...plan.source!, expiresAt: new Date(Date.now() + ms).toISOString() } };
+  };
+  const heroRequests = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/media-source/hero"));
+
+  async function mountWith(plan: PlaybackPlan) {
+    // What the server answers when it is asked again: a fresh 5 minute token.
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(expiringIn(5 * 60_000)), { status: 200 }));
+    let api: ReturnType<typeof useAppPreload> = null;
+    render(
+      <Tree plan={plan}>
+        <Probe onReady={(value) => { api = value; }} />
+      </Tree>,
+    );
+    await act(async () => {});
+    return api!;
+  }
+
+  it("a seeded plan with most of its 5 minutes left is handed out as it is", async () => {
+    const seeded = expiringIn(4 * 60_000);
+    const api = await mountWith(seeded);
+    expect(api.getPlaybackPlan("hero")).toEqual(seeded);
+    await act(async () => { await api.warmVideo("hero", { priority: "critical" }); });
+    expect(heroRequests()).toHaveLength(0);
+  });
+
+  it("a seeded plan that is about to expire (or expired) is replaced by a fresh one from the server, never handed out", async () => {
+    for (const leftMs of [60_000, -10_000]) {
+      cleanup();
+      fetchMock.mockClear();
+      const api = await mountWith(expiringIn(leftMs));
+      expect(heroRequests().length).toBeGreaterThanOrEqual(1);
+      const handed = api.getPlaybackPlan("hero");
+      expect(handed).not.toBeNull();
+      expect(new Date(handed!.source!.expiresAt!).getTime() - Date.now()).toBeGreaterThan(4 * 60_000);
+    }
+  });
+
+  it("when the server cannot be reached the stale plan is still not handed out", async () => {
+    fetchMock.mockImplementation(async () => { throw new Error("offline"); });
+    let api: ReturnType<typeof useAppPreload> = null;
+    render(<Tree plan={expiringIn(10_000)}><Probe onReady={(value) => { api = value; }} /></Tree>);
+    await act(async () => {});
+    expect(api!.getPlaybackPlan("hero")).toBeNull();
   });
 });

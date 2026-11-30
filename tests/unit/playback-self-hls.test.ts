@@ -3,7 +3,7 @@ import { PlaybackService } from '@/lib/modules/playback';
 import { createAppContext } from '@/lib/modules/shared/app-context';
 import { checkVideoAccess } from '@/lib/modules/access';
 import { parseSelfHlsObjectKey } from '@/lib/modules/playback/application/self-hls-plan';
-import { SelfHlsTokenService } from '@/lib/modules/playback/infrastructure/self-hls-token.service';
+import { SELF_HLS_PROTECTED_DEFAULT_TTL_SECONDS, SelfHlsTokenService } from '@/lib/modules/playback/infrastructure/self-hls-token.service';
 import { verifyToken } from '@/workers/hls-edge/worker.mjs';
 import { resolvePlaybackSource } from '@/app/components/playback-source';
 import type { Actor } from '@/lib/modules/shared/actor';
@@ -285,17 +285,18 @@ describe('SELF_HLS playback plan', () => {
       delete process.env.HLS_PUBLIC_TOKEN_MARKER;
     });
 
-    it('protected video (LOGGED_IN): 30 minute token without the public marker', async () => {
+    it('protected video (LOGGED_IN): 5 minute token (DP05) without the public marker', async () => {
       const r = await plan(user);
-      expect(ttlOf(r)).toBeGreaterThan(30 * 60 - 5);
-      expect(ttlOf(r)).toBeLessThanOrEqual(30 * 60);
+      expect(ttlOf(r)).toBeGreaterThan(5 * 60 - 5);
+      expect(ttlOf(r)).toBeLessThanOrEqual(5 * 60);
+      expect(r.source!.expiresAt).toBeDefined();
       expect(tokenOf(r).endsWith('.pub')).toBe(false);
     });
 
     it.each(['PAID', 'SOMETHING_UNKNOWN'])('tier %s is protected too (raw tier, never public by default)', async (tier) => {
       prisma.video.findUnique.mockResolvedValue(video({ tier }));
       const r = await plan(user);
-      expect(ttlOf(r)).toBeLessThanOrEqual(30 * 60);
+      expect(ttlOf(r)).toBeLessThanOrEqual(5 * 60);
       expect(tokenOf(r).endsWith('.pub')).toBe(false);
     });
 
@@ -323,7 +324,7 @@ describe('SELF_HLS playback plan', () => {
     });
 
     it('a pass that ends sooner than the TTL caps the token; a lifetime pass keeps the full TTL', async () => {
-      const endsIn = 10 * 60;
+      const endsIn = 3 * 60;
       vi.mocked(checkVideoAccess).mockResolvedValue({
         ok: true,
         data: { hasAccess: true, premiumPassGated: true, premiumPassUntil: new Date(Date.now() + endsIn * 1000).toISOString() },
@@ -333,16 +334,20 @@ describe('SELF_HLS playback plan', () => {
       expect(ttlOf(capped)).toBeGreaterThan(endsIn - 5);
 
       vi.mocked(checkVideoAccess).mockResolvedValue({ ok: true, data: { hasAccess: true, premiumPassGated: true } } as never);
-      expect(ttlOf(await plan(user))).toBeGreaterThan(30 * 60 - 5);
+      expect(ttlOf(await plan(user))).toBeGreaterThan(5 * 60 - 5);
     });
 
     it('TTLs are configurable, clamped, and fall back on garbage', async () => {
       process.env.HLS_TOKEN_TTL_PROTECTED_SECONDS = '900';
       expect(ttlOf(await plan(user))).toBeLessThanOrEqual(900);
+      expect(ttlOf(await plan(user))).toBeGreaterThan(900 - 5);
       process.env.HLS_TOKEN_TTL_PROTECTED_SECONDS = '5';
       expect(SelfHlsTokenService.ttlSeconds({ isPublic: false })).toBe(300);
       process.env.HLS_TOKEN_TTL_PROTECTED_SECONDS = 'abc';
-      expect(SelfHlsTokenService.ttlSeconds({ isPublic: false })).toBe(1800);
+      expect(SelfHlsTokenService.ttlSeconds({ isPublic: false })).toBe(300);
+      delete process.env.HLS_TOKEN_TTL_PROTECTED_SECONDS;
+      expect(SelfHlsTokenService.ttlSeconds({ isPublic: false })).toBe(SELF_HLS_PROTECTED_DEFAULT_TTL_SECONDS);
+      expect(SELF_HLS_PROTECTED_DEFAULT_TTL_SECONDS).toBe(300);
       process.env.HLS_TOKEN_TTL_PUBLIC_SECONDS = '7200';
       expect(SelfHlsTokenService.ttlSeconds({ isPublic: true })).toBe(7200);
     });
