@@ -26,11 +26,13 @@ Numeracja §4.x jest stabilna: odwołują się do niej komentarze w kodzie i tes
 
 ## 1. Czym jest produkt
 
-- **Kierunek (decyzja właściciela 2026-10-13, zastępuje decyzje z 2026-09-22 „jeden kanał” i „serwis niekomercyjny”):** platforma wielu twórców. Każdy zalogowany użytkownik może założyć kanał, wgrywać filmy i zarządzać nimi
-  w Studiu (`/studio`); administrator platformy nie ma kanału i działa wyłącznie w panelu (§4.20). Docelowo twórca może sprzedawać dostęp do filmów (cena stała lub „zapłać, ile chcesz”), a platforma jest sprzedawcą (merchant of record).
+- **Profil produktu (decyzja właściciela 2026-11-30, jedyny obowiązujący; zastępuje „serwis niekomercyjny” z 2026-09-22 i kierunek „platforma jako sprzedawca z wypłatami” z 2026-10-13; pełny zapis wraz z DP02–DP09: `docs/operations/DECYZJE-PRODUKTOWE.md`):**
+  **Premium jest płatnym produktem (Stripe)**: dostęp na 30 dni albo 3 miesiące do filmów wskazanych przez właściciela (strefa patrona, §0). **Napiwek jest tylko dla posiadaczy aktywnego Premium**, jest dobrowolny, niczego nie odblokowuje i nie daje publicznej odznaki (§4.1, §4.10).
+  **Nie sprzedajemy cudzych treści i nie robimy wypłat dla twórców**: `PLATFORM_GATE_SALES` i `PLATFORM_GATE_PAYOUTS` zostają wyłączone, dopóki właściciel nie zmieni tej decyzji w czacie.
+- **Platforma wielu twórców (kierunek z 2026-10-13, zawężony decyzją z 2026-11-30):** każdy zalogowany użytkownik (dziś „na zaproszenie”: `PLATFORM_GATE_CHANNEL_CREATION`) może założyć kanał, wgrywać filmy i zarządzać nimi
+  w Studiu (`/studio`); administrator platformy nie ma kanału i działa wyłącznie w panelu (§4.20). Filmy twórców są darmowe (`PUBLIC`, `LOGGED_IN`); sprzedaż ich dostępu i wypłaty (etap 6) są wstrzymane.
   Pełny opis, bramki i stan etapów: `docs/architecture/multi-creator-platform.md`.
-- **Stan do czasu spełnienia bramek (tam):** serwis działa jak dotąd: jeden kanał (`MainChannelService`), filmy darmowe (`PUBLIC`, `LOGGED_IN`), nigdzie na stronie nie ma bramki płatności, a wsparcie to dobrowolny, bezzwrotny napiwek przez Stripe,
-  który niczego nie odblokowuje i nie daje publicznej odznaki (§4.1, §4.10). **Sprzedaż dostępu i tworzenie kanałów przez innych użytkowników są wyłączone wyłącznikami (`lib/platform-gates.ts`) i włącza je tylko właściciel.**
+- **Stan produkcji (odczyt K05, 2026-11-30):** strona w becie (`noindex`), Premium w trybie `stripe` na kluczach TESTOWYCH, napiwki na kluczach prawdziwych. **Przejście Premium na prawdziwe klucze wymaga osobnej zgody właściciela i warunków z `DECYZJE-PRODUKTOWE.md`** (m.in. serwerowa kontrola Premium przy napiwku, aktualizacja tekstów prawnych, DP05, DP08).
 - Komentarze czytają wszyscy; pisanie i reakcje wymagają konta (§4.9). Poziomy dostępu filmu to **tylko dwa**: `PUBLIC` i `LOGGED_IN`. Wartość `PATRON` istnieje jeszcze w enumie `schema.prisma` do migracji czyszczącej;
   cały kod czyta poziomy przez `lib/access-tier.ts`, który traktuje zabłąkane `PATRON` jak `LOGGED_IN`.
 
@@ -80,7 +82,7 @@ Migracje były addytywne do `20261005210000_cleanup_dead_schema` (usunęła mart
 ### 4.1 Wspierający nie decydują o dostępie
 
 Tabela `PatronGrant` to wyłącznie prywatna ewidencja właściciela (każda udana wpłata oznacza płacącego); **nigdy nie gra roli w dostępie do filmów** i nie jest publiczna (żadnej odznaki, nie w publicznych DTO ani UI).
-Pól `User.isPatron`/`patronSince`/`patronSource` nie ma i nie wracają; status nie jest zapisywany w `User`. Nie dodawaj sprawdzenia `PatronGrant`/`getPatronStatus()` do `checkVideoAccess()` bez decyzji właściciela o odwróceniu modelu niekomercyjnego.
+Pól `User.isPatron`/`patronSince`/`patronSource` nie ma i nie wracają; status nie jest zapisywany w `User`. Nie dodawaj sprawdzenia `PatronGrant`/`getPatronStatus()` do `checkVideoAccess()` bez decyzji właściciela: dostęp Premium to osobny karnet (strefa patrona), a `PatronGrant` zostaje wyłącznie ewidencją.
 Szczegóły: `docs/architecture/payments-and-tips.md`.
 
 ### 4.2 Cykl życia płatności
@@ -192,7 +194,7 @@ Strona główna jest `force-dynamic` + `no-store` (nigdy do współdzielonego ca
 - Nie przywracaj `Creator.isApproved`, `Creator.isPrimary` ani zmiennej `MAIN_CREATOR_SLUG`: widoczność to `Creator.status`, kanał główny to ustawienie `main_channel_id` (§4.24; pilnuje tego `tests/unit/stage-8-legacy-flags-removed.test.ts`).
 - Nie zamieniaj Better Auth na inną usługę i zachowaj własne UI logowania. Nie dodawaj trwałych/offline cache dla logowania, płatności, `media-source`, odtwarzania i danych użytkownika.
 - Nie dodawaj drugiej ścieżki tworzenia użytkownika. Nie dodawaj tras ani UI administratora do `www`: ich miejsce to `apps/admin`.
-- Nie przywracaj drugiego dostawcy wideo bez wyraźnej decyzji właściciela. Nie włączaj sprzedaży dostępu do treści ani tworzenia kanałów przez innych użytkowników, dopóki nie są spełnione bramki z `docs/architecture/multi-creator-platform.md` i właściciel nie włączy wyłącznika.
+- Nie przywracaj drugiego dostawcy wideo bez wyraźnej decyzji właściciela. Nie włączaj sprzedaży cudzych treści ani wypłat dla twórców (decyzja 2026-11-30: wstrzymane) ani tworzenia kanałów przez innych użytkowników, dopóki nie są spełnione bramki z `docs/architecture/multi-creator-platform.md` i właściciel nie włączy wyłącznika. Nie przełączaj Premium na klucze prawdziwe bez osobnej zgody właściciela i warunków z `docs/operations/DECYZJE-PRODUKTOWE.md`.
 
 ### 4.15 Premieres (zaplanowane wydania)
 

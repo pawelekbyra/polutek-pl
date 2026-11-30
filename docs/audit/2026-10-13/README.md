@@ -1,6 +1,6 @@
 # Badania z 2026-10-13: platforma wielu twórców
 
-**Status: badania, nie decyzje.** Pięć niezależnych raportów powstało przy projektowaniu przejścia z jednego kanału na platformę wielu
+**Status: badania, nie decyzje.** (Aktualizacja 2026-11-30: sprzedaż cudzych treści i wypłaty dla twórców opisane w tych raportach są wstrzymane decyzją właściciela, zob. [`../../operations/DECYZJE-PRODUKTOWE.md`](../../operations/DECYZJE-PRODUKTOWE.md).) Pięć niezależnych raportów powstało przy projektowaniu przejścia z jednego kanału na platformę wielu
 twórców (każdy użytkownik zakłada kanał, wgrywa filmy, sprzedaje dostęp). Decyzje i stan prac: [`../../architecture/multi-creator-platform.md`](../../architecture/multi-creator-platform.md).
 Każdy raport oddziela fakty ze źródeł od wniosków i wymienia luki; nie jest poradą prawną ani podatkową.
 

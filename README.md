@@ -1,9 +1,10 @@
 # pawelperfect.com
 
-Jednokanałowa platforma wideo jednego twórcy: <https://www.pawelperfect.com>.
+Platforma wideo z kanałem właściciela i zamkniętym zakładaniem kanałów (na zaproszenie): <https://www.pawelperfect.com>.
 
-- Serwis jest niekomercyjny. Filmy są darmowe: część publiczna, część po założeniu darmowego konta.
-- Wsparcie to dobrowolny napiwek przez Stripe. Niczego nie odblokowuje.
+- Filmy są darmowe: część publiczna, część po założeniu darmowego konta. Wybrane filmy należą do płatnego Premium (Stripe, dostęp na 30 dni albo 3 miesiące).
+- Napiwek jest dobrowolny, tylko dla posiadających aktywne Premium, i niczego nie odblokowuje.
+- Nie sprzedajemy cudzych treści i nie robimy wypłat dla twórców. Profil produktu: [`docs/operations/DECYZJE-PRODUKTOWE.md`](docs/operations/DECYZJE-PRODUKTOWE.md) (2026-11-30).
 - Komentarze czytają wszyscy; pisanie i reakcje wymagają konta.
 
 ## Stos

@@ -1,7 +1,8 @@
 # Badania z 2026-10-12: płatny dostęp, VAT, napiwki, koszty, pozycjonowanie, covery
 
 **Status: badania (research), nie decyzje.** Nic z tego katalogu nie zmienia kodu ani obowiązujących zasad
-(`CLAUDE.md` §1, §4.1, §4.14: serwis jest niekomercyjny, dostęp do filmów jest darmowy, napiwek niczego nie odblokowuje).
+(stan z dnia badań: `CLAUDE.md` §1, §4.1, §4.14 mówiły, że serwis jest niekomercyjny, a napiwek niczego nie odblokowuje).
+**Aktualizacja 2026-11-30:** właściciel rozstrzygnął profil produktu: Premium jest płatnym produktem (Stripe), napiwek tylko dla posiadaczy Premium, bez sprzedaży cudzych treści i wypłat; pytania 1 i 9 poniżej są tym samym częściowo zamknięte (zob. [`../../operations/DECYZJE-PRODUKTOWE.md`](../../operations/DECYZJE-PRODUKTOWE.md)). Reszta tego katalogu to nadal materiał badawczy.
 Raporty powstały w jednej sesji 2026-10-12 jako materiał dla właściciela i przyszłych agentów; źródła (strony organów,
 cenniki, komentarze prawne) były pobierane tego samego dnia. **To nie jest porada podatkowa ani prawna.** Wszystko,
 co dotyczy statusu LLC, VAT i konsumentów, wymaga potwierdzenia przez polskiego doradcę podatkowego i prawnika (lista niżej).

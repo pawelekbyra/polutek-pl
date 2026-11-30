@@ -204,7 +204,7 @@ GitHub: końcowe bezpośrednie `git ls-remote` i `gh api repos/pawelekbyra/polut
 1. Czytać POSTEP/h1-status, potwierdzić remote SHA, wybrać czystą gałąź kodu PR #2065 i Node 22. Nie przełączać checkoutu podczas testów/buildów.
 2. K06: rdzeń jest gotowy, lecz potrzebny zaufany producent archiwum/przypiętych wejść/testów i wszystkie konsumenty: images workflow, lokalne/istniejące obrazy, GHCR, admin, rollback. Wywoływać verify przed publikacją, migracjami i aktywacją i używać zwróconych niezmiennych ID. Oczekiwany hash dowodu i SHA dostarcza zaufany wywołujący. Całe ścieżki wymagają prób ujemnych i dodatniego sandboxa; uzupełnić migrator/collector. Bez pomijania niewykonanych mandatory gates.
 3. W polityce audit pozostaje obowiązkowy; w tej sesji nie ponawiać wcześniej odrzuconego uploadu. Dotychczasowy lokalny odbiór i syntetyczne raporty kontrolne nie są kompletnym dowodem wydania.
-4. K01/K03: pełny własny API/kolejka/worker/HLS/Redis/storage i dwa e-mail DB. K05 aktywny profil/DP01–DP09 nadal otwarte. Dalszy pogłębiony audyt wróci w odpowiednim harmonogramie; bez ogólnej nowej kwalifikacji ASVS zamiast H1.
+4. K01/K03: pełny własny API/kolejka/worker/HLS/Redis/storage i dwa e-mail DB. K05: profil produktu i DP01–DP09 rozstrzygnięte 2026-11-30 (DP01 wdrożone w #2128; zapis: `docs/operations/DECYZJE-PRODUKTOWE.md`), zostaje praca w kodzie wymieniona w tym dokumencie. Dalszy pogłębiony audyt wróci w odpowiednim harmonogramie; bez ogólnej nowej kwalifikacji ASVS zamiast H1.
 
 H1 około 80%, całość 5–10%; podawać po każdej turze. Nie scalać, nie wdrażać, nie używać produkcji ani płatnych zasobów bez osobnej zgody.
 
