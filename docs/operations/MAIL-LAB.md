@@ -1,5 +1,7 @@
 # Mail lab: eksperyment z własną wysyłką poczty z serwerka
 
+> **Wycofane 2026-11-26.** Kontener pp-mail-lab, obraz pp-mail-lab:2 i timer serwerek-own-mail-events zostały usunięte z serwerka (kopia: /opt/claude/archiwum/mail-lab-2026-11-26.tar.gz). Wysyłka idzie przez SES. Rekordy DNS i zmienne EMAIL_OWN_* zostają do zwykłego deployu; sieć pp-mail-submit została usunięta z docker-compose aplikacji (samą sieć Dockera można skasować: docker network rm pp-mail-submit).
+
 Stan: 2026-10-07. Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md), tor B). Cel: sprawdzić **na boku i bez ryzyka**, jak Gmail, Outlook i polskie skrzynki traktują pocztę wysyłaną z własnego IP serwerka (`46.224.211.115`, PTR `mail.pawelperfect.com`). Prawdziwe maile aplikacji nadal idą przez Resend; lab nie obsługuje żadnego prawdziwego użytkownika.
 
 ## Zasady bezpieczeństwa
