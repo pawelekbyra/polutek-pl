@@ -20,7 +20,7 @@ describe('seller card', () => {
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
     // The label is on its own row and the company name (bold) on the next one, so the name never breaks away from it.
     expect(card.querySelector('[class*="sellerLabel"]')?.textContent).toBe('Sprzedawca:');
-    expect(card.querySelector('b')?.textContent?.replace(/ /g, ' ')).toBe('Paweł Perfect');
+    expect(card.querySelector('b')?.textContent?.replace(/ /g, ' ')).toBe('Paweł Perfect P.S.A.');
     expect(card.textContent).not.toContain('sp. z o.o.');
     expect(card).not.toHaveTextContent('Spółka zarejestrowana');
     // Only the label span (no NIP line under the name).
