@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { JWTVerifyGetKey } from "jose";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-import { ADMIN_ACCESS_MAX_AGE_SECONDS, getAccessConfig, getDevAccessEmail, getOwnerEmail, type Env } from "@admin/lib/config";
+import { ADMIN_ACCESS_MAX_AGE_SECONDS, ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS, getAccessConfig, getDevAccessEmail, getOwnerEmail, type Env } from "@admin/lib/config";
 import { verifyAccessRequest, type AccessResult } from "@admin/lib/security/cf-access";
 import { recordAdminAuthEvent } from "./audit";
 import { normalizeRole, type AdminRole } from "./roles";
@@ -127,6 +127,20 @@ export function isAccessTokenFresh(session: Pick<AccessSession, "issuedAt" | "de
   if (session.dev) return true;
   if (session.issuedAt === null) return false;
   return now / 1000 - session.issuedAt <= ADMIN_ACCESS_MAX_AGE_SECONDS;
+}
+
+/** Stricter variant for money operations (DP03/DP04): the owner signed in again within the last 10 minutes. */
+export function isAccessTokenFreshForMoney(session: Pick<AccessSession, "issuedAt" | "dev">, now: number = Date.now()): boolean {
+  if (session.dev) return true;
+  if (session.issuedAt === null) return false;
+  const age = now / 1000 - session.issuedAt;
+  // A token "from the future" (clock skew beyond a minute) is not trusted as fresh.
+  return age >= -60 && age <= ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS;
+}
+
+export function accessMoneySecondsLeft(session: Pick<AccessSession, "issuedAt" | "dev">, now: number = Date.now()): number {
+  if (session.issuedAt === null) return 0;
+  return Math.max(0, Math.ceil(session.issuedAt + ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS - now / 1000));
 }
 
 export function accessSecondsLeft(session: Pick<AccessSession, "issuedAt" | "dev">, now: number = Date.now()): number {

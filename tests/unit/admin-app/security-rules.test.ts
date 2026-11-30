@@ -53,12 +53,12 @@ describe("panel CSRF", () => {
 
 describe("session rules", () => {
   const now = Date.parse("2026-10-04T12:00:00Z");
-  it("counts a sign-in or a TOTP step-up as fresh for 5 minutes", () => {
-    expect(isStepUpFresh({ createdAt: new Date(now - 4 * 60_000) }, now)).toBe(true);
-    expect(isStepUpFresh({ createdAt: new Date(now - 6 * 60_000) }, now)).toBe(false);
+  it("counts a sign-in or a TOTP step-up as fresh for 10 minutes (DP04)", () => {
+    expect(isStepUpFresh({ createdAt: new Date(now - 9 * 60_000) }, now)).toBe(true);
+    expect(isStepUpFresh({ createdAt: new Date(now - 11 * 60_000) }, now)).toBe(false);
     expect(isStepUpFresh({ createdAt: new Date(now - 3600_000), stepUpAt: new Date(now - 60_000) }, now)).toBe(true);
-    expect(stepUpSecondsLeft({ createdAt: new Date(now - 60_000) }, now)).toBe(240);
-    expect(stepUpSecondsLeft({ createdAt: new Date(now - 600_000) }, now)).toBe(0);
+    expect(stepUpSecondsLeft({ createdAt: new Date(now - 60_000) }, now)).toBe(540);
+    expect(stepUpSecondsLeft({ createdAt: new Date(now - 601_000) }, now)).toBe(0);
   });
   it("ends every session 12 hours after sign-in", () => {
     expect(isAbsoluteExpired({ createdAt: new Date(now - 11 * 3600_000) }, now)).toBe(false);

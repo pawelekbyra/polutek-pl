@@ -1,7 +1,7 @@
 "use client";
 /**
  * Archive / restore and delete for good. Delete = type the film's address + a fresh step-up (passkey or
- * TOTP in the last 5 minutes, owner decision 2026-10-04); without it the owner is sent to /potwierdz first.
+ * TOTP in the last 10 minutes, owner decision 2026-10-04); without it the owner is sent to /potwierdz first.
  */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";

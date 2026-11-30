@@ -1,6 +1,6 @@
 "use server";
 /**
- * Money writes of "Przychody": refund and dispute sync. Refund = gate (session, 10 per 10 min, step-up) ->
+ * Money writes of "Przychody": refund and dispute sync. Refund = gate (session, 10 per 10 min, fresh money confirmation: DP03/DP04, 10 min) ->
  * zod .strict -> the payment is re-read and the amount re-checked against what is left -> adminRefund
  * (Stripe with an idempotency key, DB, audit with reason and before/after). Stripe is never called in tests.
  */
@@ -26,7 +26,7 @@ const refundSchema = z
 export type RefundInput = z.infer<typeof refundSchema>;
 
 export async function refundAction(input: RefundInput): Promise<ActionResult<{ amountMinor: number }>> {
-  const gate = await openGate({ path: "/przychody?tab=wplaty", rate: RATE.money, stepUp: true });
+  const gate = await openGate({ path: "/przychody?tab=wplaty", rate: RATE.money, stepUp: "money", operation: "refund" });
   if (!gate.ok) return gate.result;
   const parsed = refundSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Popraw zaznaczone pola.", fieldErrors: zodFieldErrors(parsed.error.issues) };
@@ -51,7 +51,7 @@ export async function refundAction(input: RefundInput): Promise<ActionResult<{ a
 const syncSchema = z.object({ paymentId: z.string().min(1).max(100) }).strict();
 
 export async function syncDisputeAction(input: { paymentId: string }): Promise<ActionResult> {
-  const gate = await openGate({ path: "/przychody?tab=spory", rate: RATE.sync });
+  const gate = await openGate({ path: "/przychody?tab=spory", rate: RATE.sync, stepUp: "money", operation: "dispute_sync" });
   if (!gate.ok) return gate.result;
   const parsed = syncSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Niepoprawne żądanie." };

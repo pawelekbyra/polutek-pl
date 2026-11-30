@@ -1,7 +1,7 @@
 "use server";
 /**
  * Writes of "Społeczność" for people: supporter marker, role, account deletion, mute, sign out everywhere,
- * "view as person". Role change and account deletion need a fresh step-up (passkey or TOTP in the last 5 minutes);
+ * "view as person". Role change and account deletion need a fresh step-up (passkey or TOTP in the last 10 minutes);
  * deletion also needs the account's e-mail typed back (checked in the use case, case-insensitive).
  */
 import { revalidatePath } from "next/cache";

@@ -55,6 +55,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   ALERT_THRESHOLDS_RESET: "Przywrócone progi alertów",
   PAYMENT_REFUND_REQUESTED: "Zlecenie zwrotu wpłaty (przed wysłaniem do Stripe)",
   PAYMENT_REFUNDED: "Zwrot wpłaty",
+  ADMIN_MONEY_REAUTH_REQUIRED: "Operacja na pieniądzach odrzucona: brak świeżego potwierdzenia tożsamości",
   PAYMENT_REFUND_FAILED: "Zwrot wpłaty odrzucony",
   STRIPE_CUSTOMER_ANONYMIZED: "Dane osobowe klienta w Stripe usunięte",
   PAYMENT_DISPUTE_SYNCED: "Synchronizacja sporu",
