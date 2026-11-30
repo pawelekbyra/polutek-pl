@@ -1,12 +1,12 @@
 # Napiwki i płatności (Stripe)
 
-Stan 2026-10-05. Serwis jest niekomercyjny: napiwek niczego nie odblokowuje. Płatności istnieją tylko jako dobrowolne wsparcie i prywatna ewidencja właściciela.
+Stan 2026-10-05, profil produktu zaktualizowany 2026-11-30 ([`../operations/DECYZJE-PRODUKTOWE.md`](../operations/DECYZJE-PRODUKTOWE.md)). Premium jest płatnym produktem (sekcja „Płatności strefy patrona” niżej); napiwek jest dobrowolny, **tylko dla posiadaczy aktywnego Premium** (docelowo sprawdzane także po stronie serwera: prace K05-P2), niczego nie odblokowuje, a ewidencja wspierających jest prywatna. Bez sprzedaży cudzych treści i bez wypłat.
 Źródło prawdy o nazwach: kod (`lib/modules/payments/`, `lib/modules/patron/`, `app/components/support/`). Audyt płatności: `../audit/2026-10-05/audit-payments.md`.
 
 ## Ewidencja wspierających (`PatronGrant`)
 
 - Tabela `PatronGrant` jest jedynym źródłem informacji, że ktoś wspierał. **Nigdy nie decyduje o dostępie do filmów** (patrz `CLAUDE.md` §4.4).
-  Nie wolno wprowadzać z powrotem `PatronGrant`/`getPatronStatus()` do `checkVideoAccess()` bez wyraźnej decyzji właściciela o odwróceniu modelu niekomercyjnego.
+  Nie wolno wprowadzać z powrotem `PatronGrant`/`getPatronStatus()` do `checkVideoAccess()` bez wyraźnej decyzji właściciela (dostęp Premium to osobny karnet, nie `PatronGrant`).
 - Decyzja 2026-10-03 „wpłacił = patron”: każda udana wpłata oznacza płacącego (bez progu kwoty); wystarczy jeden aktywny grant `STRIPE_TIP` na użytkownika.
   Zwrot lub spór jednej wpłaty zdejmuje oznaczenie tylko wtedy, gdy nie zostaje żadna inna opłacona, w pełni niezwrócona wpłata (`lib/modules/payments/application/supporter-grant.ts`).
   Granty `ADMIN`/`LEGACY`/`MIGRATION` nigdy nie są tam odbierane. Odebranie zapisuje `revokedAt`/`revokeReason`/`revokedById`, nigdy nie zmienia `reason` grantu.

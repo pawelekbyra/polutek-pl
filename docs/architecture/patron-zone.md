@@ -2,6 +2,8 @@
 
 Stan: **produkt końcowy** (decyzja właściciela 2026-10-21: „tak ma działać i wyglądać”; to nie eksperyment, wycofania nie będzie). Przycisk Hero otwiera kasę strefy patrona widzom bez aktywnego karnetu. Posiadacze aktywnego karnetu widzą dobrowolne „Napiwkuj”; napiwek niczego nie odblokowuje. Szczegóły bramki: `CLAUDE.md` §4.10 i `payments-and-tips.md`. Braki przed przyjęciem prawdziwych pieniędzy: [`patron-zone-audit.md`](patron-zone-audit.md).
 
+**Profil produktu (decyzja właściciela 2026-11-30, [`../operations/DECYZJE-PRODUKTOWE.md`](../operations/DECYZJE-PRODUKTOWE.md)):** Premium jest płatnym produktem (Stripe); napiwek tylko dla posiadaczy aktywnego Premium; bez sprzedaży cudzych treści i bez wypłat. Płatny jest wyłącznie dostęp do filmów wskazanych przez właściciela. Prawdziwe klucze (live) dla Premium dopiero na osobną zgodę właściciela i po warunkach z tego dokumentu (serwerowa kontrola Premium przy napiwku, teksty prawne, adresy odtwarzania 5 minut (DP05), kopia bazy co godzinę (DP08), ponowne potwierdzenie admina przy zwrotach (DP03)).
+
 Nazwy zmiennych `PREMIUM_PASS_*` i prefiks `xp.premium_pass` w tabeli `AppSetting` zostały po pilotażu **celowo**: ich zmiana wymagałaby edycji `app.env` na serwerze albo osierociłaby istniejące dostępy.
 
 ## Co to jest

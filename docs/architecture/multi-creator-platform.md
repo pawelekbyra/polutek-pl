@@ -4,12 +4,14 @@ Stan: **w budowie** (od 2026-10-13). Ten dokument jest źródłem prawdy o kieru
 Badania, na których się opiera: [`../audit/2026-10-13/`](../audit/2026-10-13/README.md) (inwentaryzacja kodu, UX, inżynieria, prawo, Stripe) oraz
 [`../audit/2026-10-12/`](../audit/2026-10-12/README.md) (płatny dostęp, VAT, forma prawna).
 
+> **Zawężenie decyzją z 2026-11-30** ([`../operations/DECYZJE-PRODUKTOWE.md`](../operations/DECYZJE-PRODUKTOWE.md)): profil produktu to płatne Premium (Stripe) i napiwek dla posiadaczy Premium, **bez sprzedaży cudzych treści i bez wypłat dla twórców**. Punkt 3 poniżej (platforma jako sprzedawca z wypłatami), sekcja „Pieniądze” i etap 6 są **wstrzymane** do odrębnej decyzji właściciela; wyłączniki `sales` i `payouts` zostają wyłączone. Kanały, Studio, panel i moderacja pozostają w mocy.
+
 ## Decyzje właściciela (2026-10-13)
 
-1. Serwis przestaje być jednokanałowy i niekomercyjny. Każdy zalogowany użytkownik może założyć kanał, wgrywać filmy i nimi zarządzać w Studiu twórcy (`/studio` na `www`).
+1. Serwis przestaje być jednokanałowy (od 2026-11-30 jest też komercyjny tylko w zakresie płatnego Premium, zob. wyżej). Każdy zalogowany użytkownik może założyć kanał, wgrywać filmy i nimi zarządzać w Studiu twórcy (`/studio` na `www`).
 2. **ADMIN nie ma kanału.** Administrator platformy działa wyłącznie w panelu `admin.pawelperfect.com` i widzi oraz zarządza wszystkimi kanałami.
    Dotychczasowy kanał właściciela jest zwykłym kanałem należącym do jego zwykłego konta.
-3. Model biznesowy: **sprzedaż dostępu do filmów** (cena stała albo „zapłać, ile chcesz”), **platforma jest sprzedawcą** (merchant of record): przyjmuje
+3. (WSTRZYMANE 2026-11-30: bez sprzedaży cudzych treści i wypłat.) Model biznesowy: **sprzedaż dostępu do filmów** (cena stała albo „zapłać, ile chcesz”), **platforma jest sprzedawcą** (merchant of record): przyjmuje
    płatność, rozlicza VAT i wypłaca twórcom ich część. Darmowe filmy zostają. Dawne napiwki są szczególnym przypadkiem „zapłać, ile chcesz”.
 4. **Podmiot i rezydencja właściciela są nierozstrzygnięte** (sp. z o.o. w Polsce, spółka cypryjska, hongkońska, US z zarządem w USA). Kod ma być od tego
    niezależny: „kto jest sprzedawcą i płatnikiem” to konfiguracja, nie kod.
@@ -39,7 +41,9 @@ W kodzie bramki są **wyłącznikami** (`lib/platform-gates.ts`): domyślnie wsz
 
 Jedno miejsce decyzji: `lib/modules/authz` (`can()` czyste, `authorize()` w use case'ach). Szczegóły i reguły: `CLAUDE.md` §4.23.
 
-## Pieniądze (platforma jako sprzedawca)
+## Pieniądze (platforma jako sprzedawca): WSTRZYMANE decyzją z 2026-11-30
+
+Poniższy opis to dawny plan, nieobowiązujący do odrębnej decyzji właściciela. Obowiązuje wyłącznie płatne Premium właściciela ([`patron-zone.md`](patron-zone.md)).
 
 - Kupujący płaci platformie (jedno konto Stripe), VAT liczy Stripe Tax, udział twórcy jest księgowany w **księdze twórcy** (tylko do dopisywania) i wypłacany
   po okresie zwrotów (14 dni) przelewem z konta spółki. Bez kont Stripe dla twórców: twórca nie styka się ze Stripe.
@@ -57,7 +61,7 @@ Jedno miejsce decyzji: `lib/modules/authz` (`can()` czyste, `authorize()` w use 
 | 3 | Kanał z kontekstu żądania, koniec „kanału głównego” | **zrobiony w rdzeniu**: `AppContext.channelId`, dostęp publiczny z kanału filmu, cykl życia kanału, moderacja komentarzy per kanał, odpowiedź twórcy jako właściciel; **zostaje** przepisanie nazwy `MainChannelService` i stron publicznych na kanał z adresu (etap 7) |
 | 4 | Studio twórcy na `www` | **zrobiony**: `/studio` (Przegląd, Treści, Komentarze, Kanał i ustawienia), API `/api/studio/*` działa zawsze jako zwykły użytkownik, limity wgrywania; **nieprzetestowany w przeglądarce ani na bazie** (brak Dockera); luka: profil nie wczytuje istniejącego opisu; po audycie praktyk (docs/audit/2026-10-13/studio-best-practices.md) wgrywanie jest kreatorem 3 kroków (opis, miniatura, widoczność, harmonogram), edycja ma podgląd i ostrzeżenie o niezapisanych zmianach, lista wyszukiwarkę, filtr i sortowanie, a pulpit ostatni film i komentarze do przejrzenia; dane dla tych pól dodała addytywna migracja `20261013160000_video_metadata` (`Video.tags` do 15 po 30 znaków, `category` z listy zamkniętej, `commentsMode` ON/HELD/OFF), a Studio ma sekcję „Więcej opcji” w kreatorze i edytorze oraz przycisk „Anuluj automatyczną publikację” (akcja `cancel_auto_publish`, uprawnienie `video.publish`, audyt); migracja sprawdzona na PGlite, nie na bazie produkcyjnej |
 | 5 | Panel: wszystkie kanały, zgłoszenia, sprzedaż | **kanały i zgłoszenia zrobione**: `/kanaly` (lista, szczegóły, status z powodem, ostrzeżenia, poziom zaufania, decyzje); `ChannelModerationUseCases` z `ModerationDecision` i audytem; **zostaje**: filtr kanału w pozostałych ekranach, „zobacz jako twórca”, sprzedaż i rozliczenia (etap 6) |
-| 6 | Sprzedaż i wypłaty (za wyłącznikiem) | **rdzeń zrobiony**: `PAID`, `VideoPrice`, `Order`, `Entitlement`, księga `LedgerEntry` (migracja `20261013140000_sales_schema`), moduł `sales`, dostęp przez uprawnienie; **zostaje** adapter Stripe (sesja, webhook, zwrot), ekran zakupu, wypłaty przelewem, profile podatkowe twórców: czekają na decyzję o podmiocie |
+| 6 | Sprzedaż i wypłaty (za wyłącznikiem; **wstrzymane decyzją 2026-11-30**) | **rdzeń zrobiony**: `PAID`, `VideoPrice`, `Order`, `Entitlement`, księga `LedgerEntry` (migracja `20261013140000_sales_schema`), moduł `sales`, dostęp przez uprawnienie; **zostaje** adapter Stripe (sesja, webhook, zwrot), ekran zakupu, wypłaty przelewem, profile podatkowe twórców: czekają na decyzję o podmiocie |
 | 7 | Odkrywanie, `/@uchwyt`, wyszukiwarka, SEO | **w części**: strona kanału dla każdego publicznego kanału (`/channel/<slug>`), adres `/@uchwyt` (przepisanie w middleware), przekierowanie ze zwolnionych uchwytów (180 dni), kanały w sitemap, `POST /api/user/reports` (zgłoszenie filmu/kanału); **zostaje**: katalog kanałów i wyszukiwarka ponad kanałami (decyzja produktowa: co jest stroną główną), przycisk „Zgłoś” w interfejsie, powiadomienia per kanał, JSON-LD per kanał |
 | 8 | Migracja czyszcząca (usunięcie `isPrimary`, `isApproved`, `MAIN_CREATOR_SLUG`); plan i lista użyć: `docs/architecture/stage-8-cleanup-plan.md` | **zrobione w kodzie** (wdrożenie A: ustawienie `main_channel_id`, kod nie czyta starych pól; wdrożenie B: pola i `MAIN_CREATOR_SLUG` usunięte ze schematu, kodu i dokumentacji, migracja `20261014120000_drop_creator_legacy_flags`). Uruchomienie migracji B na produkcji wymaga zgody właściciela i zrzutu bazy (`stage-8-deploy-B.md`, `CLAUDE.md` §4.0) |
 

@@ -45,7 +45,7 @@ Dowód jest niesygnowanym zapisem zaufanego operatora; nie nadaje poziomu SLSA. 
 
 1. Dokończyć K06: zaufany producent przypiętych wejść i pełnych kontroli; podłączenie weryfikacji przed publikacją/migracjami/aktywacją do wszystkich wspieranych konsumentów, użycie zwróconych ID. Oczekiwany hash dowodu i SHA muszą przyjść z zaufanego wyniku, nie być wyliczane z badanego pliku. Wymagane próby ujemne całych ścieżek oraz migrator/collector.
 2. Uzupełnić pełny własny API/kolejka/worker/HLS/Redis/storage i dwa przypadki e-mail DB. Dotychczasowe syntetyczne encody nie zastępują tego cyklu.
-3. K05: aktywna konfiguracja i DP01–DP09 nadal otwarte. Późniejsze naprawy finansów/uprawnień/pipeline i pogłębiony audyt pozostają w roadmapie.
+3. K05: profil produktu i DP01–DP09 rozstrzygnięte 2026-11-30 (DP01 wdrożone w #2128; zapis: `docs/operations/DECYZJE-PRODUKTOWE.md`); zostaje praca w kodzie (napiwek po stronie serwera, DP03, DP05, DP06, DP08). Późniejsze naprawy finansów/uprawnień/pipeline i pogłębiony audyt pozostają w roadmapie.
 
 [Atrybucja](program-audytu/evidence/h1-release-core-2026-11-02/source-map.json), [pełny wykonany odbiór](program-audytu/evidence/h1-release-core-2026-11-02/final/acceptance-run.json), [prawdziwy raport częściowy](program-audytu/evidence/h1-release-core-2026-11-02/final/local-ci-partial.json). Starsze [obrazy/HDR](program-audytu/evidence/h1-images-2026-11-02/source-map.json) i pozostałe dowody zachowane. `program-audytu/tools/` ma użyte helpery; kopiować poza checkout, wybrać czystą gałąź kodu i nowy katalog wyników. Nie kopiować `source.tar`/prywatnego env do repo. Kontrolne obrazy to prefix `polutek-release-control-*`, bez usług/portów/publicznego registry.
 

@@ -4,7 +4,7 @@ Jedyna lista otwartych prac. Aktualizuj ją w tym samym PR, który coś zamyka a
 zrobionych tu nie trzymamy (są w git). Przed uznaniem punktu za otwarty sprawdź stan faktyczny
 (`git log origin/main`, `gh pr list`, serwer, DNS).
 
-Ostatnia aktualizacja: 2026-10-13 (dopisana sekcja „Stan 2026-10-13: platforma wielu twórców”; wcześniej 2026-10-12: dopisana sekcja „Stan 2026-10-12: decyzje i otwarte pytania”, badania w `docs/audit/2026-10-12/`; reszta pliku bez zmian od 2026-10-07: GitHub znów jest źródłem prawdy; praca na serwerze TAKT i bez GitHuba z 5-7.10 jest wycofana, jej gałęzie są w `main`;
+Ostatnia aktualizacja: 2026-11-30 (profil produktu i DP02–DP09, zob. „Decyzje właściciela, które obowiązują”); wcześniej 2026-10-13 (dopisana sekcja „Stan 2026-10-13: platforma wielu twórców”; wcześniej 2026-10-12: dopisana sekcja „Stan 2026-10-12: decyzje i otwarte pytania”, badania w `docs/audit/2026-10-12/`; reszta pliku bez zmian od 2026-10-07: GitHub znów jest źródłem prawdy; praca na serwerze TAKT i bez GitHuba z 5-7.10 jest wycofana, jej gałęzie są w `main`;
 wcześniej wszystkie prace agentów były wstrzymane na prośbę właściciela).
 
 ## Jak wznowić pracę (przeczytaj najpierw)
@@ -109,15 +109,16 @@ Pomysł pracy agenta bezpośrednio na serwerku bez GitHuba (bundle, własne repo
 
 ## Decyzje właściciela, które obowiązują
 
+- **2026-11-30 — profil produktu i DP02–DP09** (pełny zapis: [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md), właściciel zatwierdził rekomendacje karty K05): **Premium to płatny produkt (Stripe); napiwek tylko dla posiadaczy aktywnego Premium; bez sprzedaży cudzych treści i bez wypłat.** DP02: kanał znika z kontem po 30 dniach karencji. DP03: ponowne hasło admina przy zwrotach i ręcznych zmianach płatności. DP04: sesja „świeża” 10 minut. DP05: adresy odtwarzania treści chronionych 5 minut (przed prawdziwymi płatnościami). DP06: awaria logowania, widzowie B, panel admina i pieniądze A (zamknięte). DP07: na razie bez deklaracji, tylko pomiary. DP08: kopia dobowa teraz, co godzinę przed prawdziwymi płatnościami. DP09: twardy limit 50 EUR miesięcznie (wartość robocza, właściciel może zmienić). Ta pozycja zastępuje pozycję „Serwis jest niekomercyjny…” niżej.
 - **2026-11-05 — napiwki dla posiadaczy Premium:** widz z aktywnym własnym karnetem dostaje w Hero przycisk „Napiwkuj” i może otworzyć dobrowolną bramkę napiwkową; pozostali widzą zakup Premium. Napiwek nie odblokowuje treści.
-- Serwis jest niekomercyjny: napiwek nic nie odblokowuje. `Payment` i `PatronGrant` zostają wyłącznie jako prywatna ewidencja właściciela; bez
+- (Od 2026-11-30 serwis NIE jest niekomercyjny: Premium jest płatne, zob. pozycję wyżej.) Napiwek nic nie odblokowuje. `PatronGrant` zostaje wyłącznie jako prywatna ewidencja właściciela; bez
   publicznej odznaki. Każda udana wpłata oznacza osobę jako wspierającego (widoczne tylko w panelu).
 - Dwa poziomy dostępu: publiczny i po zalogowaniu (`PATRON` wygaszone w kodzie; wartość enuma do usunięcia migracją czyszczącą).
 - Jedyne źródło wideo to własny HLS. Wszystko na jednym serwerze. Vercel odcięty. Podstawowa domena `pawelperfect.com`; nic nie zależy od `.pl`.
 - Martwe tabele, kolumny i enumy wolno usuwać migracją po backupie (najpierw kod przestaje ich używać, usunięcie w kolejnym wdrożeniu).
 - Flagi `TEMP_*`: wszystkie usunięte (rejestr w `CLAUDE.md` jest pusty).
 - Dotychczasowi użytkownicy i wpłaty były testowe. Agenci weryfikują rozwiązania w internecie; audyty i naprawy robią agenci na Opusie, sesja główna koordynuje.
-- **Nic za pieniądze na tym etapie** (bez Workers Paid, Resend Pro, kluczy sprzętowych, programów studenckich Azure/GitHub). Powiększenie serwera i Workers Paid
+- **Wydatki: nowe płatne usługi tylko za zgodą właściciela, a od 2026-11-30 obowiązuje twardy limit 50 EUR miesięcznie (DP09, wartość robocza).** Dotąd: nic za pieniądze (bez Workers Paid, Resend Pro, kluczy sprzętowych, programów studenckich Azure/GitHub). Powiększenie serwera i Workers Paid
   dopiero przy starcie publicznym. Stripe: klucz zostaje. Resend zostaje jedynym nadawcą do czasu własnej poczty.
 - **Język:** auto (konto → cookie `app-language` → kraj PL → przeglądarka → `en`); kraje anglojęzyczne niczego nie wymuszają (decyzja 2026-10-05).
   Zmiana języka zalogowanego zapisuje się w koncie i steruje językiem maili. Wybór języka jest w oknie pierwszego logowania, nie w rejestracji.
@@ -148,7 +149,7 @@ Opis, bramki, stan etapów: [`../architecture/multi-creator-platform.md`](../arc
 
 Źródło: badania z sesji 2026-10-12 w [`../audit/2026-10-12/`](../audit/2026-10-12/README.md) (indeks, wnioski, lista decyzji i pytań do doradców). To są badania, nie decyzje: nic poniżej nie zmienia kodu ani zasad z `CLAUDE.md`.
 
-- **Płatny dostęp (tylko badanie).** Serwis jest w becie (`noindex`), niekomercyjny, tylko napiwki. Płatny dostęp dożywotni jest zbadany (VAT, narzędzia, prawo, architektura, fazy), ale odwrócenie `CLAUDE.md` §1/§4.1/§4.14 wymaga wyraźnej decyzji właściciela w czacie; do tego czasu nic się nie buduje.
+- **Płatny dostęp: badanie z 12.10, zastąpione decyzją z 2026-11-30 (Premium płatne, zob. `DECYZJE-PRODUKTOWE.md`).** Serwis jest w becie (`noindex`). Poniższy opis jest historyczny; płatny dostęp dożywotni jest zbadany (VAT, narzędzia, prawo, architektura, fazy), ale odwrócenie `CLAUDE.md` §1/§4.1/§4.14 wymaga wyraźnej decyzji właściciela w czacie; do tego czasu nic się nie buduje.
 - **Kierunek z badań (do decyzji).** Właściciel (12.10, w czacie) skłania się ku własnemu sprzedawcy (Stripe Checkout + Stripe Tax), zakładając wolumen rzędu 1 000+ sprzedaży rocznie; wciąż wymaga to rozstrzygnięcia z doradcą. Przy małym wolumenie najprościej przez MoR (Stripe Managed Payments, zapas Paddle); własny sprzedawca ze Stripe Checkout + Stripe Tax jest najtańszy i najbardziej kontrolowany, ale opłaca się dopiero od ok. 850-1 900 sprzedaży rocznie i zostawia VAT po stronie sprzedawcy. Zablokowane pytaniem, które **wymaga doradcy**: LLC zarządzana z Polski jest prawdopodobnie „ustanowiona" w Polsce dla VAT, ryczałt 8,5% prawdopodobnie nie przysługuje dla LLC, trzeba porównać JDG / LLC / sp. z o.o. (do potwierdzenia u doradcy podatkowego; `llc-jdg-spzoo.md`, `vat-ue.md`).
 - **Napiwki.** Model jest zgodny z polityką Stripe dla napiwków za treści twórcy-osoby fizycznej. Jedyny ryzykowny element to pasek zbiórki z napisem „Zbieram hajs na mój Tajny Projekt" (wygląda na crowdfunding bez konkretnego celu): **decyzja właściciela czeka** (zostawić / usunąć pasek / usunąć pasek i tytuł). Badanie przerwane: UE/RODO/AML niezbadane (`napiwki-legalnosc.md`).
 - **Domeny.** `polutek.com` jest na sprzedaż (799 USD, stała cena, GoDaddy); `polutek.pl` jest zarejestrowana od 2026-09-25 (rejestrator cyber_Folks, strefa Cloudflare spoza konta, do którego mamy token; właściciel pamięta, że kiedyś była jego: do potwierdzenia, czy to jego rejestracja); `polutek.com.mx` jest wolna. Podstawowa domena nadal `pawelperfect.com`; zmiana kosztuje (RP ID kluczy dostępu, reputacja poczty, 301, indeksacja).

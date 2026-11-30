@@ -61,7 +61,7 @@ Wniosek: przed oceną płatności D10 trzeba wskazać model i konkretny tryb. �
 
 ## Rozbieżności dokumentacji — doprecyzowanie R19
 
-- README nadal opisuje jeden niekomercyjny kanał i brak odblokowania treści przez wsparcie. Aktualniejsza domena zawiera wiele kanałów i płatny produkt patrona.
+- (Rozstrzygnięte 2026-11-30: README, CLAUDE.md i STATUS.md opisują jeden profil, zob. `docs/operations/DECYZJE-PRODUKTOWE.md`.) README opisywało jeden niekomercyjny kanał i brak odblokowania treści przez wsparcie, a domena zawiera wiele kanałów i płatny produkt patrona.
 - Dokument etapów multi-creator wskazuje część odkrywania jako przyszłą, choć jest już implementacja wyszukiwarki ponad kanałami. Nie należy traktować całej tabeli etapów jako jedynego dowodu stanu kodu.
 - Komentarz `authz/domain/resources.ts` mówi o MVP wyłącznie OWNER, a macierz i wczytywanie członkostw uwzględniają inne role. To opis wymagający aktualizacji, nie dowód, że role nie działają.
 - Reguła „ADMIN nie ma kanału” w opisie kierunku wymaga rozróżnienia nowej tożsamości panelu i legacy `User.role=ADMIN`, który może wejść do Studia jako zwykły użytkownik.
