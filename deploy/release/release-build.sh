@@ -16,7 +16,8 @@
 # Settings (env): RB_HOME, RB_REPO (git repo with the commit; default $RB_HOME/repo.git, cloned from RB_GIT_URL),
 #   RB_FETCH=1, RB_ALLOW_NOT_MAIN=0, RB_BUILD_ENV (default $APP_DIR/build.env), RB_SERVER_TYPE (force a type),
 #   RB_LOCATION (default: location of this server), RB_MIN_CORES=4, RB_MIN_MEM_GB=8, RB_TTL_MIN=90,
-#   RB_PROD_IP (default: this server's public IPv4), RB_EXTRA_SSH_CIDRS (comma list), RB_GATE (default: npm ci),
+#   RB_PROD_IP (default: this server's public IPv4), RB_EXTRA_SSH_CIDRS (comma list),
+#   RB_GATE (default: npm ci + prisma generate + tsc on tsconfig.typecheck.json, see lib/gate.mjs),
 #   RB_MIN_FREE_GB=8, RB_DOCKER_MATCH=1 (install the same Docker version as here), RB_LOAD_RATE (e.g. 50m, needs pv).
 # Trial runs (T3): RB_NO_LOAD=1 builds and compresses the images on the builder (size and time measured) but sends
 #   nothing to this server: no docker load, no manifest (summary in $RB_HOME/<tag>/no-load.json).
@@ -42,7 +43,7 @@ RB_GIT_URL="${RB_GIT_URL:-git@github-codex:pawelekbyra/polutek-pl.git}"
 RB_BUILD_ENV="${RB_BUILD_ENV:-$APP_DIR/build.env}"
 RB_TTL_MIN="${RB_TTL_MIN:-90}"
 RB_MIN_FREE_GB="${RB_MIN_FREE_GB:-8}"
-RB_GATE="${RB_GATE:-npm ci --no-audit --no-fund}"
+RB_GATE="${RB_GATE:-$(node "$RELEASE_LIB/gate.mjs" default)}"   # npm ci + prisma generate + tsc (lib/gate.mjs)
 RB_PROD_IP="${RB_PROD_IP:-$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')}"
 export RB_PROD_IP
 # Public build args the Dockerfile declares (deploy/serwerek/Dockerfile, stage "build"). Anything else in build.env
@@ -239,13 +240,22 @@ else
   printf '{"files":%s,"archive_sha256":"%s","git_archive":"%s"}' "$files" "$(cat "$work/src.sha")" "$sha" > "$facts/source.json"
   vm 'umask 077; cat > /build/build-args' < "$work/build-args"
   log "source sent ($files files) in $(( $(date +%s) - t_src )) s"
-  # 7. Gate: npm ci (and whatever RB_GATE adds) in a clean Node 22 container.
-  t_g0=$(date +%s)
-  vm "timeout 30m docker run --rm -v /build/src:/src -w /src node:22-bookworm-slim sh -c $(printf '%q' "$RB_GATE")" 2>&1 | tail -n 15 | sed 's/^/  gate: /' \
-    || die "gate failed: $RB_GATE"
+  # 7. Gate: RB_GATE (default: npm ci + prisma generate + type check) in a clean Node 22 container. A failing gate
+  #    ends the build here: no image is built, no manifest is written. gate.json keeps exit code, versions and the
+  #    sha256 of the full gate log (the log itself stays in $RB_HOME/logs/build-<run>.log as the last lines).
+  t_g0=$(date +%s); gate_rc=0
+  gateimg=node:22-bookworm-slim
+  vm "timeout 30m docker run --rm -v /build/src:/src -w /src $gateimg sh -c $(printf '%q' "$RB_GATE")" > "$work/gate.log" 2>&1 || gate_rc=$?
   t_gate=$(date +%s)
-  printf '{"cmd":%s,"ok":true,"seconds":%s}' "$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "$RB_GATE")" $(( t_gate - t_g0 )) > "$facts/gate.json"
-  log "gate ok in $(( t_gate - t_g0 )) s"
+  tail -n 15 "$work/gate.log" | sed 's/^/  gate: /'
+  vm "docker run --rm -v /build/src:/src -w /src $gateimg sh -c 'node -v; npm -v; node_modules/.bin/tsc -v'" > "$work/gate-versions" 2>/dev/null || true
+  node "$RELEASE_LIB/gate.mjs" facts --cmd "$RB_GATE" --seconds $(( t_gate - t_g0 )) --exit "$gate_rc" --log "$work/gate.log" --versions "$work/gate-versions" > "$facts/gate.json"
+  if (( gate_rc != 0 )); then
+    log "gate FAILED (exit $gate_rc) after $(( t_gate - t_g0 )) s: $RB_GATE"
+    die "gate failed: no images built, no manifest written"
+  fi
+  [[ "$(jget "$(cat "$facts/gate.json")" 'd.typecheck')" == "true" ]] || log "WARN: RB_GATE has no TypeScript check (tsc / npm run typecheck): types are only checked by the image build"
+  log "gate ok in $(( t_gate - t_g0 )) s ($(jget "$(cat "$facts/gate.json")" 'd.versions.typescript ? "tsc "+d.versions.typescript : "no tsc"'), log sha256 $(jget "$(cat "$facts/gate.json")" 'd.log_sha256.slice(0,12)'))"
   # 8. Images: same Dockerfile and targets as deploy.sh; public args only for the app (runner), as deploy.sh does.
   vm "set -e; cd /build; args=(); while IFS= read -r l; do args+=(--build-arg \"\$l\"); done < build-args
     b() { local k=\"\$1\" t0=\$(date +%s); shift
