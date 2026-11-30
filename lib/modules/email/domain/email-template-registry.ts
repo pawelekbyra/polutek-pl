@@ -22,6 +22,7 @@ const VARIABLES = {
   newEmail: { key: "newEmail", label: "Nowy adres e-mail (zmiana adresu)", sample: { pl: "nowy@example.com", en: "new@example.com" } },
   amount: { key: "amount", label: "Kwota", sample: { pl: "20.00", en: "5.00" } },
   currency: { key: "currency", label: "Waluta", sample: { pl: "PLN", en: "EUR" } },
+  deleteAfterDate: { key: "deleteAfterDate", label: "Data trwałego usunięcia", sample: { pl: "30.12.2026", en: "30 December 2026" } },
   preferencesLink: { key: "preferencesLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.pawelperfect.com/unsubscribe?token=…", en: "https://www.pawelperfect.com/unsubscribe?token=…" } },
   unsubscribeLink: { key: "unsubscribeLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.pawelperfect.com/unsubscribe?token=…", en: "https://www.pawelperfect.com/unsubscribe?token=…" } },
 } satisfies Record<string, EmailVariableDefinition>;
@@ -83,6 +84,14 @@ export const SYSTEM_TEMPLATE_DEFINITIONS: Record<SystemTemplateSlug, EmailTempla
     description: "Potwierdzenie usunięcia konta.",
     variables: COMMON,
     required: [],
+    unsubscribe: false,
+  },
+  "account-deletion-scheduled": {
+    slug: "account-deletion-scheduled",
+    name: "Usunięcie konta z kanałem zaplanowane",
+    description: "Do właściciela kanału, który usunął konto: kanał ukryty, data trwałego usunięcia, logowanie anuluje (DP02).",
+    variables: [...COMMON, "deleteAfterDate"],
+    required: ["deleteAfterDate"],
     unsubscribe: false,
   },
   "verify-email": {

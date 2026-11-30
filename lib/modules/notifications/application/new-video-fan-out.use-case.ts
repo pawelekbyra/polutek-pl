@@ -150,6 +150,7 @@ export function createNewVideoFanOutHandler(deps: { db?: PrismaClient; now?: () 
           userId: cursor ? { gt: cursor, not: channel.userId } : { not: channel.userId },
           user: {
             isDeleted: false,
+            deletionScheduledAt: null,
             OR: [{ notificationPreference: { is: null } }, { notificationPreference: { is: { newVideoInApp: true } } }],
           },
         },

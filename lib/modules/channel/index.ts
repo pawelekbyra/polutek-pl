@@ -7,6 +7,7 @@ export * from "./application/update-admin-channel-settings.use-case";
 export * from "./application/resync-subscribers.use-case";
 export * from "./application/change-channel-owner.use-case";
 export * from "./application/channel-lifecycle.use-cases";
+export * from "./application/owner-account-channels";
 export * from "./domain/handle";
 export * from "./domain/channel.policy";
 export * from "./domain/channel.errors";

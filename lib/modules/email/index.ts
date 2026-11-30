@@ -8,6 +8,7 @@ export {
   sendChangeEmailVerificationEmail,
   sendEmailChangedEmail,
   sendAccountDeletedEmail,
+  sendAccountDeletionScheduledEmail,
   sendDonationThankYouEmail,
   sendBecomePatronEmail,
 } from "./application/send-transactional-email.use-case";

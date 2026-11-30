@@ -82,23 +82,20 @@ export async function getThumbnailSource(videoId: string, ctx: AppContext): Prom
 }
 
 /**
- * Deleting a film = delete the rows (cascade) and, IN THE SAME TRANSACTION, record what the film owns in R2 as a
- * durable clean-up job (HLS outputs, originals, the panel's own subtitle files). The job then removes the objects
- * (right away, and by the minute cron if this process dies or R2 refuses) until every removal is confirmed.
+ * The subtitle files a video owns in R2, as the STORAGE_CLEANUP manifest lists them: private caption keys
+ * (`videos/<id>/captions/...`) and legacy files of the public bucket (`/subtitles/`). Also used by the channel purge
+ * after an owner's account deletion (lib/modules/account-lifecycle), so both go through the same manifest.
  */
-export async function deleteVideoWithStorage(videoId: string, ctx: AppContext): Promise<UseCaseResult<AdminVideoDto, AppError>> {
-  const denied = await authorize(ctx, "video.delete", { videoId });
-  if (denied) return fail(denied);
-  const details = await getAdminVideoDetails({ idOrSlug: videoId }, ctx);
-  const subtitles = new Set([...(details.ok ? [details.data.subtitleUrlPl, details.data.subtitleUrlEn] : []), ...(await translationSubtitleUrls(videoId, ctx).catch(() => [] as string[]))]);
+export function subtitleCleanupKeys(videoId: string, values: Iterable<string | null | undefined>): { publicKeys: string[]; captionKeys: string[] } {
   const publicKeys: string[] = [];
   const captionKeys: string[] = [];
-  for (const value of subtitles) {
+  for (const value of new Set(values)) {
+    if (!value) continue;
     const ref = parseCaptionRef(value);
     if (ref) {
-      // The key is built from the row's real id (the argument may be a slug); an id of an unexpected shape just has no manifest entry.
+      // An id of an unexpected shape just has no manifest entry.
       try {
-        captionKeys.push(captionObjectKey(details.ok ? details.data.id : videoId, ref.file));
+        captionKeys.push(captionObjectKey(videoId, ref.file));
       } catch {
         /* not one of our ids */
       }
@@ -108,6 +105,21 @@ export async function deleteVideoWithStorage(videoId: string, ctx: AppContext): 
       if (key && key.includes("/subtitles/")) publicKeys.push(key);
     }
   }
+  return { publicKeys, captionKeys };
+}
+
+/**
+ * Deleting a film = delete the rows (cascade) and, IN THE SAME TRANSACTION, record what the film owns in R2 as a
+ * durable clean-up job (HLS outputs, originals, the panel's own subtitle files). The job then removes the objects
+ * (right away, and by the minute cron if this process dies or R2 refuses) until every removal is confirmed.
+ */
+export async function deleteVideoWithStorage(videoId: string, ctx: AppContext): Promise<UseCaseResult<AdminVideoDto, AppError>> {
+  const denied = await authorize(ctx, "video.delete", { videoId });
+  if (denied) return fail(denied);
+  const details = await getAdminVideoDetails({ idOrSlug: videoId }, ctx);
+  const subtitles = [...(details.ok ? [details.data.subtitleUrlPl, details.data.subtitleUrlEn] : []), ...(await translationSubtitleUrls(videoId, ctx).catch(() => [] as string[]))];
+  // The key is built from the row's real id (the argument may be a slug).
+  const { publicKeys, captionKeys } = subtitleCleanupKeys(details.ok ? details.data.id : videoId, subtitles);
   const result = await deleteAdminVideo(videoId, ctx, { beforeDelete: (tx) => enqueueStorageCleanupInTx(tx, videoId, publicKeys, captionKeys) });
   if (!result.ok) return fail(result.error as AppError);
   kickStorageCleanup();

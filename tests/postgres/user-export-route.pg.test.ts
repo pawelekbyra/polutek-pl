@@ -88,7 +88,7 @@ describe("K27 self-service export route (PostgreSQL)", () => {
     expect(response.headers.get("x-export-truncated")).toBe("none");
     expect(response.headers.get("x-export-skipped-records")).toBe("0");
     const body = await response.json();
-    expect(body).toMatchObject({ schemaVersion: 5, account: { id: userId } });
+    expect(body).toMatchObject({ schemaVersion: 6, account: { id: userId } });
     expect(body.comments.map((row: { text: string }) => row.text)).toEqual(["own export comment"]);
     expect(body.videoViews).toHaveLength(1);
     expect(body.videoViews[0]).not.toHaveProperty("ipHash");

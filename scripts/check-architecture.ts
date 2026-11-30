@@ -442,6 +442,7 @@ const AUTHZ_EXEMPT: Record<string, string> = {
   'lib/modules/channel/application/list-public-channel-videos.use-case.ts': 'public read: the published videos of a publicly visible channel only (the header lookup refuses anything else)',
   'lib/modules/video/application/get-public-video-detail.ts': 'public read: the description of a video the public may open (VideoContentService.getPublicVideoDetail applies the visibility rule)',
   'lib/modules/channel/application/main-channel.service.ts': 'channel resolver, no permissions',
+  'lib/modules/channel/application/owner-account-channels.ts': 'in-transaction helpers of account deletion (K26): called only inside AccountDeletionCleanupUseCase and lib/modules/account-lifecycle after the account route re-authenticated the owner, or by the cron/sign-in hook acting as system on the channels of that account',
   'lib/modules/playlists/application/playlist-public.use-cases.ts': 'public read (whitelisted DTOs; PRIVATE, deleted and hidden-channel playlists are "not found", items filtered per viewer)',
 };
 

@@ -319,6 +319,12 @@ export function DangerSection({ tx, onDeleted }: { tx: Tx; onDeleted: () => void
         {tx("Usunięcie konta jest nieodwracalne. Wpisz USUŃ, aby potwierdzić.", "Deleting your account is permanent. Type DELETE to confirm.")}
       </p>
       <p className="text-[13px] leading-[1.5] text-[var(--chan-body)]">
+        {tx(
+          "Masz kanał? Kanał zniknie od razu, a konto, kanał i filmy usuniemy na zawsze po 30 dniach. Do tego czasu wystarczy się zalogować, aby wszystko przywrócić (szczegóły wyślemy e-mailem).",
+          "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).",
+        )}
+      </p>
+      <p className="text-[13px] leading-[1.5] text-[var(--chan-body)]">
         {tx("Najpierw możesz pobrać swoje dane:", "You can download your data first:")}{" "}
         <a href="/api/user/export" download className="font-bold underline hover:text-[var(--chan-ink)]">
           {tx("Pobierz moje dane (JSON)", "Download my data (JSON)")}

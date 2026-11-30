@@ -403,14 +403,20 @@ export async function requestChannelDeletion(ctx: AppContext): Promise<UseCaseRe
 export async function restoreChannel(ctx: AppContext, channelId: string): Promise<UseCaseResult<ChannelSummaryDto, AppError>> {
   const row = await ctx.prisma.creator.findUnique({
     where: { id: channelId },
-    select: { id: true, userId: true, status: true, deletedAt: true, deleteAfter: true, statusReason: true },
+    select: { id: true, userId: true, status: true, deletedAt: true, deleteAfter: true, statusReason: true, purgedAt: true },
   });
   if (!row || row.status !== "DELETED") return fail(new AppError("Nie znaleziono kanału do przywrócenia.", 404, "CHANNEL_NOT_FOUND"));
+  if (row.purgedAt) return fail(new AppError("Okres przywracania kanału minął.", 410, "CHANNEL_RESTORE_EXPIRED"));
 
   const denied = await authorize(ctx, "channel.restore", {
     channel: { id: row.id, ownerUserId: row.userId, status: row.status },
   });
   if (denied) return fail(denied);
+  // A channel hidden because its owner deleted the account comes back only with the account (sign-in during the grace
+  // period), with its previous status from the snapshot; restoring it here would skip both (owner-account-channels.ts).
+  if (row.statusReason === "OWNER_ACCOUNT_DELETED") {
+    return fail(new AppError("Ten kanał wróci razem z kontem właściciela.", 409, "CHANNEL_OWNER_ACCOUNT_DELETED"));
+  }
   // Only the owner's own deletion can be undone by the owner; a deletion by staff is staff's to reverse.
   if (row.statusReason !== "OWNER_DELETED" && ctx.actor.type !== "admin") {
     return fail(new AppError("Ten kanał usunął administrator platformy.", 403, "FORBIDDEN"));
