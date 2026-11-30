@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/checkout/create-intent/route';
 import { createCheckoutIntent } from '@/lib/modules/payments';
 import { getOrCreateCurrentUser, recordTermsAcceptance } from '@/lib/modules/users';
+import { viewerPassState } from '@/lib/modules/patron-zone';
 import { LEGAL_DOCUMENTS_VERSION } from '@/lib/legal/version';
 import { auth } from '@/lib/auth/server';
 import { ok } from '@/lib/modules/shared/result';
@@ -21,6 +22,10 @@ vi.mock('@/lib/modules/users', () => ({
   recordTermsAcceptance: vi.fn(),
 }));
 
+vi.mock('@/lib/modules/patron-zone', () => ({
+  viewerPassState: vi.fn(),
+}));
+
 vi.mock('@/lib/rate-limit', () => ({
   rateLimit: vi.fn().mockResolvedValue({ success: true }),
 }));
@@ -32,6 +37,8 @@ vi.mock('@/lib/payments/currency-settings', () => ({
 describe('Checkout API Route Response Verification', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(viewerPassState).mockResolvedValue({ state: 'active', record: {} } as any);
+    vi.mocked(recordTermsAcceptance).mockResolvedValue(undefined as any);
   });
 
   it('returns status and terminal in JSON response', async () => {
@@ -120,5 +127,52 @@ describe('Checkout API Route Response Verification', () => {
     }));
 
     expect(recordTermsAcceptance).not.toHaveBeenCalled();
+  });
+  describe('Premium gate (K05: the server repeats the UI rule)', () => {
+    const tipRequest = () => new NextRequest('http://localhost/api/checkout/create-intent', {
+      method: 'POST',
+      body: JSON.stringify({ amountMinor: 1000, currency: 'PLN', acceptedTermsVersion: LEGAL_DOCUMENTS_VERSION }),
+    });
+
+    it.each([
+      ['no pass', { state: 'none' }],
+      ['an expired pass', { state: 'expired', record: {} }],
+    ])('answers 403 PREMIUM_REQUIRED for %s and starts no payment', async (_label, state) => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user_123' } as any);
+      vi.mocked(getOrCreateCurrentUser).mockResolvedValue({ id: 'user_123' } as any);
+      vi.mocked(viewerPassState).mockResolvedValue(state as any);
+
+      const res = await POST(tipRequest());
+      const body = await res.json();
+
+      expect(res.status).toBe(403);
+      expect(body.error).toBe('PREMIUM_REQUIRED');
+      expect(body.message).toEqual(expect.any(String));
+      expect(createCheckoutIntent).not.toHaveBeenCalled();
+      expect(recordTermsAcceptance).not.toHaveBeenCalled();
+    });
+
+    it('checks the pass of the signed-in account', async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user_123' } as any);
+      vi.mocked(getOrCreateCurrentUser).mockResolvedValue({ id: 'user_123' } as any);
+      vi.mocked(createCheckoutIntent).mockResolvedValue(ok({ paymentId: 'p', clientSecret: 's', status: PaymentStatus.PENDING, terminal: false }));
+
+      const res = await POST(tipRequest());
+
+      expect(res.status).toBe(200);
+      expect(viewerPassState).toHaveBeenCalledWith(
+        expect.objectContaining({ actor: { type: 'user', userId: 'user_123' } }),
+        expect.any(Date),
+      );
+    });
+
+    it('still answers 401 to a guest before looking at any pass', async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: null } as any);
+
+      const res = await POST(tipRequest());
+
+      expect(res.status).toBe(401);
+      expect(viewerPassState).not.toHaveBeenCalled();
+    });
   });
 });

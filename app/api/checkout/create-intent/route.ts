@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth/server";
 import { NextRequest, NextResponse } from 'next/server';
 import { createScopedLogger } from '@/lib/logger';
 import { createCheckoutIntent } from '@/lib/modules/payments';
+import { viewerPassState } from '@/lib/modules/patron-zone';
 import { getOrCreateCurrentUser, recordTermsAcceptance } from '@/lib/modules/users';
 import { createAppContext } from '@/lib/modules/shared/app-context';
 import { rateLimit } from '@/lib/rate-limit';
@@ -48,6 +49,16 @@ export async function POST(req: NextRequest) {
       userId,
     };
     const ctx = createAppContext(actor);
+
+    // Server-side twin of the UI rule (Hero / ChannelHome): a tip is only for an account with an ACTIVE Premium pass.
+    // Without this check anyone signed in could start a real payment by calling the route directly (K05).
+    const passState = await viewerPassState(ctx, ctx.now());
+    if (passState.state !== 'active') {
+      return NextResponse.json({
+        error: "PREMIUM_REQUIRED",
+        message: "Napiwek jest dostępny tylko dla kont z aktywnym Premium."
+      }, { status: 403 });
+    }
 
     const body = await readRequestJsonWithLimit(req, DEFAULT_JSON_BODY_MAX_BYTES);
     const result = checkoutSchema.safeParse(body);
