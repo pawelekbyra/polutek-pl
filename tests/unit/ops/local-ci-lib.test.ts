@@ -10,6 +10,7 @@ import {
   isFileReadingTest,
   parseArgs,
   parseEslintSummary,
+  judgeTypecheck,
   parseTscOutput,
   parseVitestJson,
   parseWorkflowEnv,
@@ -255,6 +256,40 @@ describe('output parsers', () => {
     expect(parsed.relevant).toHaveLength(2);
     expect(parsed.ignored).toHaveLength(1);
     expect(parsed.files).toEqual(['tests/unit/a.test.ts', 'app/x.tsx']);
+  });
+
+  describe('judgeTypecheck (K06-P2)', () => {
+    const nextErr = ".next/types/app/page.ts(1,1): error TS2307: Cannot find module 'x'.";
+    const appErr = "app/x.tsx(9,1): error TS2554: Expected 1 arguments, but got 0.";
+
+    it('passes only on exit 0 without any error line', () => {
+      expect(judgeTypecheck(0, '')).toEqual({ ok: true, reason: '0 bledow' });
+    });
+
+    it('fails when the only errors are under .next/ (they are no longer ignored)', () => {
+      const verdict = judgeTypecheck(2, nextErr);
+      expect(verdict.ok).toBe(false);
+      expect(verdict.reason).toContain('.next/types/app/page.ts');
+      expect(verdict.reason).toContain('tylko .next/');
+    });
+
+    it('fails on .next/ errors even if tsc exits 0 (never trusts the exit code over error lines)', () => {
+      expect(judgeTypecheck(0, nextErr).ok).toBe(false);
+    });
+
+    it('counts application and .next/ errors together', () => {
+      const verdict = judgeTypecheck(2, [appErr, nextErr].join('\n'));
+      expect(verdict.ok).toBe(false);
+      expect(verdict.reason).toMatch(/^2 bledow w: app\/x\.tsx/);
+      expect(verdict.reason).not.toContain('tylko .next/');
+    });
+
+    it('fails on a non-zero exit without parsable errors (crash, bad tsconfig)', () => {
+      const verdict = judgeTypecheck(1, "error TS5083: Cannot read file 'tsconfig.json'.");
+      expect(verdict.ok).toBe(false);
+      expect(verdict.reason).toContain('TS5083');
+      expect(judgeTypecheck(137, '').ok).toBe(false);
+    });
   });
 
   it('reads the eslint summary line', () => {

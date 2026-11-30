@@ -377,6 +377,25 @@ export function parseTscOutput(text, ignoredPrefixes = []) {
   return { relevant, ignored, files: [...new Set(relevant.map((e) => e.file))] };
 }
 
+/**
+ * Verdict of a tsc run. Every TypeScript error fails the gate, also one reported only under .next/ (stale or
+ * partial build output is a reason to clean it, not to ignore it: K06-P2, audit R09). A non-zero exit without
+ * a parsable error line (crash, bad tsconfig) fails as well. Only exit 0 with no error lines passes.
+ */
+export function judgeTypecheck(code, output) {
+  const { relevant, ignored, files } = parseTscOutput(output);
+  const all = [...relevant, ...ignored];
+  if (all.length === 0) {
+    return code === 0 ? { ok: true, reason: '0 bledow' } : { ok: false, reason: tail(output) || `tsc zakonczyl sie kodem ${code}` };
+  }
+  const nextOnly = files.length > 0 && files.every((f) => f.startsWith('.next/'));
+  const where = files.slice(0, 4).join(', ');
+  return {
+    ok: false,
+    reason: `${all.length} bledow w: ${where}${nextOnly ? ' (tylko .next/: usun .next i uruchom ponownie)' : ''}`,
+  };
+}
+
 /** "✖ 12 problems (3 errors, 9 warnings)" → { errors: 3, warnings: 9 } */
 export function parseEslintSummary(text) {
   const match = text.match(/(\d+) problems? \((\d+) errors?, (\d+) warnings?\)/);
