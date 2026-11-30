@@ -53,7 +53,7 @@ potwierdzenie w Stripe.js -> płatność udana w Stripe
 
 Widz z aktywnym własnym karnetem Premium widzi w Hero „Napiwkuj” („Tip The Guy”) i może otworzyć bramkę przez `polutek:open-support`; pozostali widzą „Kup se Premium” i kasę strefy patrona (`patron-zone.md`). Stan jest renderowany po stronie serwera, a `ChannelHome` ponownie sprawdza go przed otwarciem. `?support=1` i powrót ze Stripe otwierają okno tylko dla aktywnego posiadacza. Napiwek jest dobrowolny i niczego nie odblokowuje. `SupportModal` pokazuje, że płatność obsługuje Stripe; Stripe.js ładuje się leniwie.
 
-`app/components/channel/SupportModal.tsx` (+ `app/components/support/*`), otwierane zdarzeniem `polutek:open-support`, obsługiwane w `ChannelHome` (`TIP_GATE_ENABLED = true`); dostęp jest ponownie sprawdzany po stronie serwera.
+`app/components/channel/SupportModal.tsx` (+ `app/components/support/*`), otwierane zdarzeniem `polutek:open-support`, obsługiwane w `ChannelHome` (`TIP_GATE_ENABLED = true`); dostęp jest ponownie sprawdzany po stronie serwera: `POST /api/checkout/create-intent` odpowiada 403 `PREMIUM_REQUIRED`, gdy konto nie ma aktywnego Premium (`viewerPassState`).
 Niezalogowany najpierw dostaje okno logowania. `ChannelHome` otwiera je posiadaczowi aktywnego karnetu także przy wejściu na `?support=1` (parametr jest usuwany po otwarciu) i po powrocie ze Stripe (`?success=true&payment_id=...`, krok podziękowania; `UrlMask` zachowuje te parametry do tego czasu).
 Montowane tylko, gdy otwarte; Stripe.js ładuje się leniwie stamtąd (`lib/payments/stripe-browser.ts`, `@stripe/stripe-js/pure`). **Nigdy nie dodawaj `loadStripe()` na poziomie modułu.**
 

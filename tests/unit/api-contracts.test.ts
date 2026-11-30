@@ -67,6 +67,10 @@ vi.mock('@/lib/modules/playback', async () => ({
   toPublicPlaybackPlan: (await import('@/lib/modules/playback/application/public-playback-plan')).toPublicPlaybackPlan,
 }));
 
+vi.mock('@/lib/modules/patron-zone', () => ({
+  viewerPassState: vi.fn().mockResolvedValue({ state: 'active', record: {} }),
+}));
+
 vi.mock('@/lib/modules/payments', () => ({
   createCheckoutIntent: vi.fn(),
 }));
