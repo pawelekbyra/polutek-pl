@@ -1146,5 +1146,7 @@
  "You can refresh or come back later. Choose the same file to resume from the parts already stored.": "你可以刷新页面或稍后返回。选择同一个文件，即可从已保存的分片继续上传。",
  "Discard unfinished upload": "放弃未完成的上传",
  "Could not discard the upload.": "无法放弃此上传。",
- "Delete the unfinished upload and its stored parts?": "删除未完成的上传及其已保存的分片？"
+ "Delete the unfinished upload and its stored parts?": "删除未完成的上传及其已保存的分片？",
+ "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "有频道吗？频道会立即消失，账户、频道和视频将在 30 天后被永久删除。在此之前，只需登录即可恢复一切（我们会通过电子邮件发送详细信息）。",
+ "You own the main channel. Transfer the channel to someone else first.": "你是主频道的所有者。请先将频道转让给其他人。"
 }

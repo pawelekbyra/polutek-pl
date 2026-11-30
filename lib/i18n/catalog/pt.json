@@ -1146,5 +1146,7 @@
  "You can refresh or come back later. Choose the same file to resume from the parts already stored.": "Pode atualizar a página ou voltar mais tarde. Escolha o mesmo ficheiro para retomar o envio a partir das partes já guardadas.",
  "Discard unfinished upload": "Descartar envio incompleto",
  "Could not discard the upload.": "Não foi possível descartar o envio.",
- "Delete the unfinished upload and its stored parts?": "Eliminar o envio incompleto e as partes guardadas?"
+ "Delete the unfinished upload and its stored parts?": "Eliminar o envio incompleto e as partes guardadas?",
+ "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "Tem um canal? Ele desaparece de imediato, e a conta, o canal e os vídeos são eliminados definitivamente após 30 dias. Até lá, basta iniciar sessão para recuperar tudo (enviaremos os detalhes por e-mail).",
+ "You own the main channel. Transfer the channel to someone else first.": "É o proprietário do canal principal. Transfira primeiro o canal para outra pessoa."
 }
