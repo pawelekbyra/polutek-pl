@@ -9,7 +9,7 @@ import { isPremiumPassPayment } from "../domain/payment.purpose";
 import { readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
 
 /** The seller named in the Premium terms (the same name, NBSP included, as SELLER_NAME in app/components/premium-pass/pass-copy.ts; a test keeps them equal). */
-export const PURCHASE_CONFIRMATION_SELLER = "Paweł Perfect";
+export const PURCHASE_CONFIRMATION_SELLER = "Paweł Perfect P.S.A.";
 
 export type PurchaseConfirmationOutcome =
   | { status: "sent" }
