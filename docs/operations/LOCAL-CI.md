@@ -47,7 +47,7 @@ Scala tylko przy PASS (`gh pr merge --squash --admin --match-head-commit <sha>`,
 | `migrations` | część integration-postgres | UTF-8 bez BOM; nowe migracje: nazwa `<14 cyfr>_<snake_case>`, znacznik późniejszy niż ostatnia migracja na bazie, tylko operacje addytywne (migracja czyszcząca zatwierdzona przez właściciela musi mieć komentarz `-- local-ci: allow-destructive <powód>`); istniejących migracji nie wolno edytować ani usuwać |
 | `unit` | tests/coverage | domyślnie `vitest related` dla zmienionych źródeł i testów + wszystkie testy czytające źródła jako tekst (graf importów ich nie widzi); cały zestaw przy `--full`/`--unit-full` albo zmianie `package*.json`, `vitest*.config.*`, `tsconfig*.json`, `tests/setup.ts`, `prisma/schema.prisma`; pokrycie tylko z `--coverage` |
 | `typecheck` | typecheck | `tsc -p tsconfig.typecheck.json --noEmit` |
-| `typecheck-all` | (nowa) | `tsc -p tsconfig.json --noEmit` na całym repo razem z testami (CI ich nie sprawdza); błędy w `.next/` pomijane |
+| `typecheck-all` | (nowa) | `tsc -p tsconfig.json --noEmit` na całym repo razem z testami (CI ich nie sprawdza); każdy błąd, także w `.next/`, daje FAIL (stary build: usuń `.next`) |
 | `lint` | lint | eslint zmienionych plików (z cache w `.claude/local-ci-cache/`, wynik jak bez cache); całe repo przy `--all`/`--full` albo zmianie `eslint.config.mjs`, `package*.json`, `tsconfig.json` |
 | `architecture`, `hotspots`, `strict-escapes` | jak w CI | |
 | `env` | environment validation | `validate-env --mode=production` na fikcyjnych wartościach z ci.yml |

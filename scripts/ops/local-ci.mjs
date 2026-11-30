@@ -27,7 +27,7 @@ import {
   isFileReadingTest,
   parseArgs,
   parseEslintSummary,
-  parseTscOutput,
+  judgeTypecheck,
   parseVitestJson,
   parseWorkflowEnv,
   parseWorkflowRuns,
@@ -274,22 +274,19 @@ const gates = [
     deps: ['prisma'],
     run: async () => {
       const r = await node('typecheck', 'tsc', bin('typescript', 'tsc'), ['-p', 'tsconfig.typecheck.json', '--noEmit']);
-      if (r.code === 0) return pass('0 bledow');
-      const { relevant, ignored } = parseTscOutput(r.output, ['.next/']);
-      if (relevant.length === 0 && ignored.length) return fail(`${ignored.length} bledow tylko w .next/ (stary build? usun .next)`);
-      return fail(`${relevant.length} bledow w: ${parseTscOutput(r.output).files.slice(0, 4).join(', ') || tail(r.output)}`);
+      const verdict = judgeTypecheck(r.code, r.output);
+      return verdict.ok ? pass(verdict.reason) : fail(verdict.reason);
     },
   },
   {
     id: 'typecheck-all',
-    title: 'typecheck calego repo z testami (tsconfig.json, bez .next/)',
+    title: 'typecheck calego repo z testami (tsconfig.json)',
     weight: 1,
     deps: ['prisma'],
     run: async () => {
       const r = await node('typecheck-all', 'tsc', bin('typescript', 'tsc'), ['-p', 'tsconfig.json', '--noEmit']);
-      const { relevant, ignored, files } = parseTscOutput(r.output, ['.next/']);
-      if (relevant.length === 0 && (r.code === 0 || ignored.length)) return pass(`0 bledow${ignored.length ? ` (pominieto ${ignored.length} w .next/)` : ''}`);
-      return fail(relevant.length ? `${relevant.length} bledow w: ${files.slice(0, 4).join(', ')}` : tail(r.output));
+      const verdict = judgeTypecheck(r.code, r.output);
+      return verdict.ok ? pass(verdict.reason) : fail(verdict.reason);
     },
   },
   {
