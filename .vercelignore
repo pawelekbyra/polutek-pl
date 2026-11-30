@@ -1,0 +1,3 @@
+# Preview builds do not need the test suite. next build type-checks every file tsconfig.json includes, and
+# tests/ currently has type errors (K06-P1 enabled type checks in builds). Production images exclude tests/ too (.dockerignore).
+tests
