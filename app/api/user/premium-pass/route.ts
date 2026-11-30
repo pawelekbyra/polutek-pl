@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: NextRequest) {
   try {
-    const ctx = createAppContext({ actor: await getActorFromAuth() });
+    const ctx = createAppContext({ actor: await getActorFromAuth({ money: true }) });
     const result = await getPremiumPassStatus(ctx);
     if (!result.ok) return passErrorResponse(result);
     if (req.nextUrl.searchParams.get("intent") === "checkout") await notePassFunnelEvent(ctx, "checkout_open");

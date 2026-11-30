@@ -75,7 +75,7 @@ export default async function ChannelPage(props: { params: Promise<{ locale: str
   const tx = await getServerTx(locale);
   let authState: { userId: string | null } = { userId: null };
   try {
-    authState = await auth();
+    authState = await auth({ allowDegraded: true });
   } catch {
     authState = { userId: null };
   }

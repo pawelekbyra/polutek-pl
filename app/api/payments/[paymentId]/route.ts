@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth/server";
+import { authUnavailableResponse } from "@/lib/auth/availability";
 import { NextRequest, NextResponse } from 'next/server';
 import { createAppContext } from '@/lib/modules/shared/app-context';
 import { getOwnedPaymentStatus } from '@/lib/modules/payments';
@@ -9,7 +10,10 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ paymentId: string }> }) {
   try {
-    const { userId } = await auth();
+    // Money (DP06): a failed session lookup answers 503 with an explanation, never a guessed identity.
+    const session = await auth({ fresh: true });
+    if (session.unavailable) return authUnavailableResponse();
+    const { userId } = session;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     // A PENDING payment is checked against the Stripe API on every call; the tip gate polls at

@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth/server";
+import { authUnavailableError } from "@/lib/auth/availability";
 import { AppError } from "@/lib/errors";
 import { Actor } from "@/lib/modules/shared/actor";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,16 @@ function isAdminUser(user: { role: string }): boolean {
 
 type ActorResolverOptions = {
   allowGuest?: boolean;
+  /**
+   * DP06: viewing paths only. While the session lookup fails, accept the identity verified in the last
+   * few minutes (lib/auth/session-fallback.ts). Such an actor is never an admin.
+   */
+  allowDegraded?: boolean;
+  /**
+   * DP06: money (payments, Premium purchase). Reads the session row itself (no cookie cache) and refuses
+   * with 503 AUTH_UNAVAILABLE when the lookup fails, instead of treating the caller as a guest.
+   */
+  money?: boolean;
 };
 
 export async function resolveDbBackedActor(userId: string): Promise<Actor> {
@@ -66,7 +77,11 @@ async function resolveDbBackedAdminActor(
 export async function getActorFromAuth(
   options: ActorResolverOptions = { allowGuest: true },
 ): Promise<Actor> {
-  const { userId } = await auth();
+  const session = options.money
+    ? await auth({ fresh: true })
+    : await auth(options.allowDegraded ? { allowDegraded: true } : {});
+  if (options.money && session.unavailable) throw authUnavailableError();
+  const { userId } = session;
   if (!userId) {
     if (options.allowGuest === false) {
       throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
@@ -74,18 +89,24 @@ export async function getActorFromAuth(
     return { type: "guest" };
   }
 
-  return resolveDbBackedActor(userId);
+  const actor = await resolveDbBackedActor(userId);
+  // An identity remembered during an outage never carries the admin role (no draft previews, no admin
+  // reads): it is enough to watch, nothing more.
+  if (session.degraded && actor.type === "admin") return { type: "user", userId };
+  return actor;
 }
 
 export async function requireAdminActor(): Promise<{
   type: "admin";
   userId: string;
 }> {
-  const { userId } = await auth({ fresh: true });
-  if (!userId) {
+  const session = await auth({ fresh: true });
+  // DP06: fail closed with a clear 503 (not a misleading 401) when the session lookup is down.
+  if (session.unavailable) throw authUnavailableError();
+  if (!session.userId) {
     throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
   }
-  return resolveDbBackedAdminActor(userId);
+  return resolveDbBackedAdminActor(session.userId);
 }
 
 export async function requireActorFromAuth(): Promise<

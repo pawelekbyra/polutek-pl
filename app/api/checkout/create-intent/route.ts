@@ -1,5 +1,6 @@
 import { readRequestJsonWithLimit, DEFAULT_JSON_BODY_MAX_BYTES } from "@/lib/utils/request-body";
 import { auth } from "@/lib/auth/server";
+import { authUnavailableResponse } from "@/lib/auth/availability";
 import { NextRequest, NextResponse } from 'next/server';
 import { createScopedLogger } from '@/lib/logger';
 import { createCheckoutIntent } from '@/lib/modules/payments';
@@ -18,7 +19,10 @@ export async function POST(req: NextRequest) {
   const requestId = req.headers.get('x-request-id');
   const scopedLogger = createScopedLogger(requestId);
   try {
-    const { userId } = await auth();
+    // Money (DP06): read the session row itself; when that lookup is down, refuse instead of guessing.
+    const session = await auth({ fresh: true });
+    if (session.unavailable) return authUnavailableResponse();
+    const { userId } = session;
 
     if (!userId) {
       return NextResponse.json({

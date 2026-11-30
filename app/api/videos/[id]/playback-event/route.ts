@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const scopedLogger = createScopedLogger(requestId);
 
   try {
-    const actor = await getActorFromAuth();
+    const actor = await getActorFromAuth({ allowDegraded: true });
     const userId =
       actor.type === "user"
         ? actor.userId

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ videoId: 
   }
 
   try {
-    const actor = await getActorFromAuth();
+    const actor = await getActorFromAuth({ allowDegraded: true });
     const rateLimitResult = await rateLimit({
       key: `media-source:${buildMediaRateLimitKey({ userId: actor.type === "user" ? actor.userId : null, ip: getMediaClientIp(req), mediaId: videoId })}`,
       limit: 60,

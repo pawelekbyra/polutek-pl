@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const parsed = demoControlInputSchema.safeParse(await readRequestJsonOrNullWithLimit(req));
-    const ctx = createAppContext({ actor: await getActorFromAuth() });
+    const ctx = createAppContext({ actor: await getActorFromAuth({ money: true }) });
     if (!parsed.success) return passInvalidRequest();
     const result = await runPassDemoControl(ctx, parsed.data);
     if (!result.ok) return passErrorResponse(result);

@@ -18,7 +18,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   try {
     const { id: videoId } = await props.params;
-    const { userId } = await auth();
+    const { userId } = await auth({ allowDegraded: true });
     if (!userId) {
       return NextResponse.json({ liked: false, disliked: false, progressSeconds: null }, { headers: NO_STORE });
     }

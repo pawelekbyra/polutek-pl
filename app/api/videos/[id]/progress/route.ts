@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       return NextResponse.json({ error: "VALIDATION_ERROR", message: "Invalid progress." }, { status: 400, headers: NO_STORE });
     }
 
-    const actor = await getActorFromAuth();
+    const actor = await getActorFromAuth({ allowDegraded: true });
     if (actor.type !== "user" && actor.type !== "admin") {
       return NextResponse.json({ error: "UNAUTHORIZED", message: "Sign in to save progress." }, { status: 401, headers: NO_STORE });
     }

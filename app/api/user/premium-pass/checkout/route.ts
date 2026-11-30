@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const actor = await getActorFromAuth();
+    const actor = await getActorFromAuth({ money: true });
     if (!premiumPassFor(actor)) return passErrorResponse({ code: "NOT_VISIBLE" });
     const userId = passUserId(actor);
     if (!userId) return passErrorResponse({ code: "UNAUTHORIZED" });
