@@ -27,7 +27,7 @@ Zakres tego zapisu: tylko dokumentacja. Kod aplikacji, flagi, `LEGAL_DOCUMENTS_V
 | DP05 | Jak szybko po odebraniu dostępu wideo ma przestać grać | **B**: podpisane adresy treści chronionych skrócone do **5 minut** (dziś 30; dla publicznych 6 godzin bez zmian), bo Premium jest płatne | Do zrobienia w K29 przed prawdziwymi płatnościami. Natychmiastowa blokada (C) odrzucona jako osobny, kosztowny projekt. |
 | DP06 | Awaria usługi logowania: zamknąć czy wpuszczać | **B dla widzów** (zalogowani działają do końca sesji, nowe logowania wstrzymane), **A dla panelu admina i wszystkiego, co dotyczy pieniędzy** (zamknięte). Wpuszczanie wszystkich (C) wykluczone. | Do zbudowania w K09. |
 | DP07 | Cel niezawodności | **C** teraz: bez deklaracji, tylko pomiary; po 2–3 miesiącach pomiarów przegląd i wtedy cel A (99% w miesiącu) | K35–K36 mierzą, nie obiecują. Żadnej publicznej obietnicy dostępności do czasu przeglądu. |
-| DP08 | Ile danych wolno stracić (RPO) i jak długo odtwarzać (RTO) | **A teraz**: kopia bazy raz na dobę (2:30) plus przed każdym wdrożeniem, utrata do 24 h, odtworzenie w kilka godzin. **B przed prawdziwymi płatnościami**: kopia bazy **co godzinę** (RPO do 1 h). | Kopia co godzinę i test odtwarzania do zrobienia w K32/K36 przed live. Kopia plików wideo (R2 ma dziś jedną kopię) do osobnej oceny. |
+| DP08 | Ile danych wolno stracić (RPO) i jak długo odtwarzać (RTO) | **A teraz**: kopia bazy raz na dobę (2:30) plus przed każdym wdrożeniem, utrata do 24 h, odtworzenie w kilka godzin. **B przed prawdziwymi płatnościami**: kopia bazy **co godzinę** (RPO do 1 h). | Kopia co godzinę i test odtwarzania (K32/K36) **wdrożone 2026-11-30**: `backup-hourly.sh` (timer co godzinę, 48 h lokalnie, 30 dni zaszyfrowane w R2 `hourly/`, alarm przy kopii starszej niż 2 h) i `restore-drill.sh`; opis i koszt: `SERWEREK.md` §9. Kopia plików wideo (R2 ma dziś jedną kopię) do osobnej oceny. |
 | DP09 | Miesięczny limit wydatków | **A**: **twardy limit 50 EUR miesięcznie** na serwis i usługi zewnętrzne. **To wartość robocza; właściciel może ją zmienić w dowolnej chwili.** | Nic ponad limit (w tym płatne testy obciążenia K33/K38–K39) nie jest uruchamiane bez zgody właściciela. Znany koszt budowy wydania: ok. 0,07 EUR za wydanie. |
 
 Zasada wydatków z `STATUS.md` („nic za pieniądze bez zgody”) zostaje: nowe płatne usługi i subskrypcje nadal tylko za zgodą właściciela; DP09 dodaje twardy sufit miesięczny.
@@ -39,7 +39,7 @@ Wszystkie punkty muszą być spełnione, a przełączenie na klucze prawdziwe ro
 1. Serwerowa kontrola Premium przy napiwku (K05-P2) i test „ukryte w UI = zablokowane w API”.
 2. Teksty prawne zgodne z profilem. Dziś obowiązujący regulamin i polityka (`LEGAL_DOCUMENTS_VERSION = 2026-10-11`) nadal opisują serwis jako niekomercyjny, a `/regulamin-premium` jest projektem; aktualizację robi prawnik razem z podniesieniem `LEGAL_DOCUMENTS_VERSION` (`../architecture/patron-zone-audit.md`, P0-4). Ten zapis niczego w nich nie zmienia.
 3. DP05: adresy odtwarzania 5 minut.
-4. DP08: kopia bazy co godzinę, potwierdzona próbą odtworzenia.
+4. DP08: kopia bazy co godzinę, potwierdzona próbą odtworzenia (wykonane 2026-11-30, wynik w `SERWEREK.md` §9; przed live sprawdzić jeszcze raz).
 5. DP03: ponowne potwierdzenie admina przy zwrotach.
 
 ## Praca w kodzie, która z tych decyzji jeszcze wynika

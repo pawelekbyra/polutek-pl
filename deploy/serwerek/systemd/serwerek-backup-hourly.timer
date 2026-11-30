@@ -1,0 +1,10 @@
+[Unit]
+Description=serwerek hourly database backup, every hour at :17 local time (DP08, RPO up to 1 h)
+
+[Timer]
+OnCalendar=*-*-* *:17:00
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,9 @@
+/var/log/serwerek/backup-hourly.log /var/log/serwerek/restore-drill.log {
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 600 root root
+}

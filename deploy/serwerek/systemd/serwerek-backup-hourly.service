@@ -1,0 +1,12 @@
+[Unit]
+Description=serwerek hourly database backup (pg_dumpall of polutek-db-1, age-encrypted copy to R2 hourly/)
+After=docker.service
+Wants=docker.service
+OnFailure=serwerek-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/serwerek/scripts/backup-hourly.sh
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=idle

@@ -37,7 +37,7 @@ for c in pp-support-web-1 pp-support-sidekiq-1 pp-support-db-1 pp-support-redis-
 cw=$(curl -s -o /dev/null -m 10 -w "%{http_code}" http://127.0.0.1:3010/api || echo 000)
 [ "$cw" = "200" ] || issues+=("pp-support-health-$cw")
 
-# Periodic jobs: failed systemd units, last backup (< 26 h), last restore test (< 8 days, once the timer exists).
+# Periodic jobs: failed systemd units, last backup (< 26 h), last hourly backup (< 2 h), last restore test (< 8 days, once the timer exists).
 while read -r unit _; do [ -n "$unit" ] && issues+=("unit-failed-${unit%.service}"); done \
   < <(systemctl list-units --failed --plain --no-legend 'polutek-cron@*' 'serwerek-*' 2>/dev/null)
 last_ok() { # $1 = status name, $2 = max age in seconds; prints an issue name or nothing
@@ -48,6 +48,10 @@ last_ok() { # $1 = status name, $2 = max age in seconds; prints an issue name or
   (( $(date +%s) - when <= $2 )) || echo "$1-stale"
 }
 b=$(last_ok backup 93600); [ -n "$b" ] && issues+=("$b")
+# Hourly database backup (DP08): the last verified run (local dump + encrypted copy in R2) must be at most 2 h old.
+if systemctl is-enabled --quiet serwerek-backup-hourly.timer 2>/dev/null; then
+  h=$(last_ok backup-hourly 7200); [ -n "$h" ] && issues+=("$h")
+fi
 if systemctl is-enabled --quiet serwerek-restore-test.timer 2>/dev/null; then
   r=$(last_ok restore-test 691200); [ -n "$r" ] && [ "$r" != restore-test-never-ran ] && issues+=("$r")
 fi

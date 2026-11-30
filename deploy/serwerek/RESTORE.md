@@ -8,7 +8,8 @@ Copy of this file on the server: `/opt/serwerek/backups/RESTORE.md`. Full runboo
 |---|---|---|
 | `/opt/serwerek/backups` (server, root 600) | `pg-<container>-<ts>.sql.gz` (pg_dumpall), `configs-<ts>.tar.gz` (apps, docs, scripts, cron, our systemd units; no secrets), `pp-support-storage-<ts>.tar.gz` | 7 days |
 | `/opt/serwerek/backups/pre-deploy-*.sql.gz` | `pg_dump` of the app database before every migration (deploy.sh) | last 10 |
-| R2 bucket `serwerek-backups` | the same files **encrypted with age** (`*.age`) + `secrets-<ts>.tar.gz.age` (all env files, tunnel token, tokens) | 15 days (lifecycle); bucket lock 14 days: nobody can delete earlier |
+| R2 bucket `serwerek-backups` | the same files **encrypted with age** (`*.age`) + `secrets-<ts>.tar.gz.age` (all env files, tunnel token, tokens) | 30 days (lifecycle, since 2026-11-25); bucket lock 14 days: nobody can delete earlier |
+| `/opt/serwerek/backups/hourly/hourly-pg-polutek-db-1-<ts>.sql.gz` (server) and `R2:serwerek-backups/hourly/*.age` | **hourly** `pg_dumpall` of the production database only (`backup-hourly.sh`, RPO up to 1 h); same pg_dumpall format as `pg-*.sql.gz`, restore the same way | 48 hours locally, 30 days in R2 |
 
 The age private key is NOT on the server: owner's PC `%USERPROFILE%\.ai-secrets\age\serwerek-backups.agekey`
 (keep a second copy offline, e.g. in a password manager). Public key: `AGE_RECIPIENT` in `/etc/serwerek/backup.env`.
@@ -16,6 +17,8 @@ The age private key is NOT on the server: owner's PC `%USERPROFILE%\.ai-secrets\
 ## Restore the database on this server
 
     gunzip -c pg-polutek-db-1-<ts>.sql.gz | docker exec -i polutek-db-1 psql -U polutek postgres
+
+Drill on demand (restores the newest hourly dump into a throwaway container, compares tables and rows with the live database, checks the R2 copy, cleans up): `/opt/serwerek/scripts/restore-drill.sh [file.sql.gz]`.
 
 Weekly proof that this works: `serwerek-restore-test.timer` (Sunday 03:30) restores the newest dump into a throwaway
 container; result in `/var/lib/serwerek/restore-test-last` and `/var/log/serwerek/restore-test.log`.
