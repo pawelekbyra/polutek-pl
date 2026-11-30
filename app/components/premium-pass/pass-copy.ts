@@ -7,10 +7,10 @@ import { isVatExempt } from "@/lib/config/vat";
 import { describeTipMethod } from "../support/tip-flow-config";
 
 /**
- * The seller name, the ONE place to edit it (owner decision 2026-11-02: just "Paweł Perfect", no legal form). The NBSP
+ * The seller name, the ONE place to edit it (owner decision 2026-11-30: "Paweł Perfect P.S.A."). The NBSP
  * keeps the two words together. Used by the seller card (PATRON_SELLER.name) and, with the demo suffix, by sellerName().
  */
-export const SELLER_NAME = "Paweł Perfect";
+export const SELLER_NAME = "Paweł Perfect P.S.A.";
 
 /** The seller shown in the terms and the receipt (the company does not exist yet, hence the demo suffix). */
 export function sellerName(tx: Tx): string {
