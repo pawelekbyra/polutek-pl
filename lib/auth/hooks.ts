@@ -81,11 +81,27 @@ export async function afterUserCreate(user: { id?: string }, ctx: HookCtx) {
   await recordAuthAudit({ action: "AUTH_SIGN_UP", userId: user.id ?? null, metadata: { path: ctx?.path ?? "unknown" } });
 }
 
-/** databaseHooks.session.create.before: a soft-deleted account can never get a session. */
+/**
+ * databaseHooks.session.create.before: a soft-deleted account can never get a session.
+ * A channel owner whose deletion is scheduled (DP02) changes their mind by signing in: before the date the schedule
+ * is cancelled and the channels come back (lib/modules/account-lifecycle), after it the sign-in is refused.
+ */
 export async function beforeSessionCreate(session: { userId: string }) {
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { isDeleted: true } });
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { isDeleted: true, deletionScheduledAt: true } });
   if (!user || user.isDeleted) {
     throw new APIError("FORBIDDEN", { message: "ACCOUNT_DELETED", code: "ACCOUNT_DELETED" });
+  }
+  if (user.deletionScheduledAt) {
+    // Loaded only here: the module pulls the channel and e-mail modules, which plain sign-ins never need.
+    const [{ cancelScheduledAccountDeletion }, { createAppContext }] = await Promise.all([
+      import("@/lib/modules/account-lifecycle/application/owner-account-deletion"),
+      import("@/lib/modules/shared/app-context"),
+    ]);
+    const ctx = createAppContext({ actor: { type: "system", reason: "account-restore-on-sign-in" } });
+    const outcome = await cancelScheduledAccountDeletion(ctx, { userId: session.userId });
+    if (outcome.kind === "EXPIRED") {
+      throw new APIError("FORBIDDEN", { message: "ACCOUNT_DELETED", code: "ACCOUNT_DELETED" });
+    }
   }
 }
 

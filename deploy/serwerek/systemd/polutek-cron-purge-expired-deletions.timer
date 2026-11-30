@@ -1,0 +1,12 @@
+[Unit]
+Description=polutek cron purge-expired-deletions (channels and owner accounts after the 30-day grace period, DP02/K26), daily 05:30 UTC
+
+# NOT INSTALLED on production yet (2026-11-30): it deletes data for good. Install only after the owner's go-ahead and a
+# dry run (GET /api/cron/purge-expired-deletions?dryRun=1) that lists the expected candidates; docs/operations/SERWEREK.md.
+[Timer]
+OnCalendar=*-*-* 05:30:00 UTC
+Persistent=true
+Unit=polutek-cron@purge-expired-deletions.service
+
+[Install]
+WantedBy=timers.target

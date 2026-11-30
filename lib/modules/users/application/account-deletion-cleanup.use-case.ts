@@ -5,6 +5,7 @@ import { recordAuditEvent } from '@/lib/modules/audit';
 import { resolveEmailLanguage, sendAccountDeletedEmail } from '@/lib/modules/email';
 import { enqueueContactRemovals, processContactRemovals } from '@/lib/modules/subscriptions';
 import { enqueueStripeCustomerAnonymization, processStripeCustomerAnonymizations } from '@/lib/modules/payments';
+import { CHANNEL_DELETION_GRACE_DAYS, hideOwnedChannelsInTx } from '@/lib/modules/channel';
 import { logger } from '@/lib/logger';
 
 /** APP_ACCOUNT_DELETION: the user deleted their own account. ADMIN_USER_DELETION: an admin deleted it (/admin/users). */
@@ -166,6 +167,16 @@ export class AccountDeletionCleanupUseCase {
       // PA-03: the Stripe Customer holds the e-mail; queue its erasure in this transaction (the Payment ledger stays).
       await enqueueStripeCustomerAnonymization(tx, stripeCustomerIds.map((stripeCustomerId) => ({ stripeCustomerId, userId: input.userId })), now);
 
+      // DP02/K26: channels the account still owns disappear now and are purged after the grace period by
+      // /api/cron/purge-expired-deletions (a scheduled owner deletion purged them before this point already).
+      // Memberships in other people's channels end with the account.
+      const channelsHidden = await hideOwnedChannelsInTx(ctx, tx, {
+        userId: input.userId,
+        deleteAfter: new Date(now.getTime() + CHANNEL_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000),
+        now,
+      });
+      const memberships = await tx.channelMember.deleteMany({ where: { userId: input.userId, channel: { userId: { not: input.userId } } } });
+
       await tx.user.update({
         where: { id: input.userId },
         data: {
@@ -189,6 +200,8 @@ export class AccountDeletionCleanupUseCase {
           originalEmailRemoved: Boolean(originalEmail),
           contactRemovalsQueued: contactEmails.length,
           stripeCustomersQueued: stripeCustomerIds.length,
+          channelsHidden: channelsHidden.length,
+          channelMembershipsRemoved: memberships.count,
         },
       }, tx);
 

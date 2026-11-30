@@ -48,6 +48,10 @@ describe('AccountDeletionCleanupUseCase', () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       session: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) },
+      // K26: no owned channels here (hideOwnedChannelsInTx finds none), no memberships elsewhere.
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      appSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+      channelMember: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
       account: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
       twoFactor: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
       passkey: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },

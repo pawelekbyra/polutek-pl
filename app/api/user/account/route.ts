@@ -6,6 +6,7 @@ import { checkSensitiveReauth, isLastAdmin } from "@/lib/auth/reauth";
 import { rateLimit } from "@/lib/rate-limit";
 import { createAppContext } from "@/lib/modules/shared/app-context";
 import { AccountDeletionCleanupUseCase } from "@/lib/modules/users";
+import { scheduleOwnerAccountDeletion } from "@/lib/modules/account-lifecycle";
 import { handleApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,9 @@ const REAUTH_STATUS = {
  * Irreversible, so a session alone is not enough (audit F-12): a password account must send its
  * password in the body, a Google-only account must have signed in within the last 10 minutes
  * (`REAUTH_REQUIRED`: the UI sends the user through Google again). The last administrator cannot
- * delete the account (`LAST_ADMIN`).
+ * delete the account (`LAST_ADMIN`), nor can the owner of the platform's main channel (`MAIN_CHANNEL_OWNER`).
+ * A channel owner's deletion is scheduled for 30 days later (`scheduled: true`, `deleteAfter`), see
+ * lib/modules/account-lifecycle; every other account is deleted at once.
  */
 export async function DELETE(req: NextRequest) {
   try {
@@ -53,6 +56,16 @@ export async function DELETE(req: NextRequest) {
     const ctx = createAppContext({
       actor: { type: "system", reason: "App-initiated account deletion cleanup" },
     });
+
+    // DP02/K26: a channel owner gets 30 days to change their mind (channels hidden now, sign-in restores);
+    // everyone else is deleted at once below.
+    const scheduled = await scheduleOwnerAccountDeletion(ctx, { userId: actor.userId });
+    if (scheduled.kind === "MAIN_CHANNEL_OWNER") {
+      return NextResponse.json({ error: "MAIN_CHANNEL_OWNER" }, { status: 409 });
+    }
+    if (scheduled.kind === "SCHEDULED") {
+      return NextResponse.json({ success: true, scheduled: true, deleteAfter: scheduled.deleteAfter.toISOString() });
+    }
 
     const cleanup = await AccountDeletionCleanupUseCase.execute(ctx, {
       userId: actor.userId,

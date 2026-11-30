@@ -58,7 +58,7 @@ function capNewest<T>(rows: T[], limit: number): { rows: T[]; truncated: boolean
  */
 export interface OwnDataExport {
   /** Increment when the shape or meaning of this portable JSON contract changes. */
-  schemaVersion: 5;
+  schemaVersion: 6;
   exportedAt: string;
   /** Per-category row cap for log-like categories; the newest rows are kept. */
   limits: { maxItemsPerCategory: number };
@@ -126,6 +126,7 @@ export class ExportOwnDataUseCase {
         select: {
           id: true, email: true, name: true, username: true, language: true, imageUrl: true,
           emailVerified: true, twoFactorEnabled: true, termsAcceptedAt: true, termsVersion: true,
+          deletionRequestedAt: true, deletionScheduledAt: true,
           createdAt: true,
         },
       }),
@@ -199,7 +200,8 @@ export class ExportOwnDataUseCase {
         select: {
           id: true, slug: true, name: true, bio: true, handle: true, avatarUrl: true,
           bannerUpdatedAt: true, links: true, publicContactEmail: true, country: true,
-          language: true, isVerified: true, status: true, createdAt: true, updatedAt: true,
+          language: true, isVerified: true, status: true, deletedAt: true, deleteAfter: true, purgedAt: true,
+          createdAt: true, updatedAt: true,
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -272,7 +274,7 @@ export class ExportOwnDataUseCase {
     };
 
     return {
-      schemaVersion: 5,
+      schemaVersion: 6,
       exportedAt: ctx.now().toISOString(),
       limits: { maxItemsPerCategory: limit },
       truncatedCategories,

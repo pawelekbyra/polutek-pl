@@ -26,6 +26,8 @@ export async function findEligibleRecipients(db: DbClient, onlyUserIds?: string[
   const users = await db.user.findMany({
     where: {
       isDeleted: false,
+      // A channel owner whose deletion is scheduled (DP02) gets no newsletters during the grace period.
+      deletionScheduledAt: null,
       subscriptions: { some: { creatorId: creator.id } },
       ...(onlyUserIds ? { id: { in: onlyUserIds } } : {}),
     },

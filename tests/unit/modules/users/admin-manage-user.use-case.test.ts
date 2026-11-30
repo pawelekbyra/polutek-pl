@@ -38,7 +38,7 @@ beforeEach(() => {
     },
     patronGrant: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
     subscription: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn().mockResolvedValue({ count: 0 }), count: vi.fn() },
-    creator: { updateMany: vi.fn() },
+    creator: { updateMany: vi.fn(), findUnique: vi.fn().mockResolvedValue(null) },
     emailPreference: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }), findMany: vi.fn().mockResolvedValue([]) },
     comment: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
     notification: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
@@ -51,6 +51,9 @@ beforeEach(() => {
     userAvatar: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
     $executeRaw: vi.fn().mockResolvedValue(1),
+    $queryRaw: vi.fn().mockResolvedValue([]),
+    appSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    channelMember: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     $transaction: vi.fn((fn: any) => fn(prisma)),
   };
 });
@@ -95,6 +98,16 @@ describe('deleteUserAsAdmin', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatchObject({ code: 'TARGET_IS_ADMIN', statusCode: 409 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses the owner of the platform main channel (K26: transfer it first)', async () => {
+    prisma.appSetting.findUnique.mockResolvedValue({ value: 'main-channel' });
+    prisma.creator.findUnique.mockResolvedValue({ userId: TARGET });
+    const result = await deleteUserAsAdmin(ctx(), { adminUserId: ADMIN, userId: TARGET, confirmEmail: users[TARGET].email });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatchObject({ code: 'MAIN_CHANNEL_OWNER', statusCode: 409 });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 

@@ -4,6 +4,7 @@ export const SYSTEM_TEMPLATE_SLUGS = [
   'thank-you-donation',
   'password-changed',
   'account-deleted',
+  'account-deletion-scheduled',
   'verify-email',
   'reset-password',
   'change-email-confirm',
@@ -272,6 +273,50 @@ export const EMAIL_DEFAULTS: Record<SystemTemplateSlug, { subject: string; html:
 
   <p style="${FOOTER_STYLE}">
     This email is the sole confirmation of account deletion at {{brandName}}.
+  </p>
+</div>`,
+  },
+  'account-deletion-scheduled': {
+    subject: 'Konto i kanał zostaną usunięte {{deleteAfterDate}}',
+    subjectEn: 'Your account and channel will be deleted on {{deleteAfterDate}}',
+    html: `<div style="${BASE_STYLE}">
+  <h1 style="${HEADER_STYLE}">Usuwamy Twoje konto i kanał</h1>
+
+  <p style="font-size: 16px;">Zgodnie z Twoją prośbą usuwamy Twoje konto w <strong>{{brandName}}</strong>. Ponieważ masz kanał, dajemy Ci 30 dni na zmianę zdania.</p>
+
+  <div style="${INFO_BOX_STYLE}">
+    Co się dzieje teraz:<br/>
+    ✓ Kanał i jego filmy są już niewidoczne dla innych<br/>
+    ✓ Wylogowaliśmy Cię ze wszystkich urządzeń<br/>
+    ✓ <strong>{{deleteAfterDate}}</strong> trwale usuniemy kanał, filmy i konto
+  </div>
+
+  <p style="font-size: 16px;"><strong>Zmieniłeś/-aś zdanie?</strong> Zaloguj się przed {{deleteAfterDate}}. Samo zalogowanie anuluje usunięcie i przywraca konto oraz kanał w takim stanie, w jakim były.</p>
+
+  <p style="font-size: 14px; color: #555;">Dane o wpłatach przechowujemy tak długo, jak wymagają tego przepisy (szczegóły w Polityce prywatności).</p>
+
+  <p style="${FOOTER_STYLE}">
+    Ten email wysłaliśmy, bo ktoś z dostępem do Twojego konta poprosił o jego usunięcie.
+  </p>
+</div>`,
+    htmlEn: `<div style="${BASE_STYLE}">
+  <h1 style="${HEADER_STYLE}">We are deleting your account and channel</h1>
+
+  <p style="font-size: 16px;">As requested, we are deleting your <strong>{{brandName}}</strong> account. Because you have a channel, you have 30 days to change your mind.</p>
+
+  <div style="${INFO_BOX_STYLE}">
+    What happens now:<br/>
+    ✓ Your channel and its videos are already hidden from everyone else<br/>
+    ✓ You were signed out on every device<br/>
+    ✓ On <strong>{{deleteAfterDate}}</strong> we permanently delete the channel, its videos and the account
+  </div>
+
+  <p style="font-size: 16px;"><strong>Changed your mind?</strong> Sign in before {{deleteAfterDate}}. Signing in cancels the deletion and brings the account and the channel back exactly as they were.</p>
+
+  <p style="font-size: 14px; color: #555;">Payment records are kept for as long as the law requires (details in the Privacy Policy).</p>
+
+  <p style="${FOOTER_STYLE}">
+    We sent this email because someone with access to your account asked to delete it.
   </p>
 </div>`,
   },

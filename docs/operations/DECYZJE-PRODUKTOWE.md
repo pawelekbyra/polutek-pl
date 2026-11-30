@@ -21,7 +21,7 @@ Zakres tego zapisu: tylko dokumentacja. Kod aplikacji, flagi, `LEGAL_DOCUMENTS_V
 | ID | Decyzja | Wybór | Co z tego wynika |
 |---|---|---|---|
 | DP01 | Spór i zwrot a dostęp Premium | rozstrzygnięta 2026-11-25, wdrożona (#2128) | Spór otwarty lub przegrany zawiesza/odbiera dostęp, wygrany przywraca; `patron-zone.md`, `payments-and-tips.md`. |
-| DP02 | Kanał po usunięciu konta właściciela | **A**: kanał znika razem z kontem po **30 dniach karencji** (czas na zmianę zdania), potem dane są kasowane | Do zbudowania w K26: kasowanie po terminie i komunikat dla twórcy. |
+| DP02 | Kanał po usunięciu konta właściciela | **A**: kanał znika razem z kontem po **30 dniach karencji** (czas na zmianę zdania), potem dane są kasowane | **Zbudowane w K26 (2026-11-30)**: kanał ukryty od razu, logowanie przed terminem przywraca konto i kanał, e-mail z datą do twórcy, kasowanie po terminie cronem `purge-expired-deletions` (timer do zainstalowania po zgodzie); `CLAUDE.md` §4.33. |
 | DP03 | Potwierdzenie tożsamości admina przy pieniądzach | **A**: ponowne hasło lub ponowne logowanie przed każdym zwrotem i ręczną zmianą płatności | Do zbudowania w K08. Druga osoba zatwierdzająca (wariant B) odrzucona: jest jeden admin. |
 | DP04 | Jak długo sesja jest „świeża” przy wrażliwych operacjach | **A**: **10 minut** (obecna wartość) | Bez zmiany w kodzie; wartość zatwierdzona. |
 | DP05 | Jak szybko po odebraniu dostępu wideo ma przestać grać | **B**: podpisane adresy treści chronionych skrócone do **5 minut** (dziś 30; dla publicznych 6 godzin bez zmian), bo Premium jest płatne | Do zrobienia w K29 przed prawdziwymi płatnościami. Natychmiastowa blokada (C) odrzucona jako osobny, kosztowny projekt. |
@@ -48,7 +48,7 @@ Wszystkie punkty muszą być spełnione, a przełączenie na klucze prawdziwe ro
 |---|---|---|
 | Profil: napiwek tylko dla Premium | Ta sama kontrola Premium po stronie serwera w `/api/checkout/create-intent` (dziś wymaga tylko logowania) plus testy „ukryte w UI = zablokowane w API”; skrypt raportu flag (K05-P1) | K05-P2 (ok. 0,5 dnia) |
 | Profil: spójność tekstów | Regulamin, polityka, `/regulamin-premium`, `TipDisclaimerStep`, e-maile zgodne z profilem; podniesienie `LEGAL_DOCUMENTS_VERSION` | prawnik + dev, przed live |
-| DP02 | Kasowanie kanału po 30 dniach od usunięcia konta, komunikat | K26 |
+| DP02 | Kasowanie kanału po 30 dniach od usunięcia konta, komunikat (zbudowane 2026-11-30; zostaje instalacja timera) | K26 |
 | DP03 | Ponowne hasło/logowanie przed zwrotem i ręczną zmianą płatności | K08 |
 | DP04 | Brak (10 minut już obowiązuje) | n/d |
 | DP05 | Skrócenie TTL podpisanych adresów treści chronionych z 30 do 5 minut | K29 |

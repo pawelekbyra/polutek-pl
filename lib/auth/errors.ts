@@ -26,6 +26,7 @@ const MESSAGES: Record<string, (tx: Tx) => string> = {
   PASSWORD_REQUIRED: (tx) => tx("Wpisz swoje hasło.", "Enter your password."),
   REAUTH_REQUIRED: (tx) => tx("Ze względów bezpieczeństwa potwierdź się ponownie przez Google, a potem wróć tutaj.", "For security, confirm with Google again, then come back here."),
   LAST_ADMIN: (tx) => tx("Jesteś ostatnim administratorem. Najpierw nadaj te uprawnienia komuś innemu.", "You are the last administrator. Give someone else admin rights first."),
+  MAIN_CHANNEL_OWNER: (tx) => tx("Jesteś właścicielem kanału głównego. Najpierw przekaż kanał innej osobie.", "You own the main channel. Transfer the channel to someone else first."),
   ONBOARDING_DONE: (tx) => tx("Ten krok jest już ukończony.", "This step is already done."),
   INVALID_CODE: (tx) => tx("Nieprawidłowy kod.", "Invalid code."),
   INVALID_BACKUP_CODE: (tx) => tx("Nieprawidłowy kod zapasowy.", "Invalid backup code."),

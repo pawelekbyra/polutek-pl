@@ -60,6 +60,13 @@ export class LastAdminError extends AppError {
   }
 }
 
+/** The platform's main channel never disappears with an account (K26): transfer it to another owner first. */
+export class MainChannelOwnerError extends AppError {
+  constructor() {
+    super('To konto jest właścicielem kanału głównego platformy. Najpierw przekaż kanał innemu właścicielowi.', 409, 'MAIN_CHANNEL_OWNER');
+  }
+}
+
 export class AdminRequiresVerifiedEmailError extends AppError {
   constructor() {
     super('Rolę ADMIN może dostać tylko konto z potwierdzonym adresem e-mail.', 409, 'EMAIL_NOT_VERIFIED');

@@ -36,7 +36,7 @@ describe("ExportOwnDataUseCase", () => {
     const { ctx, prisma } = fakeCtx();
     const data = await ExportOwnDataUseCase.execute(ctx, "u1");
 
-    expect(data.schemaVersion).toBe(5);
+    expect(data.schemaVersion).toBe(6);
     expect(data.limits).toEqual({ maxItemsPerCategory: EXPORT_MAX_ITEMS_PER_CATEGORY });
     expect(data.truncatedCategories).toEqual([]);
     expect(data.skippedRecords).toEqual([]);

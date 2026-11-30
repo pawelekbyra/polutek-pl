@@ -40,6 +40,12 @@ model User {
   // muteUserCommenting (audited), cleared by unmuteUserCommenting.
   commentMutedUntil             DateTime?
   commentMuteReason             String?
+  // Deferred deletion of a channel owner's account (DP02, K26, lib/modules/account-lifecycle): when the owner asked,
+  // and the end of the 30-day grace period. Until then the account is signed out everywhere, its channels are hidden,
+  // and signing in again cancels the deletion; after it /api/cron/purge-expired-deletions purges the channels and runs
+  // the regular account deletion. Both null = no deletion pending (every other account is deleted at once).
+  deletionRequestedAt           DateTime?
+  deletionScheduledAt           DateTime?
   createdAt                     DateTime   @default(now())
   updatedAt                     DateTime   @updatedAt
 
@@ -471,6 +477,14 @@ model Creator {
   /// Soft delete: the channel is hidden at once and purged for good after `deleteAfter`.
   deletedAt               DateTime?
   deleteAfter             DateTime?
+  /// Set when the channel was hidden because its owner's account is being deleted (statusReason OWNER_ACCOUNT_DELETED):
+  /// the status fields from before ({ status, statusReason, statusDecisionId, statusChangedAt, statusChangedById }),
+  /// put back when the owner restores the account. Null otherwise.
+  ownerDeletionSnapshot   Json?
+  /// When the purge after the grace period finished: videos (and their R2 objects through STORAGE_CLEANUP), members,
+  /// subscriptions and profile are gone; this row stays as an anonymous tombstone because payments, orders and the
+  /// ledger keep pointing at it (they are anonymized with the accounts, never deleted).
+  purgedAt                DateTime?
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
   user                    User           @relation(fields: [userId], references: [id])

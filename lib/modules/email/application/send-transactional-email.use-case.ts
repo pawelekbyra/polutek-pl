@@ -104,6 +104,14 @@ export async function sendAccountDeletedEmail(toEmail: string, language: EmailLa
   return sendTemplateEmail({ to: toEmail, slug: 'account-deleted', language });
 }
 
+/** DP02: a channel owner's account deletion is scheduled; `deleteAfter` is the end of the grace period. */
+export async function sendAccountDeletionScheduledEmail(toEmail: string, deleteAfter: Date, language: EmailLanguage) {
+  const deleteAfterDate = new Intl.DateTimeFormat(language === 'pl' ? 'pl-PL' : 'en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw',
+  }).format(deleteAfter);
+  return sendTemplateEmail({ to: toEmail, slug: 'account-deletion-scheduled', variables: { deleteAfterDate }, language });
+}
+
 export async function sendDonationThankYouEmail(toEmail: string, amount: number, currency: string, language: EmailLanguage) {
   return sendTemplateEmail({
     to: toEmail,

@@ -3,12 +3,14 @@ import { UseCaseResult, ok, fail } from '@/lib/modules/shared/result';
 import { AppError } from '@/lib/modules/shared/app-error';
 import { recordAuditEvent } from '@/lib/modules/audit';
 import { AccountDeletionCleanupUseCase } from './account-deletion-cleanup.use-case';
+import { ownsMainChannel } from '@/lib/modules/channel';
 import {
   AdminActorNotAdminError,
   AdminRequiresVerifiedEmailError,
   AdminSelfActionError,
   ConfirmEmailMismatchError,
   LastAdminError,
+  MainChannelOwnerError,
   TargetIsAdminError,
   UserAlreadyDeletedError,
   UserNotFoundError,
@@ -49,6 +51,9 @@ export async function deleteUserAsAdmin(
   if (user.isDeleted) return fail(new UserAlreadyDeletedError());
   if (user.role === 'ADMIN') return fail(new TargetIsAdminError());
   if (!input.confirmEmail || !sameEmail(input.confirmEmail, user.email)) return fail(new ConfirmEmailMismatchError());
+  // K26: the main channel never goes with an account. Other channels are hidden now and purged after the grace
+  // period by the cleanup below; an admin deletion is not deferred (the person did not ask, nothing to sign in to).
+  if (await ownsMainChannel(ctx.prisma, input.userId)) return fail(new MainChannelOwnerError());
 
   // Known, accepted gap: a promotion committed between this check and the cleanup would leave a deleted
   // tombstone with role ADMIN. It cannot sign in (no sessions, no logins, isDeleted) and never counts as an admin.

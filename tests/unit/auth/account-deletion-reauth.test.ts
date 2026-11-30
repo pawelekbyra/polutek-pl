@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   auth: vi.fn(),
   rateLimit: vi.fn(),
   execute: vi.fn(),
+  schedule: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: h.prisma }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/auth/server", () => ({ auth: h.auth }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: h.rateLimit }));
 vi.mock("@/lib/modules/shared/app-context", () => ({ createAppContext: () => ({}) }));
 vi.mock("@/lib/modules/users", () => ({ AccountDeletionCleanupUseCase: { execute: h.execute } }));
+vi.mock("@/lib/modules/account-lifecycle", () => ({ scheduleOwnerAccountDeletion: h.schedule }));
 
 import { checkSensitiveReauth, isLastAdmin } from "@/lib/auth/reauth";
 import { DELETE } from "@/app/api/user/account/route";
@@ -75,6 +77,7 @@ describe("DELETE /api/user/account", () => {
     h.rateLimit.mockResolvedValue({ success: true });
     h.prisma.user.findUnique.mockResolvedValue({ role: "USER" });
     h.execute.mockResolvedValue({ ok: true });
+    h.schedule.mockResolvedValue({ kind: "NOT_A_CHANNEL_OWNER" });
   });
 
   it("rejects without the password and does not delete", async () => {
@@ -119,5 +122,28 @@ describe("DELETE /api/user/account", () => {
     const res = await DELETE(request({ password: "right" }));
     expect(res.status).toBe(200);
     expect(h.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("schedules a channel owner's deletion for 30 days later instead of deleting at once (DP02)", async () => {
+    const deleteAfter = new Date("2026-12-30T12:00:00.000Z");
+    h.schedule.mockResolvedValue({ kind: "SCHEDULED", deleteAfter, channelsHidden: 1, alreadyScheduled: false });
+    const res = await DELETE(request({ password: "right" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, scheduled: true, deleteAfter: deleteAfter.toISOString() });
+    expect(h.schedule).toHaveBeenCalledWith(expect.anything(), { userId: "u1" });
+    expect(h.execute).not.toHaveBeenCalled();
+  });
+
+  it("refuses the owner of the main channel", async () => {
+    h.schedule.mockResolvedValue({ kind: "MAIN_CHANNEL_OWNER" });
+    const res = await DELETE(request({ password: "right" }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "MAIN_CHANNEL_OWNER" });
+    expect(h.execute).not.toHaveBeenCalled();
+  });
+
+  it("never schedules without the password", async () => {
+    await DELETE(request());
+    expect(h.schedule).not.toHaveBeenCalled();
   });
 });
