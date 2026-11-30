@@ -27,7 +27,7 @@ import type { InitialPlaybackPlan } from "@/app/components/preload/initial-playb
 /** The DB-backed actor of this request, resolved once per render; null when it cannot be resolved. */
 export const getHomeViewerActor = cache(async (): Promise<Actor | null> => {
   try {
-    return await getActorFromAuth();
+    return await getActorFromAuth({ allowDegraded: true });
   } catch (error) {
     logger.warn("[HOME_VIEWER_ACTOR_ERROR]", error instanceof Error ? error.message : String(error));
     return null;

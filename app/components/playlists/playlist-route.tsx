@@ -18,7 +18,7 @@ export type PlaylistRouteProps = { params: Promise<{ locale: string; channel: st
 
 async function viewerIsSignedIn(): Promise<boolean> {
   try {
-    return Boolean((await auth()).userId);
+    return Boolean((await auth({ allowDegraded: true })).userId);
   } catch {
     return false;
   }

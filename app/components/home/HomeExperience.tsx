@@ -54,7 +54,7 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
   // auth() and the home content are read once per request (React cache), shared with the page
   // and its metadata.
   const [session, content, selection] = await Promise.all([
-    auth().catch((e) => {
+    auth({ allowDegraded: true }).catch((e) => {
       logger.error("[HOME_AUTH_ERROR]", e);
       return { userId: null, sessionId: null, user: null } as ServerSession;
     }),

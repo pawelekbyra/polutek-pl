@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const actor = await getActorFromAuth();
+    const actor = await getActorFromAuth({ allowDegraded: true });
     const ctx = createAppContext({ actor });
 
     const result = await checkVideoAccess({ videoIdOrSlug: videoId }, ctx);
