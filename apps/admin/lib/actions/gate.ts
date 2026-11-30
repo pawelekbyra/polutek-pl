@@ -6,9 +6,10 @@
  * to /potwierdz first (`code: "STEP_UP_REQUIRED"`).
  */
 import type { AppContext } from "@/lib/modules/shared/app-context";
-import { hasFreshStepUp, requireAdmin, type AdminViewer } from "@admin/lib/auth/guard";
+import { hasFreshMoneyConfirmation, hasFreshStepUp, requireAdmin, type AdminViewer } from "@admin/lib/auth/guard";
 import type { AdminRole } from "@admin/lib/auth/roles";
-import { isDevFixturesEnabled, stepUpMessage } from "@admin/lib/config";
+import { isDevFixturesEnabled, moneyStepUpMessage, stepUpMessage } from "@admin/lib/config";
+import { recordAuditEventSafe } from "@/lib/modules/audit";
 import { panelContext, sampleDataRefusal, type ActionResult } from "./panel";
 import { allowAction, retryAfterSeconds, type RateRule } from "./rate-limit";
 
@@ -16,8 +17,13 @@ export type GateOptions = {
   /** Where requireAdmin sends an unauthenticated browser after sign-in. */
   path: string;
   rate: RateRule;
-  /** Money, mail, personal data, ownership: the owner proved who he is in the last 5 minutes. */
-  stepUp?: boolean;
+  /**
+   * `true`: mail, personal data, ownership: the owner proved who he is recently (access mode: Access token under 12 h).
+   * `"money"`: refunds and manual payment changes (DP03/DP04): signed in again / confirmed within the last 10 minutes.
+   */
+  stepUp?: boolean | "money";
+  /** Name of the money operation for the audit row written when the confirmation is missing (`stepUp: "money"`). */
+  operation?: string;
   /** Roles admitted; omitted = OWNER only (safe default). */
   roles?: readonly AdminRole[];
 };
@@ -31,8 +37,15 @@ export async function openGate(opts: GateOptions): Promise<Gate> {
     const wait = retryAfterSeconds(viewer.userId, opts.rate);
     return { ok: false, result: { ok: false, code: "RATE_LIMITED", message: `Za dużo prób. Spróbuj ponownie za ${wait} s.` } };
   }
-  if (opts.stepUp && !(await hasFreshStepUp())) {
-    return { ok: false, result: { ok: false, code: "STEP_UP_REQUIRED", message: stepUpMessage("Najpierw potwierdź tożsamość (klucz dostępu albo kod TOTP z ostatnich 5 minut).") } };
+  if (opts.stepUp === "money") {
+    if (!(await hasFreshMoneyConfirmation())) {
+      const ctx = await panelContext(viewer);
+      // Best effort: the refusal is the point; a failing audit write must not turn it into an error page.
+      await recordAuditEventSafe(ctx, { action: "ADMIN_MONEY_REAUTH_REQUIRED", targetType: "AdminUser", targetId: viewer.userId, metadata: { operation: opts.operation ?? opts.path, path: opts.path, authMode: viewer.authMode ?? "passkey" } });
+      return { ok: false, result: { ok: false, code: "STEP_UP_REQUIRED", message: moneyStepUpMessage() } };
+    }
+  } else if (opts.stepUp && !(await hasFreshStepUp())) {
+    return { ok: false, result: { ok: false, code: "STEP_UP_REQUIRED", message: stepUpMessage("Najpierw potwierdź tożsamość (klucz dostępu albo kod TOTP z ostatnich 10 minut).") } };
   }
   return { ok: true, viewer, ctx: await panelContext(viewer) };
 }

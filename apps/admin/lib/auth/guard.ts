@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCESS_LOGOUT_PATH, getAdminAuthMode, isDevAuthBypassEnabled } from "@admin/lib/config";
-import { accessSecondsLeft, isAccessTokenFresh, resolveAccessSession, type AccessSession } from "./access-session";
+import { accessMoneySecondsLeft, accessSecondsLeft, isAccessTokenFresh, isAccessTokenFreshForMoney, resolveAccessSession, type AccessSession } from "./access-session";
 import { adminAuth } from "./auth";
 import { recordAdminAuthEvent } from "./audit";
 import { loadLanguageGrants, loadRole, normalizeRole, type AdminRole } from "./roles";
@@ -14,6 +14,8 @@ export type AdminViewer = {
   name: string;
   sessionCreatedAt: string;
   stepUpSecondsLeft: number;
+  /** Access mode: seconds left of the 10-minute window for money operations (DP03/DP04). */
+  moneySecondsLeft?: number;
   /** Id of the session behind this request (so the sessions list can mark "ta sesja"). */
   sessionId?: string;
   role: AdminRole;
@@ -65,6 +67,7 @@ function accessViewer(session: AccessSession, role: AdminRole, languages: string
     name: session.user.name,
     sessionCreatedAt: new Date((session.issuedAt ?? 0) * 1000).toISOString(),
     stepUpSecondsLeft: accessSecondsLeft(session),
+    moneySecondsLeft: accessMoneySecondsLeft(session),
     authMode: "access",
     signOutHref: ACCESS_LOGOUT_PATH,
     ...(session.dev ? { dev: true as const } : {}),
@@ -121,7 +124,7 @@ export async function requireStepUp(nextPath: string): Promise<AdminViewer> {
 
 /**
  * For Server Actions of sensitive operations (delete a film, change a role, delete an account): true only
- * when the owner signed in or confirmed TOTP in the last 5 minutes. The action then answers
+ * when the owner signed in or confirmed TOTP in the last 10 minutes. The action then answers
  * `STEP_UP_REQUIRED` and the client sends the owner to /potwierdz first.
  */
 export async function hasFreshStepUp(): Promise<boolean> {
@@ -132,6 +135,20 @@ export async function hasFreshStepUp(): Promise<boolean> {
   }
   const current = await readSession().catch(() => null);
   return !!current && !!current.user.enrolledAt && !isAbsoluteExpired(current.session) && isStepUpFresh(current.session);
+}
+
+/**
+ * Money operations (refund, manual payment change; DP03): the owner signed in again in the last 10 minutes
+ * (access mode: Access token issued that recently) or confirmed passkey/TOTP in the same window (passkey mode).
+ * Stricter than `hasFreshStepUp` in access mode (12 h); the same in passkey mode (both 10 minutes, DP04).
+ */
+export async function hasFreshMoneyConfirmation(): Promise<boolean> {
+  if (isDevAuthBypassEnabled()) return true;
+  if (getAdminAuthMode() === "access") {
+    const session = await readAccessSession().catch(() => null);
+    return !!session && isAccessTokenFreshForMoney(session);
+  }
+  return hasFreshStepUp();
 }
 
 /** For the sign-in and enrollment screens: who is signed in (if anyone), without redirecting. */

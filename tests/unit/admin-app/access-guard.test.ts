@@ -19,7 +19,7 @@ vi.mock("@admin/lib/auth/roles", async (orig) => ({ ...(await orig<typeof import
 vi.mock("@admin/lib/auth/access-session", async (orig) => ({ ...(await orig<typeof import("@admin/lib/auth/access-session")>()), resolveAccessSession: h.resolve }));
 
 import { adminFromRequest } from "@admin/lib/auth/api-guard";
-import { hasFreshStepUp, peekAdminSession, requireAdmin, requireStepUp } from "@admin/lib/auth/guard";
+import { hasFreshMoneyConfirmation, hasFreshStepUp, peekAdminSession, requireAdmin, requireStepUp } from "@admin/lib/auth/guard";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const okSession = (role: "OWNER" | "TRANSLATOR", issuedAt = nowS() - 30) => ({ ok: true, session: { user: { id: "u1", email: "pawel.perfect@gmail.com", name: "Właściciel", role }, issuedAt, expiresAt: issuedAt + 43200, tokenId: "t", country: "PL", dev: false } });
@@ -61,6 +61,18 @@ describe("access mode (default)", () => {
     h.resolve.mockResolvedValue({ ok: false, reason: "error" });
     expect(await hasFreshStepUp()).toBe(false);
     expect(h.getSession).not.toHaveBeenCalled();
+  });
+
+  it("money confirmation = an Access token from the last 10 minutes (stricter than the 12 h step-up)", async () => {
+    h.resolve.mockResolvedValue(okSession("OWNER", nowS() - 120));
+    expect(await hasFreshMoneyConfirmation()).toBe(true);
+    h.resolve.mockResolvedValue(okSession("OWNER", nowS() - 3600));
+    expect(await hasFreshStepUp()).toBe(true);
+    expect(await hasFreshMoneyConfirmation()).toBe(false);
+    h.resolve.mockResolvedValue({ ok: false, reason: "access_denied" });
+    expect(await hasFreshMoneyConfirmation()).toBe(false);
+    h.resolve.mockRejectedValue(new Error("boom"));
+    expect(await hasFreshMoneyConfirmation()).toBe(false);
   });
 
   it("route handlers: JSON-401 material (null) without identity or with the wrong role", async () => {
@@ -106,13 +118,16 @@ describe("legacy passkey mode still works (ADMIN_AUTH_MODE=passkey)", () => {
     expect(h.resolve).not.toHaveBeenCalled();
   });
 
-  it("step-up is the 5-minute passkey/TOTP window", async () => {
+  it("step-up is the 10-minute passkey/TOTP window (DP04), and money uses the same one", async () => {
     h.getSession.mockResolvedValue(session());
     expect(await hasFreshStepUp()).toBe(true);
-    h.getSession.mockResolvedValue(session({ createdAt: new Date(Date.now() - 600_000) }));
+    expect(await hasFreshMoneyConfirmation()).toBe(true);
+    h.getSession.mockResolvedValue(session({ createdAt: new Date(Date.now() - 700_000) }));
     expect(await hasFreshStepUp()).toBe(false);
-    h.getSession.mockResolvedValue(session({ createdAt: new Date(Date.now() - 600_000), stepUpAt: new Date() }));
+    expect(await hasFreshMoneyConfirmation()).toBe(false);
+    h.getSession.mockResolvedValue(session({ createdAt: new Date(Date.now() - 700_000), stepUpAt: new Date() }));
     expect(await hasFreshStepUp()).toBe(true);
+    expect(await hasFreshMoneyConfirmation()).toBe(true);
   });
 
   it("route handlers read the Better Auth session, not the Access token", async () => {

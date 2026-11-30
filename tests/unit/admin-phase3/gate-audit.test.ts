@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const guard = vi.hoisted(() => ({ requireAdmin: vi.fn(async () => ({ userId: "adm1", email: "o@x", name: "O", role: "OWNER", languages: [], sessionCreatedAt: "", stepUpSecondsLeft: 0 })), hasFreshStepUp: vi.fn(async () => true) }));
+const guard = vi.hoisted(() => ({ requireAdmin: vi.fn(async () => ({ userId: "adm1", email: "o@x", name: "O", role: "OWNER", languages: [], sessionCreatedAt: "", stepUpSecondsLeft: 0 })), hasFreshStepUp: vi.fn(async () => true), hasFreshMoneyConfirmation: vi.fn(async () => true) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-ray": "ray9", "cf-connecting-ip": "203.0.113.7", "user-agent": "Mozilla/5.0 test" }) }));
 vi.mock("@admin/lib/auth/guard", () => guard);
+vi.mock("@/lib/modules/audit", async () => ({ ...(await vi.importActual<object>("@/lib/modules/audit")), recordAuditEventSafe: vi.fn(async () => undefined) }));
 
 import { openGate } from "@admin/lib/actions/gate";
 import { resetRateLimits } from "@admin/lib/actions/rate-limit";
@@ -28,6 +29,15 @@ describe("openGate", () => {
     expect(await openGate({ path: "/x", rate: rule, stepUp: true })).toMatchObject({ ok: false, result: { code: "STEP_UP_REQUIRED" } });
     expect(await openGate({ path: "/x", rate: rule, stepUp: true })).toMatchObject({ ok: false, result: { code: "STEP_UP_REQUIRED" } });
     expect(await openGate({ path: "/x", rate: rule, stepUp: true })).toMatchObject({ ok: false, result: { code: "RATE_LIMITED" } });
+  });
+  it('stepUp "money" asks for the stricter confirmation, not the general step-up, and still hands out nothing when it is missing', async () => {
+    guard.hasFreshStepUp.mockResolvedValue(true);
+    guard.hasFreshMoneyConfirmation.mockResolvedValue(false);
+    expect(await openGate({ path: "/x", rate: { key: "m", max: 5, windowMs: 60_000 }, stepUp: "money", operation: "refund" })).toMatchObject({ ok: false, result: { code: "STEP_UP_REQUIRED" } });
+    expect(guard.hasFreshMoneyConfirmation).toHaveBeenCalledTimes(1);
+    guard.hasFreshMoneyConfirmation.mockResolvedValue(true);
+    expect((await openGate({ path: "/x", rate: { key: "m", max: 5, windowMs: 60_000 }, stepUp: "money" })).ok).toBe(true);
+    guard.hasFreshStepUp.mockResolvedValue(true);
   });
   it("hands out an admin context carrying request id, IP and user agent, and refuses writes on sample data", async () => {
     const g = await openGate({ path: "/x", rate: rule });

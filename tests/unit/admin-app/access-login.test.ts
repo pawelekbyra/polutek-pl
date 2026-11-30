@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@admin/lib/auth/audit", () => audit);
 
 import { ADMIN_ACCESS_MAX_AGE_SECONDS, getAccessConfig, getAdminAuthMode, isDevAuthBypassEnabled, parseAdminAuthMode, stepUpMessage } from "@admin/lib/config";
-import { accessSecondsLeft, isAccessTokenFresh, resetAccessSessionMemory, resolveAccessSession } from "@admin/lib/auth/access-session";
+import { accessMoneySecondsLeft, accessSecondsLeft, isAccessTokenFresh, isAccessTokenFreshForMoney, resetAccessSessionMemory, resolveAccessSession } from "@admin/lib/auth/access-session";
 import { verifyAccessRequest } from "@admin/lib/security/cf-access";
 
 const TEAM = "https://pawelperfect.cloudflareaccess.com";
@@ -238,6 +238,28 @@ describe("freshness for sensitive actions", () => {
     expect(isAccessTokenFresh({ issuedAt: null, dev: false }, now)).toBe(false);
     expect(accessSecondsLeft({ issuedAt: Math.floor(now / 1000) - ADMIN_ACCESS_MAX_AGE_SECONDS + 600, dev: false }, now)).toBeGreaterThan(590);
     expect(accessSecondsLeft({ issuedAt: Math.floor(now / 1000) - ADMIN_ACCESS_MAX_AGE_SECONDS - 5, dev: false }, now)).toBe(0);
+  });
+});
+
+describe("freshness for money operations (DP03/DP04)", () => {
+  const now = Date.now();
+  const iat = (agoSeconds: number) => Math.floor(now / 1000) - agoSeconds;
+  it("needs a token issued in the last 10 minutes, not 12 hours", () => {
+    expect(isAccessTokenFreshForMoney({ issuedAt: iat(60), dev: false }, now)).toBe(true);
+    expect(isAccessTokenFreshForMoney({ issuedAt: iat(9 * 60), dev: false }, now)).toBe(true);
+    expect(isAccessTokenFreshForMoney({ issuedAt: iat(10 * 60 + 5), dev: false }, now)).toBe(false);
+    // the same token still passes the general 12 h rule: money is stricter, not a different login
+    expect(isAccessTokenFresh({ issuedAt: iat(3600), dev: false }, now)).toBe(true);
+    expect(isAccessTokenFreshForMoney({ issuedAt: iat(3600), dev: false }, now)).toBe(false);
+  });
+  it("refuses a missing issue time and a token dated in the future, accepts the dev bypass", () => {
+    expect(isAccessTokenFreshForMoney({ issuedAt: null, dev: false }, now)).toBe(false);
+    expect(isAccessTokenFreshForMoney({ issuedAt: iat(-3600), dev: false }, now)).toBe(false);
+    expect(isAccessTokenFreshForMoney({ issuedAt: null, dev: true }, now)).toBe(true);
+  });
+  it("reports the seconds left", () => {
+    expect(accessMoneySecondsLeft({ issuedAt: iat(60), dev: false }, now)).toBeGreaterThan(535);
+    expect(accessMoneySecondsLeft({ issuedAt: iat(700), dev: false }, now)).toBe(0);
   });
 });
 

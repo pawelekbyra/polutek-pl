@@ -11,8 +11,13 @@ export const ADMIN_SESSION_IDLE_SECONDS = 60 * 60;
 export const ADMIN_SESSION_UPDATE_AGE_SECONDS = 5 * 60;
 /** Absolute session lifetime counted from sign-in, whatever the activity. */
 export const ADMIN_SESSION_ABSOLUTE_SECONDS = 12 * 60 * 60;
-/** How long a sign-in or step-up counts as "fresh" for sensitive actions. */
-export const ADMIN_STEP_UP_SECONDS = 5 * 60;
+/** How long a sign-in or step-up counts as "fresh" for sensitive actions (DP04: 10 minutes). */
+export const ADMIN_STEP_UP_SECONDS = 10 * 60;
+/**
+ * Money operations (refund, manual payment change; DP03/DP04): in access mode the Cloudflare Access token must have
+ * been issued this recently, i.e. the owner signed in again. The 12 h bound above stays for the other sensitive actions.
+ */
+export const ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS = 10 * 60;
 /** Lifetime of the one-time enrollment link printed by admin-enroll. */
 export const ADMIN_ENROLL_TTL_SECONDS = 15 * 60;
 
@@ -134,4 +139,12 @@ export function isDevFixturesEnabled(env: Env = process.env): boolean {
 /** Same as useDevFixtures, for the signed-in owner: lets the shell render without a database in dev. */
 export function isDevAuthBypassEnabled(env: Env = process.env): boolean {
   return !isProd(env) && env.ADMIN_DEV_BYPASS_AUTH === "1";
+}
+
+/** Refusal text of a money operation without a fresh confirmation (DP03): says what to do in the active mode. */
+export function moneyStepUpMessage(env: Env = process.env): string {
+  const minutes = ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS / 60;
+  return getAdminAuthMode(env) === "access"
+    ? `Operacje na pieniądzach wymagają świeżego logowania (ostatnie ${minutes} minut). Wyloguj się z Cloudflare Access i zaloguj ponownie, potem powtórz operację.`
+    : `Operacje na pieniądzach wymagają potwierdzenia tożsamości z ostatnich ${ADMIN_STEP_UP_SECONDS / 60} minut (klucz dostępu albo kod TOTP).`;
 }

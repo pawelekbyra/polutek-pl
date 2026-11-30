@@ -6,7 +6,7 @@ type SessionTimes = { createdAt: Date | string; stepUpAt?: Date | string | null 
 const ms = (d: Date | string) => new Date(d).getTime();
 
 /**
- * "Fresh" = the owner proved who he is in the last 5 minutes: either he signed in (a passkey step-up
+ * "Fresh" = the owner proved who he is in the last 10 minutes: either he signed in (a passkey step-up
  * creates a new session) or he confirmed a TOTP code on this session.
  */
 export function isStepUpFresh(session: SessionTimes, now: number = Date.now()): boolean {
