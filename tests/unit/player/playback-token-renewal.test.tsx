@@ -2,7 +2,7 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MIN_RENEW_DELAY_MS, RENEW_BEFORE_EXPIRY_MS, renewLeadMs, usePlaybackTokenRenewal } from "@/app/components/player/usePlaybackTokenRenewal";
+import { MIN_RENEW_DELAY_MS, RENEW_BEFORE_EXPIRY_MS, RENEW_RETRY_MS, renewLeadMs, usePlaybackTokenRenewal } from "@/app/components/player/usePlaybackTokenRenewal";
 import type { PlaybackPlan } from "@/lib/modules/playback";
 
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -68,6 +68,83 @@ describe("playback token renewal", () => {
     }
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
     expect(setPlan.mock.calls.length).toBe(fetchMock.mock.calls.length);
+  });
+
+  const FIVE_MIN = 5 * 60_000;
+
+  it("DP05: with 5 minute tokens a 3 hour watch never meets an expired token, renewals keep one session", async () => {
+    const urls: string[] = [];
+    let plan = planExpiringIn(FIVE_MIN);
+    let minExpiryMargin = Infinity;
+    const fetchMock = vi.fn(async (input: string) => {
+      urls.push(input);
+      return new Response(JSON.stringify(planExpiringIn(FIVE_MIN)), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const setPlan = vi.fn((p: PlaybackPlan) => { plan = p; rerender({ plan: p }); });
+    const { rerender } = renderHook(
+      (props: { plan: PlaybackPlan }) =>
+        usePlaybackTokenRenewal({ videoId: VIDEO, plan: props.plan, generationRef: { current: 0 }, setPlan, refresh: vi.fn(async () => undefined) }),
+      { initialProps: { plan } },
+    );
+
+    // Nothing before the lead point (3 minutes), the first renewal right after it.
+    await act(async () => { await vi.advanceTimersByTimeAsync(FIVE_MIN - RENEW_BEFORE_EXPIRY_MS - 1000); });
+    expect(fetchMock).not.toHaveBeenCalled();
+    // Every second of a 3 hour watch: the current token is still valid.
+    for (let second = 0; second < 3 * 3600; second++) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      minExpiryMargin = Math.min(minExpiryMargin, new Date(plan.source!.expiresAt!).getTime() - Date.now());
+    }
+    expect(minExpiryMargin).toBeGreaterThan(0);
+    // About one renewal per 3 minutes (60 per hour at most would hit the endpoint limit: 20 per hour here).
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(55);
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(65);
+    expect(new Set(urls)).toEqual(new Set([`/api/media-source/${VIDEO}?session=sess-1`]));
+  });
+
+  it("a failed renewal is retried every 10 s while the token is still valid, then stops when it is gone", async () => {
+    const fetchMock = vi.fn(async () => new Response("down", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => usePlaybackTokenRenewal({ videoId: VIDEO, plan: planExpiringIn(FIVE_MIN), generationRef: { current: 0 }, setPlan: vi.fn(), refresh: vi.fn(async () => undefined) }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(FIVE_MIN - RENEW_BEFORE_EXPIRY_MS + 1000); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(RENEW_RETRY_MS); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Up to the expiry: about RENEW_BEFORE_EXPIRY_MS / RENEW_RETRY_MS attempts in all, never a flood.
+    await act(async () => { await vi.advanceTimersByTimeAsync(RENEW_BEFORE_EXPIRY_MS); });
+    const afterExpiry = fetchMock.mock.calls.length;
+    expect(afterExpiry).toBeGreaterThanOrEqual(10);
+    expect(afterExpiry).toBeLessThanOrEqual(14);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60_000); });
+    expect(fetchMock.mock.calls.length).toBe(afterExpiry);
+  });
+
+  it("a retry that succeeds swaps the plan in and stops retrying", async () => {
+    let calls = 0;
+    const fetchMock = vi.fn(async () => (++calls === 1 ? new Response("busy", { status: 429 }) : new Response(JSON.stringify(planExpiringIn(FIVE_MIN)), { status: 200 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const setPlan = vi.fn((p: PlaybackPlan) => rerender({ plan: p }));
+    const { rerender } = renderHook(
+      (props: { plan: PlaybackPlan }) => usePlaybackTokenRenewal({ videoId: VIDEO, plan: props.plan, generationRef: { current: 0 }, setPlan, refresh: vi.fn(async () => undefined) }),
+      { initialProps: { plan: planExpiringIn(FIVE_MIN) } },
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(FIVE_MIN - RENEW_BEFORE_EXPIRY_MS + RENEW_RETRY_MS + 1000); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(setPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pause or a hidden tab longer than the token: the tab becoming visible renews at once", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(planExpiringIn(FIVE_MIN)), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const setPlan = vi.fn();
+    // Timers frozen (background tab): simulate by a plan whose renewal point passed while nothing ran.
+    renderHook(() => usePlaybackTokenRenewal({ videoId: VIDEO, plan: planExpiringIn(FIVE_MIN), generationRef: { current: 0 }, setPlan, refresh: vi.fn(async () => undefined) }));
+    vi.setSystemTime(T0 + 60 * 60_000);
+    expect(fetchMock).not.toHaveBeenCalled();
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("a token cut short by the end of a grant does not cause a request storm", async () => {

@@ -8,6 +8,8 @@ import { isPlayablePlaybackPlan } from "../playback-plan-state";
 
 /** Renew this long before the delivery token expires. */
 export const RENEW_BEFORE_EXPIRY_MS = 120 * 1000;
+/** After a failed renewal (network, 429, 5xx) try again this often until the token is really gone. */
+export const RENEW_RETRY_MS = 10 * 1000;
 /** Never schedule a renewal sooner than this from now (a token cut short by the end of a grant must not cause a request storm). */
 export const MIN_RENEW_DELAY_MS = 5 * 1000;
 
@@ -24,8 +26,10 @@ export function renewLeadMs(remainingMs: number): number {
  * Silent renewal of the open player's playback plan (fresh delivery token): the same endpoint and
  * the same full access check on the server, but the plan is swapped in place, so the player keeps
  * playing. `?session=` lets the server keep this watch's playback session. Renews 2 minutes before
- * expiry (protected videos: 30 min tokens, so about every 28 min; the server re-checks access each time), and at once when a tab that slept past that point becomes visible again (timers in
- * background tabs are throttled or frozen). Concurrent calls share one request.
+ * expiry (protected videos: 5 min tokens, DP05, so about every 3 min, also while the video is paused;
+ * the server re-checks access each time), retries every RENEW_RETRY_MS while a renewal fails and the
+ * token is still valid, and at once when a tab that slept past that point becomes visible again
+ * (timers in background tabs are throttled or frozen). Concurrent calls share one request.
  */
 export function usePlaybackTokenRenewal(args: {
   videoId: string;
@@ -80,15 +84,27 @@ export function usePlaybackTokenRenewal(args: {
   useEffect(() => {
     if (!expiresAt) return;
     const lead = renewLeadMs(expiresAt - Date.now());
-    const renewIfDue = () => {
-      if (expiresAt - Date.now() <= lead) void renew();
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = async () => {
+      const renewed = await renew();
+      // A renewed plan changes `expiresAt`, which restarts this effect. A failed one is tried again
+      // while the current token still works (a 5 minute token leaves little room for one lost request).
+      if (cancelled || renewed || expiresAt - Date.now() <= 0) return;
+      timer = setTimeout(() => void attempt(), RENEW_RETRY_MS);
     };
-    const timer = setTimeout(renewIfDue, Math.max(MIN_RENEW_DELAY_MS, expiresAt - Date.now() - lead));
+    const renewIfDue = () => {
+      if (expiresAt - Date.now() > lead) return;
+      clearTimeout(timer);
+      void attempt();
+    };
+    timer = setTimeout(renewIfDue, Math.max(MIN_RENEW_DELAY_MS, expiresAt - Date.now() - lead));
     const onVisible = () => {
       if (document.visibilityState === "visible") renewIfDue();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     MediaPlayer,
     MediaProvider,
@@ -30,7 +30,7 @@ import { shouldSendViewForPlaybackPosition } from './video-view-threshold';
 import { usePlaybackTelemetry } from '@/lib/hooks/usePlaybackTelemetry';
 import { usePlaybackQoe } from '@/lib/telemetry/client/use-playback-qoe';
 import { shouldSkipGate, usePageRevealReady } from './preload/PageRevealGate';
-import { buildSelfHlsConfig, loadHlsLibrary, streamIdentity } from './player/self-hls';
+import { buildSelfHlsConfig, createTokenFreshener, loadHlsLibrary, streamIdentity } from './player/self-hls';
 import { writeCaptionsEnabled } from './player/captions';
 import { useOptionalTx } from "@/lib/i18n/language-context";
 import { announceVideoEnded } from './playlists/video-ended-event';
@@ -41,11 +41,6 @@ import { CHAPTER_KEY_SHORTCUTS } from './player/chapters/chapter-keys';
 // away, so it is ready before the playback plan arrives and the stream is never fetched twice
 // (natively by the <video> element and again by hls.js).
 if (typeof window !== 'undefined') void loadHlsLibrary().catch(() => undefined);
-
-/** Renew the delivery token before a request when it expires within this window. */
-const TOKEN_RENEW_BEFORE_MS = 30_000;
-/** Longest a request waits for a token renewal before going out anyway. */
-const TOKEN_RENEW_WAIT_MS = 10_000;
 
 interface VideoPlayerProps {
     video: VideoType;
@@ -178,14 +173,10 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
 
     // Token handling for hls.js requests: renew first when the token is about to expire (a tab
     // that slept for hours), and renew at once when the edge refused a request (401/403).
-    const ensureFreshToken = useCallback(async () => {
-        const expiresAt = tokenExpiresAtRef.current;
-        if (!expiresAt || expiresAt - Date.now() > TOKEN_RENEW_BEFORE_MS) return;
-        await Promise.race([
-            renewRef.current().catch(() => null),
-            new Promise((resolve) => setTimeout(resolve, TOKEN_RENEW_WAIT_MS)),
-        ]);
-    }, []);
+    const ensureFreshToken = useMemo(
+        () => createTokenFreshener({ expiresAt: () => tokenExpiresAtRef.current, renew: () => renewRef.current() }),
+        [],
+    );
     const onDeliveryAuthError = useCallback(() => {
         void renewRef.current().catch(() => null);
     }, []);

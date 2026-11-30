@@ -19,8 +19,12 @@ import { createHmac } from 'node:crypto';
 
 /** Public videos: long-lived bearer link, nothing to withdraw. */
 export const SELF_HLS_DEFAULT_TTL_SECONDS = 6 * 60 * 60;
-/** Protected videos (LOGGED_IN, PAID, patron zone, previews): the player renews 2 minutes before expiry. */
-export const SELF_HLS_PROTECTED_DEFAULT_TTL_SECONDS = 30 * 60;
+/**
+ * Protected videos (LOGGED_IN, PAID, patron zone, previews, 18+): 5 minutes (DP05, audit K29: after access is
+ * withdrawn the stream stops within the token lifetime). The open player renews 2 minutes before expiry
+ * (usePlaybackTokenRenewal), so a watch of any length, and a pause, never runs into an expired token.
+ */
+export const SELF_HLS_PROTECTED_DEFAULT_TTL_SECONDS = 5 * 60;
 const PROTECTED_TTL_MIN_SECONDS = 5 * 60;
 const PROTECTED_TTL_MAX_SECONDS = 6 * 60 * 60;
 /** Never issue a token shorter than this, even when the grant ends sooner (the next renewal is then refused). */
@@ -77,7 +81,7 @@ export class SelfHlsTokenService {
 
   /**
    * Lifetime of a new token. Public: HLS_TOKEN_TTL_PUBLIC_SECONDS (default 6 h). Protected:
-   * HLS_TOKEN_TTL_PROTECTED_SECONDS (default 30 min, clamped to 5 min .. 6 h), and never past the
+   * HLS_TOKEN_TTL_PROTECTED_SECONDS (default 5 min, clamped to 5 min .. 6 h), and never past the
    * end of the grant (but at least SELF_HLS_MIN_TTL_SECONDS).
    */
   static ttlSeconds(input: SelfHlsTtlInput): number {
