@@ -180,7 +180,7 @@ Opis, bramki, stan etapów: [`../architecture/multi-creator-platform.md`](../arc
 
 ## Operacje (z `audit-ops.md`, otwarte)
 
-- Baza: kopia raz na dobę (do 24 h utraty danych); częstsze zrzuty albo archiwizacja WAL do R2.
+- Baza: kopia produkcyjnej bazy co godzinę od 2026-11-30 (do 1 h utraty danych, `backup-hourly.sh`, SERWEREK.md §9), próba odtworzenia `restore-drill.sh`; bez WAL/PITR.
 - Oryginały wideo i HLS w R2 bez kopii i bez blokady usuwania.
 - Obrazy: workflow `images.yml` + `IMAGE_SOURCE=ghcr ./deploy.sh` gotowe (SERWEREK.md §24); brakuje tokenu
   `read:packages` na serwerze (właściciel) i pierwszego wdrożenia z GHCR; workflow wymaga GitHub Actions,
