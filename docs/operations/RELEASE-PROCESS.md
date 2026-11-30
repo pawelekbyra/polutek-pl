@@ -44,6 +44,18 @@ Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/
 Blokada `.deploy.lock` jest wspólna z `deploy.sh` i `deploy-admin.sh`: dwa wdrożenia naraz się nie uruchomią.
 Panel admina (`deploy-admin.sh`) na razie wydaje się po staremu (po wdrożeniu panelu `.env` dostaje aktualną linię `ADMIN_IMAGE`).
 
+## Bramka typów na maszynie budującej
+
+Przed budową obrazów skrypt uruchamia na maszynie `RB_GATE` w czystym kontenerze Node 22: `npm ci`, `prisma generate`
+i `tsc -p tsconfig.typecheck.json --noEmit` (kod strony, `lib`, `scripts`, `services` i panel; bez `tests/`). Błąd
+któregokolwiek kroku kończy budowę przed `docker build`: nie powstaje żaden obraz ani manifest (`gate failed: no images
+built, no manifest written`), maszyna jest usuwana jak zawsze. `gate.json` w manifeście zapisuje komendę, kod wyjścia,
+czas, wersje (node, npm, typescript), znacznik `typecheck` i sumę sha256 pełnego logu bramki. Własny `RB_GATE` bez `tsc`
+daje w logu ostrzeżenie `WARN: RB_GATE has no TypeScript check`. Typy sprawdza dodatkowo `next build` w obrazie (K06-P1).
+Koszt: ok. 3 min dłuższa budowa (maszyna i tak jest liczona za całą godzinę).
+Typy testów (`tsconfig.json`) nie są w bramce: dziś jest w nich 83 błędów (zob. `docs/operations/LOCAL-CI.md`).
+Po zmianie skopiuj cały katalog `deploy/release/` do `/opt/serwerek/releases/tools/deploy/` (dochodzi `lib/gate.mjs`).
+
 ## Co kosztuje
 
 Ceny z API Hetzner (24.11.2026, brutto, lokalizacja nbg1, tam gdzie serwer):
@@ -110,7 +122,7 @@ Każde uruchomienie zapisuje koszt w logu i w `/opt/serwerek/releases/costs.log`
 ## Ustawienia (zmienne środowiska)
 
 Budowa: `RB_SERVER_TYPE`, `RB_LOCATION`, `RB_MIN_CORES=4`, `RB_MIN_MEM_GB=8`, `RB_TTL_MIN=90`,
-`RB_GATE="npm ci --no-audit --no-fund"` (np. dopisz `&& npx prisma generate && npm run typecheck`), `RB_MIN_FREE_GB=8`,
+`RB_GATE` (domyślnie `npm ci --no-audit --no-fund && npx prisma generate && npx tsc -p tsconfig.typecheck.json --noEmit`, definicja w `deploy/release/lib/gate.mjs`), `RB_MIN_FREE_GB=8`,
 `RB_REPO` (repo z commitem, domyślnie lustro `/opt/serwerek/releases/repo.git`), `RB_DOCKER_MATCH=1` (na maszynie
 ta sama wersja Dockera co na serwerze), `RB_EXTRA_SSH_CIDRS`, `RB_LOAD_RATE` (limit przesyłu, wymaga `pv`).
 Próby (T3): `RB_NO_LOAD=1` buduje i kompresuje obrazy na maszynie, ale **nic nie przesyła na serwer** (bez `docker load`,
