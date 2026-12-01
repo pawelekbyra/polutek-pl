@@ -21,12 +21,13 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 - **Kopie:** baza produkcyjna co godzinę (od 2026-11-30, RPO do 1 h), kopia nocna 02:30, test odtworzenia co tydzień i `restore-drill.sh`; wszystko szyfrowane `age` do R2 (30 dni). Oryginały wideo i HLS w R2 bez kopii.
 - **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **tylko w dryRun** od 2026-12-01.
 - **Poczta:** Amazon SES (główny), Resend (awaryjny); własny tor (mail-lab, `EMAIL_OWN_*`) wycofany.
-- **Bramki jakości:** `typecheck-all` (z testami) i `audit` zielone od 2026-12-01; GitHub Actions `ci.yml` działa na PR-ach do `main`.
+- **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` czerwony od wieczora 2026-12-01 przez nową lukę `ws` < 8.23 (high, poprawka dostępna: otwarta praca nr 0); GitHub Actions `ci.yml` działa na PR-ach do `main`.
 
 ## Otwarte prace (kolejność proponowana)
 
 | # | Praca | Co dalej | Gdzie |
 |---|---|---|---|
+| 0 | Aktualizacja `ws` do >= 8.23 (luka high, bramka `audit` lokalnego CI blokuje raport do wydania) | osobny PR z `package-lock.json` | [`LOCAL-CI.md`](LOCAL-CI.md) |
 | 1 | Instalacja narzędzi wydań K06-P5..P7 na serwerze (ledger, `adopt` trzech manifestów, kotwica w R2, `chattr +a`) | kroki z „Wdrożenie K06-P7 na serwerze”; za zgodą | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
 | 2 | Crony kasujące z dryRun na żywo | przejrzeć wyniki dryRun, zgoda właściciela, każdy cron osobno | [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md) |
 | 3 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |

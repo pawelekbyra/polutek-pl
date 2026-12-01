@@ -81,7 +81,7 @@ nie są potrzebne: `local-ci` podstawia fikcyjne wartości z `ci.yml`, a bramka 
 
 - `node scripts/ops/local-ci.mjs` (zmiany względem `origin/main`) albo `--full` (wszystko, jak przed wydaniem): [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md). Raport z tego przebiegu jest **wymagany** do zbudowania wydania.
 - GitHub Actions `ci.yml` sprawdza każdy PR do `main` (bez sekretów, bez wydań): [`operations/CI.md`](operations/CI.md). PR zmieniający tylko `docs/**` i `*.md` nie uruchamia CI.
-- Bramki stałe: typecheck aplikacji i całego repo (`typecheck-all`, z testami) oraz `audit` (zależności produkcyjne) są zielone od 2026-12-01; nie wprowadzaj nowych błędów.
+- Bramki stałe: typecheck aplikacji i całego repo (`typecheck-all`, z testami) są zielone od 2026-12-01 i mają takie zostać. `audit` (zależności produkcyjne) był zielony po #2161, ale nowe ostrzeżenia pojawiają się same (stan 2026-12-01 wieczór: `ws` < 8.23, high): naprawiaj osobnym PR z zależnościami.
 - Dokumentacja: `npm run quality:docs` (ten sam test jest w `npm test`).
 
 ### Kontrola linków
