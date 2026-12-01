@@ -117,7 +117,6 @@ describe('sendEmail with EMAIL_PROVIDER=ses', () => {
     process.env.SES_SMTP_USER = 'AKIAEXAMPLE';
     process.env.SES_SMTP_PASS = 'secret';
     delete process.env.EMAIL_FROM_NEWS;
-    delete process.env.EMAIL_OWN_SMTP_HOST;
     emailsSend.mockResolvedValue({ data: { id: 'rs_1' }, error: null });
   });
 
