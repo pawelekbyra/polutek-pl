@@ -86,7 +86,7 @@ const baseProps = {
   selectedVideoId: "video-1",
   viewerIsPatron: false,
   t: { views: "views" },
-  language: "pl",
+  language: "pl" as const,
 };
 
 // Mirrors ChannelHome's real markup: the always-mounted mobile "videos" tab panel

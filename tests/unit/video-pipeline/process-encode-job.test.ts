@@ -12,6 +12,7 @@ function makeJob(overrides: Partial<VideoEncodeJob> = {}): VideoEncodeJob {
     id: "job-1",
     videoId: "vid-1",
     originalId: "orig-1",
+    channelId: null,
     versionNumber: 2,
     idempotencyKey: "orig-1:1",
     status: "RUNNING",

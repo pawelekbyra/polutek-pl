@@ -29,7 +29,7 @@ describe("morning report", () => {
   });
 
   it("sends once with an idempotency key per day when explicitly enabled (mocked transport)", async () => {
-    const mailer = vi.fn(async () => ({ ok: true }));
+    const mailer = vi.fn(async (_message: { to: string; subject: string; idempotencyKey: string }) => ({ ok: true }));
     const r = await runMorningReport(deps(telemetry(), app()), { env: { ADMIN_MORNING_REPORT: "on", ADMIN_MORNING_REPORT_TO: "owner@example.com" }, mailer });
     expect(r.status).toBe("sent");
     expect(mailer).toHaveBeenCalledTimes(1);

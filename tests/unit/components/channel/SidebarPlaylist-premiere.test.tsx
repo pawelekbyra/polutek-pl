@@ -79,7 +79,7 @@ function layout(viewerState: string) {
 const baseProps = {
   sortedVideos: [item("public-1") as unknown as PublicVideoDTO],
   t: { views: "views" },
-  language: "pl",
+  language: "pl" as const,
   showSupportBox: false,
 };
 

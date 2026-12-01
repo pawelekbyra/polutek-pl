@@ -1,7 +1,8 @@
+import { LEGACY_PATRON_TIER } from "@/tests/helpers/legacy-access-tier";
 import { describe, expect, it } from "vitest";
 import { VideoPolicy } from "@/lib/modules/video/domain/video.policy";
 
-const base = { title: "T", slug: "t", tier: "PATRON" as const, status: "DRAFT" as const };
+const base = { title: "T", slug: "t", tier: LEGACY_PATRON_TIER, status: "DRAFT" as const };
 
 describe("publication blockers for own HLS", () => {
   it("is not publishable until the encode worker has activated a route", () => {
@@ -12,7 +13,7 @@ describe("publication blockers for own HLS", () => {
 
   it("accepts a READY SELF_HLS asset for every tier, including PATRON", () => {
     const route = { asset: { provider: "SELF_HLS", processingState: "READY", objectKey: "videos/v/v/v1" } };
-    for (const tier of ["PUBLIC", "LOGGED_IN", "PATRON"] as const) {
+    for (const tier of ["PUBLIC", "LOGGED_IN", LEGACY_PATRON_TIER] as const) {
       expect(VideoPolicy.getPublicationBlockers({ ...base, tier, activePlaybackRoute: route })).toEqual([]);
     }
   });

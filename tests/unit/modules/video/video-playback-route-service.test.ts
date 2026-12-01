@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, expect, it } from 'vitest';
 import { AccessTier, StorageProvider, VideoAssetProcessingState } from '@prisma/client';
 import { VideoPlaybackRouteService } from '@/lib/modules/video/application/video-playback-route.service';
@@ -60,7 +61,7 @@ describe('VideoPlaybackRouteService', () => {
   });
 
   it.each([StorageProvider.CLOUDFLARE_STREAM, StorageProvider.MUX, StorageProvider.YOUTUBE, StorageProvider.VIMEO, StorageProvider.VERCEL_BLOB, StorageProvider.R2, StorageProvider.S3])('refuses to route a legacy %s asset, for any tier', async (provider) => {
-    for (const tier of [AccessTier.PUBLIC, AccessTier.PATRON]) {
+    for (const tier of [AccessTier.PUBLIC, LEGACY_PATRON_TIER]) {
       const { ctx } = ctxForRoute({ provider });
       ctx.prisma.video.findUnique = async () => ({ id: 'video-1', tier });
       await expect(new VideoPlaybackRouteService().activateRoute({ videoId: 'video-1', assetId: 'asset-1', activatedBy: 'ADMIN' }, ctx)).rejects.toThrow(/cannot be activated/);

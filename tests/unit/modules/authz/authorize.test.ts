@@ -18,7 +18,7 @@ function ctxFor(actor: Actor) {
   } as const;
   const prisma = {
     appSetting: { findUnique: vi.fn().mockResolvedValue({ value: 'main-channel-id' }) },
-    creator: { findFirst: vi.fn().mockResolvedValue(null), findUnique: vi.fn(async ({ where }: { where: { id: string } }) => creators[where.id as keyof typeof creators] ?? null) },
+    creator: { findFirst: vi.fn().mockResolvedValue(null), findUnique: vi.fn(async ({ where }: { where: { id: string }; select?: { members: { where: { userId: string } } } }) => creators[where.id as keyof typeof creators] ?? null) },
     video: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => videos[where.id as keyof typeof videos] ?? null) },
   };
   const ctx = createAppContext({ actor, prisma: prisma as never }) as AppContext;
@@ -104,8 +104,8 @@ describe("authorize()", () => {
   it("asks the database only for the asking user's own membership", async () => {
     const { ctx, prisma } = ctxFor({ type: "user", userId: "user-e" });
     await authorize(ctx, "video.update", { channelId: "ch-t" });
-    const select = (prisma.creator.findUnique.mock.calls[0][0] as { select: { members: { where: { userId: string } } } }).select;
-    expect(select.members.where).toEqual({ userId: "user-e" });
+    const select = prisma.creator.findUnique.mock.calls[0][0].select;
+    expect(select?.members.where).toEqual({ userId: "user-e" });
   });
 
   it("assertAuthorized throws the same error", async () => {

@@ -126,7 +126,7 @@ describe("K24 appeal decision identity (PostgreSQL)", () => {
             get(creatorModel, method, modelReceiver) {
               const original = Reflect.get(creatorModel, method, modelReceiver);
               if (method !== "findUnique") return original;
-              return async (...args: Parameters<typeof original>) => {
+              return async (...args: [{ where?: { id?: string } }, ...unknown[]]) => {
                 const result = await original(...args);
                 if (!paused && args[0]?.where?.id === creatorId) {
                   paused = true;

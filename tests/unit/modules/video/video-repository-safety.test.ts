@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VideoRepository } from '@/lib/modules/video/infrastructure/video.repository';
 import { VideoNotOnMainChannelError, VideoInvalidHeroError } from '@/lib/modules/video/domain/video.errors';
@@ -81,7 +82,7 @@ describe('VideoRepository Safety', () => {
         title: 'Title',
         slug: 'slug',
         creatorId: mainChannelId,
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         status: VideoStatus.PUBLISHED,
         asset: { isPrimary: true, processingState: 'READY', provider: 'SELF_HLS', objectKey: 'videos/v123/v/v1' },
         activePlaybackRoute: { asset: { processingState: 'READY', provider: 'SELF_HLS', objectKey: 'videos/v123/v/v1' } }
