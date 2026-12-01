@@ -295,7 +295,7 @@ Moderacja komentarzy, użytkownicy, wpłaty i rozsyłki są tylko w panelu.
 
 Brak Vercel Crons. Trasy `GET /api/cron/<nazwa>` (autoryzacja `Authorization: Bearer $CRON_SECRET`; trasy są publiczne w `middleware.ts`, a każda sama zwraca 401 bez sekretu) woła `scripts/serwerek/cron-runner.sh` z timerów systemd (godziny UTC):
 `send-broadcasts` (co minutę), `premiere-notifications` (co minutę), `stripe-reconciliation` (co 15 min), `prune-unverified-accounts` (03:30), `prune-expired-auth` (03:45), `retention` (04:15), `abandon-stale-originals` (04:30), `sweep-routeless-assets` (04:45), `prune-playback-sessions` (05:00),
-`purge-deleted-comments` (05:15), `purge-expired-deletions` (05:30, **timer jeszcze niezainstalowany**, §4.33), `sync-public-thumbnails` (06:00), `subscriber-snapshots` (23:50). Co robi każde i jak je sprawdzić: `docs/operations/SERWEREK.md` rozdz. 8. Test `tests/unit/security/cron-routes-reach-handler.test.ts` pilnuje, że trasa cron dociera do handlera, a nie do HTML.
+`purge-deleted-comments` (05:15), `purge-expired-deletions` (05:30, **timer zainstalowany tylko w dryRun**, `docs/operations/CRON-DRYRUN-TO-LIVE.md`, §4.33), `sync-public-thumbnails` (06:00), `subscriber-snapshots` (23:50). Co robi każde i jak je sprawdzić: `docs/operations/SERWEREK.md` rozdz. 8. Test `tests/unit/security/cron-routes-reach-handler.test.ts` pilnuje, że trasa cron dociera do handlera, a nie do HTML.
 Nowe zadanie cykliczne = nowa trasa + timer w `deploy/serwerek/systemd/` + wiersz w tabeli SERWEREK.md.
 
 ## 7. Kluczowe pliki

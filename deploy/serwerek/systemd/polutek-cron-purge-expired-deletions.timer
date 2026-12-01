@@ -1,8 +1,9 @@
 [Unit]
 Description=polutek cron purge-expired-deletions (channels and owner accounts after the 30-day grace period, DP02/K26), daily 05:30 UTC
 
-# NOT INSTALLED on production yet (2026-11-30): it deletes data for good. Install only after the owner's go-ahead and a
-# dry run (GET /api/cron/purge-expired-deletions?dryRun=1) that lists the expected candidates; docs/operations/SERWEREK.md.
+# Installed on production in DRY RUN mode only (2026-12-01): the drop-in polutek-cron@purge-expired-deletions.service.d/dryrun.conf
+# adds ?dryRun=1, so nothing is deleted. Going live (it deletes data for good) needs the owner's go-ahead:
+# docs/operations/CRON-DRYRUN-TO-LIVE.md.
 [Timer]
 OnCalendar=*-*-* 05:30:00 UTC
 Persistent=true
