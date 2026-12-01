@@ -8,7 +8,7 @@ Stan: 2026-10-11. Bez sekretów. Część projektu „rozgrzewanie mailingu” (
 - **Awaryjnie Resend:** gdy SES nie może wysłać (awaria, przepustowość, dzienny limit, konto w piaskownicy, odrzucone poświadczenia), ten sam mail idzie przez Resend. Błędy adresata (zły adres, kod 501/553) są ostateczne. Wymaga `RESEND_API_KEY`.
 - Każdy mail dostaje znaczniki SES (`X-SES-MESSAGE-TAGS`: `app=pawelperfect, kind=<rodzaj>, stream=tx|news`) i, jeśli ustawiono `SES_CONFIGURATION_SET`, nagłówek zestawu konfiguracji. Nagłówki `List-Unsubscribe`, `Feedback-ID`, `Auto-Submitted` zostają.
 - Aktualizacja Nodemailer 7 → 10 i próba po wdrożeniu: [`NODEMAILER-10.md`](NODEMAILER-10.md).
-- Własny tor (`EMAIL_OWN_*`, [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)) jest wyłączony (`EMAIL_OWN_SHARE=0`), żeby testy dostarczalności mierzyły samo SES. Kod zostaje.
+- Własny tor (`EMAIL_OWN_*`, [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)) został usunięty z kodu 2026-12-01; poczta idzie wyłącznie przez SES (awaryjnie Resend).
 
 ## Konto AWS
 

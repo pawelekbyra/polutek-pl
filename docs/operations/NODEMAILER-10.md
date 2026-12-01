@@ -2,6 +2,8 @@
 
 Stan: 2026-11-24 (paczka D5 etapu 1.5 planu audytu). Bez sekretów. Nodemailer używa dziś tylko tor SES przez SMTP (`ses-email.transport.ts`, [`EMAIL_SES.md`](EMAIL_SES.md)). Resend i Postmark nie używają tej biblioteki. Drugi tor, własny Postfix (`own-mail.transport.ts`, [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)), został usunięty z kodu 2026-12-01.
 
+> Procedura próby poniżej obejmowała jeszcze tor własny (`EMAIL_OWN_*`); po jego usunięciu 2026-12-01 sprawdzaj tylko zmienne `SES_*`.
+
 ## Co się zmieniło
 
 - `nodemailer` `^7.0.13` → `^10.6.1` (poprawki podatności SMTP injection, CRLF, omijanie reguł dostępu do plików i URL-i są w 8.0.4, 8.0.5, 8.0.9, 9.0.1, 9.0.2, 9.0.5 i 10.x). Wymaga Node 20+ (produkcja ma 22).

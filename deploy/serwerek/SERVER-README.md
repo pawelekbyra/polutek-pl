@@ -41,7 +41,7 @@ panel administratora (`admin.pawelperfect.com`), PP Support (poczta pomocy), Odo
 
 1. **Stan prac i decyzje:** `/opt/serwerek/docs/operations/STATUS.md`.
 2. **Zasady dla agentów i niezmienniki:** `/opt/serwerek/docs/CLAUDE.md`.
-3. **Obsługa serwera (deploy, rollback, crony, kopie, alerty):** `/opt/serwerek/docs/operations/SERWEREK.md`.
+3. **Obsługa serwera (crony, kopie, alerty, tryb awaryjny):** `/opt/serwerek/docs/operations/SERWEREK.md`; wydania i rollback: `/opt/serwerek/docs/operations/RELEASE-PROCESS.md`; awarie: `/opt/serwerek/docs/operations/RUNBOOK-AWARII.md`.
 4. **Przekazanie projektu agentowi na serwerku:** `/opt/serwerek/docs/operations/HANDOFF-SERVER-AGENT.md`.
 
 ## Podstawowe polecenia
@@ -49,8 +49,8 @@ panel administratora (`admin.pawelperfect.com`), PP Support (poczta pomocy), Odo
 ```bash
 cd /opt/serwerek/apps/polutek
 docker compose ps                  # stan kontenerów
-./deploy.sh <tag>                  # wdrożenie z ./src (tylko na zgodę właściciela; opis: SERWEREK.md rozdz. 7)
-./deploy.sh x --rollback           # powrót do poprzedniego obrazu
+# wydanie (tylko na zgodę właściciela): /opt/serwerek/releases/tools/deploy/release/release-deploy.sh <manifest> (RELEASE-PROCESS.md)
+# rollback: .../release-deploy.sh --rollback ; tryb awaryjny: ./deploy.sh <tag>, ./deploy.sh x --rollback (SERWEREK.md rozdz. 7)
 systemctl list-timers --no-pager   # zadania cykliczne
 AI_AGENT=<nazwa> ai-log "opis"     # wpis o każdej zmianie na serwerze
 ```

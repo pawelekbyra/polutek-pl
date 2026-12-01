@@ -119,8 +119,7 @@ mkdir -p /opt/serwerek/apps/{polutek,pp-support} /opt/serwerek/data/polutek/{pg,
          /opt/serwerek/{backups,scripts,docs,secrets,data/video-work} /etc/serwerek /var/log/serwerek /var/lib/serwerek/host-status
 chmod 700 /opt/serwerek/backups /opt/serwerek/secrets /etc/serwerek
 chown 1000:1000 /opt/serwerek/data/video-work
-# sieć wymagana przez docker-compose.yml aplikacji (app jest w niej od 2026-10-09); bez niej `up` kończy się błędem
-docker network create --subnet 172.30.250.0/29 pp-mail-submit
+# (sieć pp-mail-submit nie jest już potrzebna: compose aplikacji jej nie używa od 2026-11-30, mail-lab wycofany)
 ```
 
 ### 1.5 `ai-log`
@@ -321,7 +320,7 @@ grep -c '^NEXT_PUBLIC_' build.env
 
 Lista zmiennych: `.env.example`, `lib/env/validation.ts` (wymagane w produkcji), `CLAUDE.md` §8. `EMAIL_PROVIDER=ses` wymaga `SES_SMTP_USER` i `SES_SMTP_PASS` (`EMAIL_SES.md`); bez nich zostaje Resend.
 `worker.env` (encoder) zrób z `app.env` tak: `grep -E '^(DATABASE_URL|CLOUDFLARE_R2_|NEXT_PUBLIC_R2_PUBLIC_HOST)' app.env > worker.env && chmod 600 worker.env`.
-Jeśli nie ma własnego toru poczty (rozdz. 5.2), usuń z `app.env` zmienną `EMAIL_OWN_SMTP_HOST` (inaczej każda wysyłka próbuje martwego hosta, zanim spadnie na tor główny).
+Zmienne `EMAIL_OWN_*` są martwe (tor usunięty z kodu 2026-12-01): jeśli są w odtworzonym `app.env`, usuń je.
 
 ### 4.4 Wdrożenie strony
 
@@ -384,10 +383,10 @@ curl -s http://127.0.0.1:3010/api | jq .                                   # que
 **Warunek zakończenia:** cztery kontenery `pp-support-*` działają, `/api` zwraca `ok`. Bez `SECRET_KEY_BASE` z paczki sesje i zaszyfrowane pola (np. hasło SMTP kanału) trzeba wpisać od nowa; rozmowy zostają.
 Ingest poczty działa dopiero po rozdz. 3.3 (Worker `polutek-support-mail`) i 6.0 (tunel).
 
-### 5.2 Mail lab / własny tor poczty
+### 5.2 Mail lab / własny tor poczty (wycofane)
 
-Domyślnie wyłączony (`EMAIL_OWN_SHARE=0`, `EMAIL_SES.md`); SES jest głównym dostawcą. Nie jest potrzebny do uruchomienia strony.
-Jeśli ma wrócić: skopiuj `deploy/serwerek/mail-lab/` do `/opt/serwerek/mail-lab/`, `docker compose -f /opt/serwerek/mail-lab/docker-compose.yml up -d --build`. **Klucz DKIM `lab1` powstaje przy pierwszym starcie i nie jest w kopii** (`/opt/serwerek/data/mail-lab/keys`):
+**Wycofane:** kontener usunięty z serwera 2026-11-26, kod `EMAIL_OWN_*` usunięty 2026-12-01; SES jest głównym dostawcą. Nie odtwarzaj. Opis poniżej zostaje tylko jako historia.
+Dawniej: skopiuj `deploy/serwerek/mail-lab/` do `/opt/serwerek/mail-lab/`, `docker compose -f /opt/serwerek/mail-lab/docker-compose.yml up -d --build`. **Klucz DKIM `lab1` powstaje przy pierwszym starcie i nie jest w kopii** (`/opt/serwerek/data/mail-lab/keys`):
 nowy rekord TXT `lab1._domainkey.lab.pawelperfect.com`, SPF `lab.pawelperfect.com` z nowym adresem IP serwera i rDNS (PTR) `mail.pawelperfect.com` dla nowego IP w Hetznerze (`MAIL-LAB.md`, `MAIL-OWN-TRANSPORT.md`).
 Kontener ma `restart: "no"`: po restarcie serwera trzeba go podnieść ręcznie.
 
@@ -525,7 +524,7 @@ Zapytanie do testu 10 (sekret idzie przez konfigurację `curl` na stdin, tak jak
 9. Źródło i pobranie obrazu `pp-support:4.18.0`; zamiennik `hiett/serverless-redis-http:latest`, rozdz. 4.6 i 5.1.
 10. Treść `/etc/cron.d/serwerek-health`, rozdz. 7.
 11. Czy Postmark jest skonfigurowany (webhook, zmienne w `app.env`), projekt Google z klientem OAuth i status ekranu zgody (testowy czy produkcyjny), rozdz. 6.1.
-12. Czy w `app.env` są jeszcze `EMAIL_OWN_*` i jaki jest bieżący `EMAIL_PROVIDER` (rozbieżność dokumentów: `EMAIL_SES.md` kontra starszy `.env.example`), rozdz. 4.3.
+12. Jaki jest bieżący `EMAIL_PROVIDER` (dokumenty mówią `ses`; sprawdź `.env.example` i `app.env`), rozdz. 4.3.
 13. Czy pliki `worker.env`, `collector.env`, `admin.env`, `.env` są w paczce sekretów (wzorzec `find` w `backup.sh` je obejmuje; do sprawdzenia na prawdziwej paczce), rozdz. 2.3.
 
 ## 12. Mapa dokumentów

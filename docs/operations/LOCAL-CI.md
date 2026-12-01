@@ -1,6 +1,6 @@
 # Lokalne CI (`scripts/ops/local-ci.mjs`)
 
-Stały tryb pracy od 2026-10-04: GitHub Actions dla prywatnego repo nie startuje (limit minut, właściciel nie płaci), więc przed scaleniem te same bramki co w `.github/workflows/ci.yml` uruchamiamy lokalnie (Windows lub Linux, Node 22, bez dodatkowych zależności). Od 2026-11-24 `ci.yml` jest przygotowany jako niezależne sprawdzenie PR do `main` (opis, koszt, włączenie: `docs/operations/CI.md`); bramka `ci-parity` pilnuje, żeby każdy jednoliniowy krok `run:` z `ci.yml` miał odpowiednik tutaj.
+Przed scaleniem te same bramki co w `.github/workflows/ci.yml` (i kilka dodatkowych) uruchamiamy lokalnie (Windows lub Linux, Node 22, bez dodatkowych zależności). Od 2026-11-24 GitHub Actions `ci.yml` niezależnie sprawdza każdy PR do `main` ([`CI.md`](CI.md)); lokalne CI zostaje obowiązkowe, bo jego raport jest wymagany do zbudowania wydania. Bramka `ci-parity` pilnuje, żeby każdy jednoliniowy krok `run:` z `ci.yml` miał odpowiednik tutaj.
 
 ## Użycie
 
@@ -20,7 +20,7 @@ Wynik: tabela `bramka / wynik / czas / przyczyna`, kod wyjścia 0 tylko wtedy, g
 
 Obie konfiguracje Next (`next.config.mjs`, `apps/admin/next.config.mjs`) mają `typescript.ignoreBuildErrors=false`. Błąd typu blokuje budowę strony lub panelu również w Dockerze. Nie naprawiać takiej porażki przez ponowne wyłączenie kontroli; rozstrzygnąć przyczynę, także brak prawdziwego wygenerowanego klienta Prisma.
 
-Kontekst budowy obrazu nie zawiera `tests/` ani `docs/` (`.dockerignore`), więc build sprawdza typy kodu aplikacji, nie testów. Lokalny `next build` w pełnym repo sprawdza też testy (`tsconfig.json` je obejmuje) i może zgłosić błędy, których obraz nie zobaczy; typy testów pilnuje bramka `typecheck-all` (stan 2026-11-30: 83 błędy typów w `tests/`, żaden w kodzie aplikacji; do osobnego sprzątnięcia, nie blokuje obrazu).
+Kontekst budowy obrazu nie zawiera `tests/` ani `docs/` (`.dockerignore`), więc build sprawdza typy kodu aplikacji, nie testów. Lokalny `next build` w pełnym repo sprawdza też testy (`tsconfig.json` je obejmuje) i może zgłosić błędy, których obraz nie zobaczy; typy testów pilnuje bramka `typecheck-all` (zielona od 2026-12-01, #2160; jej PASS jest wymagany w raporcie do wydania).
 
 Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Raport ma `head` i `tree` (drzewo git HEAD). Proces wydań wiąże go z obrazami i od K06-P7 **wymaga** go: `release-build.sh <sha>` nie zbuduje pełnego wydania bez raportu, który przeszedł, był robiony na czystym worktree, na tym samym drzewie co wydawany commit, bez `--only`/`--skip` i z PASS na każdej bramce wydania (lista i wyjątek awaryjny `RB_ALLOW_NO_CI=1`: `docs/operations/RELEASE-PROCESS.md`, „Obowiązkowy raport lokalnego CI”). Wynik trafia do `gates.local_ci` manifestu. Raport podaje się jako `RB_CI_REPORT=<plik>` albo kładzie na serwerze w `/opt/serwerek/releases/ci-reports/<drzewo>.json`.
 
@@ -64,7 +64,7 @@ Równoległość: każda bramka zajmuje „sloty” CPU (Vitest: rdzenie − 1 i
 - Domyślnie testy i lint tylko dla zmian; pełny odpowiednik CI to `--full --coverage`.
 - `postgres` i `encode-smoke` wymagają Dockera i ffmpeg; bez nich SKIP (na maszynie właściciela 2026-10-04 nie ma żadnego z nich). `--strict` zamienia to w FAIL.
 - Dodatkowo względem CI: `ci-parity`, `migrations` i `typecheck-all`.
-- Nie jest odwzorowany workflow `images.yml` (obrazy GHCR); obraz buduje `deploy.sh` na serwerze.
+- Nie jest odwzorowany workflow `images.yml` (obrazy GHCR, uśpione); obrazy buduje proces wydań (`deploy/release/`).
 
 ## Czas i co spowalnia testy (2026-10-04, Windows 10, 4 rdzenie, maszyna obciążona innymi agentami)
 

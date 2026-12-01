@@ -22,7 +22,7 @@ Stan: 2026-10-12. Ten plik jest dla agenta (i właściciela), który uruchamia *
    - **Stripe:** endpoint mógł zostać wyłączony po kilku dniach błędów. Panel Stripe → Developers → Webhooks: włącz i użyj „Resend” dla zdarzeń z okresu przerwy. Potem `GET /api/cron/stripe-reconciliation` (z `CRON_SECRET`).
    - **Resend / SES (SNS) / Postmark:** sprawdź, czy webhooki dostarczają. SES nie zależy od IP serwera.
    - **Google OAuth i Turnstile** nie zależą od adresu serwera.
-9. **Poczta:** wysyłka idzie przez Amazon SES (SMTP po TLS), niezależnie od IP serwera. Własny MTA (`EMAIL_OWN_*`) jest domyślnie wyłączony. Jeśli go używasz, ustaw rDNS nowego adresu IPv4 w panelu Hetznera. Poczta przychodząca: Cloudflare Email Routing → Worker `support-mail-ingest` → PP Support; sprawdź, że wiadomości z okresu przerwy nie odbiły się (nie ma ich w PP Support).
+9. **Poczta:** wysyłka idzie przez Amazon SES (SMTP po TLS), niezależnie od IP serwera. Własny MTA (`EMAIL_OWN_*`, mail-lab) jest wycofany (2026-11-26 / 2026-12-01), więc rDNS nowego adresu nie jest potrzebny do poczty. Poczta przychodząca: Cloudflare Email Routing → Worker `support-mail-ingest` → PP Support; sprawdź, że wiadomości z okresu przerwy nie odbiły się (nie ma ich w PP Support).
 10. **Kopie zapasowe:** uruchom `/opt/serwerek/scripts/backup.sh` i sprawdź, że 5 plików `.age` trafiło do R2 (`serwerek-backups`). Zrób tak zanim cokolwiek zmienisz. Jednostka `serwerek-backup.timer` robi to nocą o 02:30.
 11. **Ochrona w Hetznerze:** włącz ochronę przed usunięciem i przebudową serwera, sprawdź firewall (`ufw`/Hetzner) i że port 22 jest ograniczony do kluczy.
 12. **Zapis zmian:** wpis do `ai-log`, aktualizacja `STATUS.md` (sekcja o stanie wdrożenia).

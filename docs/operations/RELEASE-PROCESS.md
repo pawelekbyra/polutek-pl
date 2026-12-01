@@ -1,12 +1,12 @@
 # Proces wydań: budowa na tymczasowej maszynie Hetzner
 
-Stan: **prototyp (etap 2 z 6)**. Skrypty są w repo (`deploy/release/`), ale produkcja nadal wydaje przez stary
-`/opt/serwerek/apps/polutek/deploy.sh`. Ten zostaje na zawsze jako **tryb awaryjny**. Podstawa:
+Stan 2026-12-01: **standardowa droga wydań.** Wydania z 2026-11-30 i 2026-12-01 mają manifesty zbudowane tym procesem (`/opt/serwerek/releases/<tag>/manifest.json`); narzędzia K06-P5..P7 (ledger, kotwica, obowiązkowy raport CI) są w `main`, a na serwerze czekają na instalację (rozdział „Wdrożenie K06-P7 na serwerze”). Stary
+`/opt/serwerek/apps/polutek/deploy.sh` zostaje na zawsze jako **tryb awaryjny**. Podstawa:
 audyt wydań AUDYT-1-WYDANIA (plik roboczy poza repo) (wariant A: maszyna tymczasowa, bez rejestru, bez GHCR, bez GitHub Actions).
 
 ## Po co to jest
 
-Dziś `deploy.sh` buduje obrazy na serwerze produkcyjnym (4 vCPU, 8 GB). Budowa Next.js dusi stronę.
+Stary `deploy.sh` buduje obrazy na serwerze produkcyjnym (4 vCPU, 8 GB), a budowa Next.js dusi stronę.
 Nowy proces buduje obrazy na maszynie wynajętej na godzinę. Serwer tylko odbiera gotowe obrazy i je uruchamia.
 
 ```
@@ -26,7 +26,7 @@ serwer: release-deploy.sh <manifest>
 Na maszynę budującą **nie trafia żaden sekret** aplikacji. Jedyne poświadczenie, które tam jest, to jej własny
 jednorazowy klucz SSH. Token Hetzner zostaje na serwerze (`/root/.ai-secrets/secrets.env`, zmienna `HETZNER_API_TOKEN`).
 
-## Jak wydać, krok po kroku (gdy proces zostanie przyjęty)
+## Jak wydać, krok po kroku
 
 Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/tools`, kopia `deploy/release/`).
 
@@ -71,7 +71,7 @@ built, no manifest written`), maszyna jest usuwana jak zawsze. `gate.json` w man
 czas, wersje (node, npm, typescript), znacznik `typecheck` i sumę sha256 pełnego logu bramki. Własny `RB_GATE` bez `tsc`
 daje w logu ostrzeżenie `WARN: RB_GATE has no TypeScript check`. Typy sprawdza dodatkowo `next build` w obrazie (K06-P1).
 Koszt: ok. 3 min dłuższa budowa (maszyna i tak jest liczona za całą godzinę).
-Typy testów (`tsconfig.json`) nie są w bramce: dziś jest w nich 83 błędów (zob. `docs/operations/LOCAL-CI.md`).
+Typy testów (`tsconfig.json`) nie są w bramce maszyny; pilnuje ich bramka `typecheck-all` lokalnego CI (zielona od 2026-12-01, #2160), a jej PASS jest wymagany w raporcie CI.
 Po zmianie zainstaluj narzędzia: `deploy/release/release-install.sh` z aktualnej kopii repo (kopiuje `deploy/release/` do `/opt/serwerek/releases/tools/deploy/release/`, stara kopia zostaje jako `release.bak-<czas>`, ledger dostaje `chattr +a`; od K06-P5 dochodzi `deploy/release/lib/ledger.mjs`, od K06-P7 `release-ledger.sh` i `release-install.sh`).
 
 ## Dowód wydania: manifest i ledger (K06-P5)
@@ -280,10 +280,10 @@ Dowód: `RB_CI_REPORT` (raport lokalnego CI, **obowiązkowy** przy pełnej budow
 |---|---|---|
 | 0. Porządek dysku | `src-before-*`, build cache, wykluczenia w `backup.sh` | do zrobienia |
 | 1. Infrastruktura | osobny projekt Hetzner + token tylko do niego, timer `release-gc.sh` co 30 min | do decyzji (dziś token widzi też serwer produkcyjny) |
-| 2. Kod | ta gałąź: `deploy/release/*`, stary `deploy.sh` bez zmian | **zrobione (prototyp)** |
-| 3. Próby bez produkcji | pełna budowa `main` na maszynie, próbne wdrożenie na tej maszynie (kopia compose i bazy), rollback, zerwanie SSH, brak miejsca | następny krok |
-| 4. Wydanie bazowe | ten sam commit, który już działa, przez `release-deploy.sh` (bez migracji), w nocy | po etapie 3 |
-| 5. Pierwsze prawdziwe wydanie | najmniejszy pakiet; migracje wideo z `RD_DRAIN_ENCODER=1` | po etapie 4 |
+| 2. Kod | `deploy/release/*` w `main` (K06-P1..P7), stary `deploy.sh` bez zmian | **zrobione** |
+| 3. Próby bez produkcji | pełna budowa `main` na maszynie, próbne wdrożenie na tej maszynie (kopia compose i bazy), rollback, zerwanie SSH, brak miejsca | częściowo (T3, tabela niżej) |
+| 4. Wydanie bazowe | ten sam commit, który już działa, przez `release-deploy.sh` (bez migracji), w nocy | za nami (manifesty z 2026-11-30; szczegóły w `ai-log` na serwerze) |
+| 5. Pierwsze prawdziwe wydanie | najmniejszy pakiet; migracje wideo z `RD_DRAIN_ENCODER=1` | za nami (2026-11-30 / 2026-12-01) |
 | 6. Wygaszenie starego | po ok. 4 tyg. i ≥ 5 udanych wydaniach `deploy.sh` zostaje tylko jako tryb awaryjny | później |
 
 ## Testy T1–T14 (z audytu) i wyniki

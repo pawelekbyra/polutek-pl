@@ -2,7 +2,9 @@
 
 Niezależne sprawdzenie każdego PR do `main` na maszynie GitHuba. To **nie** jest proces wydań: workflow nie buduje
 i nie publikuje obrazów (żadnego GHCR), nie wdraża, nie ma sekretów ani dostępu do produkcji
-(`permissions: contents: read`, w `env` tylko fałszywe wartości). Wdrożenie nadal robi `deploy.sh` na serwerze.
+(`permissions: contents: read`, w `env` tylko fałszywe wartości). Wydania robi proces z [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), który dodatkowo wymaga raportu lokalnego CI ([`LOCAL-CI.md`](LOCAL-CI.md)).
+
+**Stan 2026-12-01: włączone** (workflow `CI` aktywny, przebiegi na każdym PR do `main`). Oprócz niego w repo są aktywne workflow tymczasowe z audytu (`Security … (temporary)`, `Next 15 codemod audit`) i uśpiony `images`: do przeglądu (`STATUS.md`).
 
 ## Co się uruchamia
 
@@ -63,7 +65,7 @@ idzie dalej lokalnie (`scripts/ops/local-ci.mjs`, `docs/operations/LOCAL-CI.md`)
 
 ## Co jest świadomie pominięte
 
-- Build Next.js (`next build`, `admin:build`) i obrazy Dockera: robi je `deploy.sh` na serwerze (drogie w minutach).
+- Build Next.js (`next build`, `admin:build`) i obrazy Dockera: robi je proces wydań na maszynie tymczasowej (drogie w minutach).
 - Publikowanie czegokolwiek (GHCR, artefakty, release-proof) i `images.yml` (osobny, ręczny workflow).
 - Pokrycie kodu (`--coverage`) i testy E2E Playwright na prawdziwej stronie.
 - Testy wymagające Stripe/R2/SMTP na prawdziwych kontach (brak sekretów w CI z założenia).
