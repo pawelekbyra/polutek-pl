@@ -49,7 +49,7 @@ panel administratora (`admin.pawelperfect.com`), PP Support (poczta pomocy), Odo
 ```bash
 cd /opt/serwerek/apps/polutek
 docker compose ps                  # stan kontenerów
-# wydanie (tylko na zgodę właściciela): /opt/serwerek/releases/tools/deploy/release/release-deploy.sh <manifest> (RELEASE-PROCESS.md)
+# wydanie (bez pytania o zgodę, backup przed): /opt/serwerek/releases/tools/deploy/release/release-deploy.sh <manifest> (RELEASE-PROCESS.md)
 # rollback: .../release-deploy.sh --rollback ; tryb awaryjny: ./deploy.sh <tag>, ./deploy.sh x --rollback (SERWEREK.md rozdz. 7)
 systemctl list-timers --no-pager   # zadania cykliczne
 AI_AGENT=<nazwa> ai-log "opis"     # wpis o każdej zmianie na serwerze

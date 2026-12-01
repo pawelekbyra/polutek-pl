@@ -34,4 +34,4 @@ npm run dev            # strona; panel: npm run admin:dev
 
 Przed PR: `node scripts/ops/local-ci.mjs` ([`docs/operations/LOCAL-CI.md`](docs/operations/LOCAL-CI.md)) i `npm run quality:docs`.
 Źródłem prawdy jest GitHub (`main`); każdy PR sprawdza też GitHub Actions ([`docs/operations/CI.md`](docs/operations/CI.md)).
-Wdrożenie tylko na zgodę właściciela: [`docs/operations/RELEASE-PROCESS.md`](docs/operations/RELEASE-PROCESS.md).
+Wdrożenie bez pytania o zgodę (po zielonym CI, z backupem przed i rollbackiem): [`docs/operations/RELEASE-PROCESS.md`](docs/operations/RELEASE-PROCESS.md).

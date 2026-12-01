@@ -18,7 +18,7 @@ Typowe zadania:
 |---|---|
 | uruchomić projekt lokalnie | [Uruchomienie lokalne](#uruchomienie-lokalne) niżej |
 | przetestować zmianę przed PR | [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md), [`operations/CI.md`](operations/CI.md) |
-| wydać zmianę na produkcję (tylko za zgodą) | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) |
+| wydać zmianę na produkcję (bez pytania o zgodę, z backupem i rollbackiem) | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) |
 | cofnąć wydanie | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) („Jak cofnąć”), tryb awaryjny: [`operations/SERWEREK.md`](operations/SERWEREK.md) §7 |
 | odtworzyć bazę z kopii | [`operations/SERWEREK.md`](operations/SERWEREK.md) §9, [`../deploy/serwerek/RESTORE.md`](../deploy/serwerek/RESTORE.md) |
 | zareagować na awarię | [`operations/RUNBOOK-AWARII.md`](operations/RUNBOOK-AWARII.md) |
@@ -94,14 +94,15 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 
 ## Wydanie, rollback, kopie
 
-- **Wydanie** (tylko na zgodę właściciela): PR scalony do `main` z raportem lokalnego CI → `release-build.sh <sha>` → `release-deploy.sh <manifest> --check` → `release-deploy.sh <manifest>`: [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md).
+- **Wydanie** (bez pytania o zgodę; backup przed, rollback w gotowości): PR scalony do `main` z raportem lokalnego CI → `release-build.sh <sha>` → `release-deploy.sh <manifest> --check` → `release-deploy.sh <manifest>`: [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md).
 - **Rollback:** `release-deploy.sh --rollback` (zawsze dozwolony, cofa kod, nie schemat bazy); tryb awaryjny `./deploy.sh x --rollback`. Po migracji niszczącej cofnięcie to przywrócenie zrzutu `pre-deploy-*`.
 - **Kopie:** baza produkcyjna co godzinę (RPO do 1 h, 48 h lokalnie, 30 dni w R2), pełna kopia nocna 02:30 (bazy, konfiguracja, sekrety szyfrowane `age`), zrzut przed każdym wydaniem, cotygodniowy test odtworzenia i `restore-drill.sh` na żądanie: [`operations/SERWEREK.md`](operations/SERWEREK.md) §9. Oryginały wideo i HLS w R2 **nie mają kopii**.
 
 ## Reguły pracy (skrót, pełne w CLAUDE.md)
 
 - Małe paczki: jedna rzecz na gałąź i PR, opis commitów po angielsku, PR do `main`, zielone CI (GitHub i lokalne) przed scaleniem.
-- Produkcja tylko na wyraźną zgodę właściciela w czacie, jedna zgoda na jedno działanie. Odczyty wolno.
+- Wdrożenia na produkcję idą bez pytania o zgodę: po zielonym CI scal PR, zrób backup, wdróż, zweryfikuj. Backup przed wdrożeniem, rollback w gotowości, płatności live wyłączone do czasu spraw prawnych (nie przed 2027-01-01).
+- Pozostałe zmiany na produkcji (DNS, Access, tunel, Stripe, role, usuwanie) tylko na wyraźną zgodę właściciela w czacie, jedna zgoda na jedno działanie. Odczyty wolno.
 - Nic destrukcyjnego bez kopii (zrzut bazy, `cp -a` pliku, wpis `ai-log`); usuwanie danych, kont, stref tylko na zgodę.
 - Sekrety nigdy w repo, dokumentacji, commitach, logach ani czacie (tylko nazwy zmiennych).
 - Każda nowa strona lub eksperyment ma `noindex` (nagłówek `X-Robots-Tag`, meta robots, `robots.txt`).
