@@ -44,7 +44,7 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 2. **Sprzedaż Premium na prawdziwych kluczach:** nie przed 1.01.2027, po warunkach z [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md); osobna zgoda.
 3. **2FA i klucze:** TOTP/passkey na kontach (strona, Cloudflare, GitHub, Google, Stripe, PP Support); druga, offline kopia klucza `age` do kopii zapasowych.
 4. **Rotacja sekretów** (część kluczy przechodziła przez wiele sesji agentów): plan i okno do ustalenia.
-5. **Vercel:** usunięcie pozostałych zasobów w panelu Vercel (Storage, projekt `polutek.pl`, tokeny) i martwego `BLOB_READ_WRITE_TOKEN` z `app.env`. Uwaga: PR-y nadal dostają podglądy Vercela (komentarze bota): do decyzji, czy je wyłączyć.
+5. **Vercel:** usunięcie pozostałych zasobów w panelu Vercel (Storage, projekt `polutek.pl`, tokeny) i martwego `BLOB_READ_WRITE_TOKEN` z `app.env`. Uwaga (2026-12-01): w projekcie `polutek-pl` podglądy wyłączone, właściciel odpina repozytorium (GitHub > Settings > Applications > Vercel > Configure); wcześniej PR-y dostawały podglądy Vercela (komentarze bota): do decyzji, czy je wyłączyć.
 6. **Start publiczny** (zdjęcie `noindex`): wtedy Workers Paid (5 USD/mies.) i ewentualnie większy serwer ([`LOAD-TEST.md`](LOAD-TEST.md)).
 7. **Stare gałęzie i workflow:** ok. 70 starych gałęzi bez PR-ów oraz tymczasowe workflow GitHub („Security … (temporary)”, „Next 15 codemod audit”): do przejrzenia i usunięcia.
 

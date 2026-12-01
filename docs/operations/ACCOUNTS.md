@@ -122,7 +122,7 @@ Część konta Cloudflare (2.1). Widżet chroni rejestrację, logowanie i reset 
 
 | Usługa | Status | Co jeszcze zostało |
 |---|---|---|
-| **Vercel** | wyłączony całkowicie (decyzja właściciela 2026-10-28); projekt `polutek.pl` wstrzymany (zespół `pawelperfect-5617s-projects`) | magazyny `NEON-krau`, `upstashpolutek`, `BLOB-krau` do usunięcia przez właściciela w panelu Vercel (agent nie może: blokada nieodwracalnych usunięć) |
+| **Vercel** | wyłączony całkowicie (decyzja właściciela 2026-10-28); projekt `polutek.pl` wstrzymany (zespół `pawelperfect-5617s-projects`); projekt `polutek-pl` (podpięty do GitHuba, bez domeny produkcyjnej, wdrożenia w błędzie, koszty zerowe) ma od 2026-12-01 wyłączone podglądy; właściciel odpina repozytorium w panelu (GitHub > Settings > Applications > Vercel > Configure) | magazyny `NEON-krau`, `upstashpolutek`, `BLOB-krau` do usunięcia przez właściciela w panelu Vercel (agent nie może: blokada nieodwracalnych usunięć) |
 | **Vercel Blob** | wyłączony z kodu (`@vercel/blob` usunięty); w bazie zero adresów Vercela (2026-10-28), miniatura `dla-patronow` jest w R2 | magazyn `BLOB-krau` w panelu Vercel i `BLOB_READ_WRITE_TOKEN` w `app.env` do usunięcia przez właściciela (`STATUS.md` pkt 3) |
 | **Neon** | wycofany; baza produkcyjna to lokalny Postgres | projekt `restless-glade-19830690` z danymi testowymi czeka na usunięcie przez właściciela |
 | **Clerk** | wycofany; rekordy DNS usunięte 2026-10-05 | instancja Clerk może jeszcze istnieć (koszt/limity): **DO POTWIERDZENIA**; identyfikatory użytkowników w bazie mają format Clerk (`user_...`), to tylko ID |
