@@ -36,7 +36,6 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 | 6 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
 | 7 | Etapy procesu wydań 0, 1, 6 (porządek dysku, osobny projekt Hetzner z własnym tokenem, `deploy.sh` tylko jako tryb awaryjny) | po kilku udanych wydaniach | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
 | 8 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
-| 9 | Martwe artefakty poczty własnej w repo (`deploy/serwerek/mail-lab/`, jednostki `serwerek-own-mail-events.*`, `scripts/serwerek/own-mail-events.sh`, trasa `app/api/cron/own-mail-events`) | usunąć osobnym PR z kodem (na serwerze już ich nie ma) | [`MAIL-LAB.md`](MAIL-LAB.md) |
 
 ## Czeka na właściciela
 
