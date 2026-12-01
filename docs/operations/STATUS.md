@@ -11,7 +11,7 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 1. Przeczytaj [`../../CLAUDE.md`](../../CLAUDE.md) i [`../README.md`](../README.md) (mapa, słownik, reguły).
 2. Właściciel pisze po polsku; pytaj go tylko o rzeczy z `CLAUDE.md` §0 (produkcja, wydatki, hasła, kasowanie).
 3. Gdy pyta „co słychać?”: skill `odprawa` ([`DAILY-BRIEFING.md`](DAILY-BRIEFING.md)).
-4. Praca: gałąź → PR → CI (GitHub + lokalne) → scalenie z raportem CI → wydanie za zgodą ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md)).
+4. Praca: gałąź → PR → CI (GitHub + lokalne) → scalenie z raportem CI → wydanie bez pytania o zgodę, z backupem i rollbackiem ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md)).
 
 ## Stan produkcji
 
@@ -28,7 +28,7 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 | # | Praca | Co dalej | Gdzie |
 |---|---|---|---|
 | 0 | Aktualizacja `ws` do >= 8.23 (luka high, bramka `audit` lokalnego CI blokuje raport do wydania) | osobny PR z `package-lock.json` | [`LOCAL-CI.md`](LOCAL-CI.md) |
-| 1 | Instalacja narzędzi wydań K06-P5..P7 na serwerze (ledger, `adopt` trzech manifestów, kotwica w R2, `chattr +a`) | kroki z „Wdrożenie K06-P7 na serwerze”; za zgodą | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
+| 1 | Instalacja narzędzi wydań K06-P5..P7 na serwerze (ledger, `adopt` trzech manifestów, kotwica w R2, `chattr +a`) | kroki z „Wdrożenie K06-P7 na serwerze” | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
 | 2 | Crony kasujące z dryRun na żywo | przejrzeć wyniki dryRun, zgoda właściciela, każdy cron osobno | [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md) |
 | 3 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |
 | 4 | Raport flag produktu (K05-P1) | skrypt pokazujący stan przełączników produkcji | j.w. |
@@ -36,7 +36,6 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 | 6 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
 | 7 | Etapy procesu wydań 0, 1, 6 (porządek dysku, osobny projekt Hetzner z własnym tokenem, `deploy.sh` tylko jako tryb awaryjny) | po kilku udanych wydaniach | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
 | 8 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
-| 9 | Martwe artefakty poczty własnej w repo (`deploy/serwerek/mail-lab/`, jednostki `serwerek-own-mail-events.*`, `scripts/serwerek/own-mail-events.sh`, trasa `app/api/cron/own-mail-events`) | usunąć osobnym PR z kodem (na serwerze już ich nie ma) | [`MAIL-LAB.md`](MAIL-LAB.md) |
 
 ## Czeka na właściciela
 

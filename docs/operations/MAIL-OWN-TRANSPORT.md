@@ -1,6 +1,6 @@
 # Własny tor poczty (serwerek) obok Resend/Postmarka
 
-> **2026-12-01: tor wycofany z kodu.** `own-mail.transport.ts` i routing w `sendEmail()` usunięte, zmienne `EMAIL_OWN_*` nie są już czytane (zdjęte z `app.env`). Cała poczta aplikacji idzie przez głównego dostawcę (SES, awaryjnie Resend). Poniżej opis historyczny. Kontener `pp-mail-lab` i timer `serwerek-own-mail-events` usunięto z serwera 2026-11-26 ([`MAIL-LAB.md`](MAIL-LAB.md)); w repo zostały martwe jednostki, skrypt i trasa `own-mail-events` (do usunięcia osobnym PR, `STATUS.md`).
+> **2026-12-01: tor wycofany z kodu.** `own-mail.transport.ts` i routing w `sendEmail()` usunięte, zmienne `EMAIL_OWN_*` nie są już czytane (zdjęte z `app.env`). Cała poczta aplikacji idzie przez głównego dostawcę (SES, awaryjnie Resend). Poniżej opis historyczny. Kontener `pp-mail-lab`, timer `serwerek-own-mail-events`, trasa `/api/cron/own-mail-events`, skrypt i pliki katalog deploy/serwerek/mail-lab/ zostały usunięte z repo (serwer już ich nie ma, sprawdzone 2026-12-01); opisane niżej polecenia nie mają już zastosowania.
 
 
 Stan: 2026-10-09. Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md)). Kod jest w repo i **domyślnie wyłączony**; włączenie, zmiana sieci docker i wdrożenie to zmiany na produkcji, więc tylko na wyraźną zgodę właściciela (CLAUDE.md §0).
@@ -57,7 +57,7 @@ Identyfikator zwrócony z toru własnego to numer kolejki Postfixa (`queued as �
 
 ## Zwroty i blokady z toru własnego (kod gotowy, timer do włączenia)
 
-Domena `lab.pawelperfect.com` nie ma MX, więc zwroty nie przychodzą jako poczta; wynik każdej wysyłki to linia `status=sent|deferred|bounced` w logu Postfixa. Co 5 minut `serwerek-own-mail-events.timer` (`scripts/serwerek/own-mail-events.sh`) wysyła ostatnie okno logu (z 2-minutowym zakładem) do `POST /api/cron/own-mail-events` (sekret `CRON_SECRET`). Parser i klasyfikacja: `lib/modules/email/domain/postfix-log.ts`.
+Domena `lab.pawelperfect.com` nie ma MX, więc zwroty nie przychodzą jako poczta; wynik każdej wysyłki to linia `status=sent|deferred|bounced` w logu Postfixa. Co 5 minut `serwerek-own-mail-events.timer` (skrypt scripts/serwerek/own-mail-events.sh) wysyła ostatnie okno logu (z 2-minutowym zakładem) do `POST /api/cron/own-mail-events` (sekret `CRON_SECRET`). Parser i klasyfikacja: `lib/modules/email/domain/postfix-log.ts`.
 
 - **Twarde odbicie adresu** (DSN 5.1.1/5.1.2/5.1.3/5.1.6/5.1.10, 5.2.1, 5.4.4, 5.4.1 z „recipient/user unknown”) → ten sam use case co webhook Resend/Postmarka: adres trafia do `EmailSuppression`. Każda linia ma stabilny identyfikator zdarzenia bez adresu (skrót), więc zachodzące okna nie dublują wpisów.
 - **Blokada przez odbiorcę** (5.7.x, 4.7.x albo tekst o blokadzie, liście RBL/Barracuda/Spamhaus, reputacji, limicie, spamie, polityce) **nigdy nie zawiesza adresu** (to sygnał o nas, nie o adresacie). Odpowiedź ma `alert: true`, skrypt kończy się kodem 3, jednostka zostaje `failed` i `health.sh` ją zgłasza; przyczyny (bez adresów) są w logu aplikacji i w odpowiedzi.

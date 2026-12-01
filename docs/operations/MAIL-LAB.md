@@ -1,13 +1,13 @@
 # Mail lab: eksperyment z własną wysyłką poczty z serwerka
 
-> **Wycofane 2026-11-26.** Kontener pp-mail-lab, obraz pp-mail-lab:2 i timer serwerek-own-mail-events zostały usunięte z serwerka (kopia: /opt/claude/archiwum/mail-lab-2026-11-26.tar.gz). Wysyłka idzie przez SES. Zmienne `EMAIL_OWN_*` usunięto z kodu i z `app.env` 2026-12-01 ([`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)); rekordy DNS `lab.` zostały (do decyzji właściciela); sieć pp-mail-submit została usunięta z docker-compose aplikacji (samą sieć Dockera można skasować: docker network rm pp-mail-submit).
+> **Wycofane 2026-11-26 (pliki katalog deploy/serwerek/mail-lab/ usunięte z repo 2026-12-01; dokument historyczny).** Kontener pp-mail-lab, obraz pp-mail-lab:2 i timer serwerek-own-mail-events zostały usunięte z serwerka (kopia: /opt/claude/archiwum/mail-lab-2026-11-26.tar.gz). Wysyłka idzie przez SES. Zmienne `EMAIL_OWN_*` usunięto z kodu i z `app.env` 2026-12-01 ([`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)); rekordy DNS `lab.` zostały (do decyzji właściciela); sieć pp-mail-submit została usunięta z docker-compose aplikacji (samą sieć Dockera można skasować: docker network rm pp-mail-submit).
 
 Stan: 2026-10-07. Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md), tor B). Cel: sprawdzić **na boku i bez ryzyka**, jak Gmail, Outlook i polskie skrzynki traktują pocztę wysyłaną z własnego IP serwerka (`46.224.211.115`, PTR `mail.pawelperfect.com`). Prawdziwe maile aplikacji nadal idą przez Resend; lab nie obsługuje żadnego prawdziwego użytkownika.
 
 ## Zasady bezpieczeństwa
 
 - **Osobna subdomena `lab.pawelperfect.com`** z własnym SPF, DKIM i DMARC: jeśli reputacja się zepsuje, psuje się tylko ona, nie `pawelperfect.com`.
-- **Tylko wysyłka**: kontener Postfix + OpenDKIM bez żadnego nasłuchu i bez opublikowanych portów (`deploy/serwerek/mail-lab/`). Nie przyjmuje poczty z sieci, nie jest otwartym przekaźnikiem.
+- **Tylko wysyłka**: kontener Postfix + OpenDKIM bez żadnego nasłuchu i bez opublikowanych portów (katalog deploy/serwerek/mail-lab/ (usunięty)). Nie przyjmuje poczty z sieci, nie jest otwartym przekaźnikiem.
 - **Tylko do skrzynek testowych właściciela** (skrypt `send-test.sh`). Nigdy do prawdziwych użytkowników.
 - **Własny projekt compose**, uruchamiany i zatrzymywany ręcznie (`restart: "no"`), twardy limit 128 MB RAM i 0,25 CPU (serwerek ma 4 GB i swap pod presją).
 - Wolno i grzecznie: jedno połączenie naraz, pauza 5 s między wiadomościami do tego samego dostawcy.

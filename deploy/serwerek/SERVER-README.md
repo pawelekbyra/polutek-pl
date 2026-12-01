@@ -49,11 +49,11 @@ panel administratora (`admin.pawelperfect.com`), PP Support (poczta pomocy), Odo
 ```bash
 cd /opt/serwerek/apps/polutek
 docker compose ps                  # stan kontenerów
-# wydanie (tylko na zgodę właściciela): /opt/serwerek/releases/tools/deploy/release/release-deploy.sh <manifest> (RELEASE-PROCESS.md)
+# wydanie (bez pytania o zgodę, backup przed): /opt/serwerek/releases/tools/deploy/release/release-deploy.sh <manifest> (RELEASE-PROCESS.md)
 # rollback: .../release-deploy.sh --rollback ; tryb awaryjny: ./deploy.sh <tag>, ./deploy.sh x --rollback (SERWEREK.md rozdz. 7)
 systemctl list-timers --no-pager   # zadania cykliczne
 AI_AGENT=<nazwa> ai-log "opis"     # wpis o każdej zmianie na serwerze
 ```
 
-Zasady: każdą zmianę poprzedź kopią pliku i opisz w `ai-log`; zmiany na produkcji tylko na zgodę właściciela; nie otwieraj portów; nie wypisuj sekretów. Nie uruchamiaj tu pełnych testów ani budowy
+Zasady: każdą zmianę poprzedź kopią pliku i opisz w `ai-log`; wdrożenia bez pytania o zgodę (backup przed, rollback w gotowości), pozostałe zmiany na produkcji tylko na zgodę właściciela; nie otwieraj portów; nie wypisuj sekretów. Nie uruchamiaj tu pełnych testów ani budowy
 w godzinach ruchu (testy i budowanie robi się lokalnie przed wdrożeniem). Sprawdź, czy dokumentacja w `/opt/serwerek/docs` nie jest starsza niż ostatni deploy; aktualną wersję ma zawsze repo.
