@@ -1,5 +1,7 @@
 # nasza-gazetka.pl: migracja z Vercela na serwer
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Stan zweryfikowany (serwer, Cloudflare API, publiczny DNS): **2026-11-03, ok. 23:00 CET** (cutover wykonany ok. 22:58 CET = 21:58 UTC).
 **Skrót: PRZEŁĄCZONE. `nasza-gazetka.pl` (apex) obsługuje nasz serwer przez tunel Cloudflare (CNAME proxied na tunel `serwerek`), `www` → apex 301, noindex wszędzie. Vercel jest tylko zapasem (projekt i domeny w nim zostają 7 dni, do ok. 2026-11-10; nic tam nie usuwano). Wersja serwowana to nowy portal newsowy (ten sam build co `test-gazetka`).**
 

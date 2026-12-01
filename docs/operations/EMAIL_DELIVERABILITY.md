@@ -1,6 +1,6 @@
 # Dostarczalność maili z aplikacji (stan 2026-10-02)
 
-Bez sekretów. Dotyczy maili automatycznych (weryfikacja konta, reset hasła, powitanie, potwierdzenia napiwków) wysyłanych przez Resend z `Pawel Perfect <no-reply@pawelperfect.com>`. Skrzynka `hello@` (Google Workspace) i jej konfiguracja: [`EMAIL_SETUP.md`](EMAIL_SETUP.md). Ceny i alternatywy dostawców: [`../research/serwerek/06-email-providers-pricing.md`](../research/serwerek/06-email-providers-pricing.md).
+Bez sekretów. Dotyczy maili automatycznych (weryfikacja konta, reset hasła, powitanie, potwierdzenia napiwków) wysyłanych przez Resend z `Pawel Perfect <no-reply@pawelperfect.com>`. Skrzynka `hello@` (Google Workspace) i jej konfiguracja: [`EMAIL_SETUP.md`](EMAIL_SETUP.md). Ceny i alternatywy dostawców: dawny `docs/research/serwerek/06-email-providers-pricing.md` (usunięty 2026-10-04, w historii git) <!-- docs-check:ignore -->.
 
 ## 1. Incydent
 

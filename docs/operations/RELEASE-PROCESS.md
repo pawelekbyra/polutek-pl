@@ -1,8 +1,8 @@
 # Proces wydań: budowa na tymczasowej maszynie Hetzner
 
 Stan: **prototyp (etap 2 z 6)**. Skrypty są w repo (`deploy/release/`), ale produkcja nadal wydaje przez stary
-`/opt/serwerek/apps/polutek/deploy.sh`. Ten zostaje na zawsze jako **tryb awaryjny**. Podstawa: audyt
-`AUDYT-1-WYDANIA.md` (wariant A: maszyna tymczasowa, bez rejestru, bez GHCR, bez GitHub Actions).
+`/opt/serwerek/apps/polutek/deploy.sh`. Ten zostaje na zawsze jako **tryb awaryjny**. Podstawa:
+audyt wydań AUDYT-1-WYDANIA (plik roboczy poza repo) (wariant A: maszyna tymczasowa, bez rejestru, bez GHCR, bez GitHub Actions).
 
 ## Po co to jest
 
@@ -72,7 +72,7 @@ czas, wersje (node, npm, typescript), znacznik `typecheck` i sumę sha256 pełne
 daje w logu ostrzeżenie `WARN: RB_GATE has no TypeScript check`. Typy sprawdza dodatkowo `next build` w obrazie (K06-P1).
 Koszt: ok. 3 min dłuższa budowa (maszyna i tak jest liczona za całą godzinę).
 Typy testów (`tsconfig.json`) nie są w bramce: dziś jest w nich 83 błędów (zob. `docs/operations/LOCAL-CI.md`).
-Po zmianie zainstaluj narzędzia: `deploy/release/release-install.sh` z aktualnej kopii repo (kopiuje `deploy/release/` do `/opt/serwerek/releases/tools/deploy/release/`, stara kopia zostaje jako `release.bak-<czas>`, ledger dostaje `chattr +a`; od K06-P5 dochodzi `lib/ledger.mjs`, od K06-P7 `release-ledger.sh` i `release-install.sh`).
+Po zmianie zainstaluj narzędzia: `deploy/release/release-install.sh` z aktualnej kopii repo (kopiuje `deploy/release/` do `/opt/serwerek/releases/tools/deploy/release/`, stara kopia zostaje jako `release.bak-<czas>`, ledger dostaje `chattr +a`; od K06-P5 dochodzi `deploy/release/lib/ledger.mjs`, od K06-P7 `release-ledger.sh` i `release-install.sh`).
 
 ## Dowód wydania: manifest i ledger (K06-P5)
 
@@ -95,7 +95,7 @@ jest przed utworzeniem maszyny i przed jakimkolwiek wywołaniem API Hetzner (nic
 - Ważny, gdy: `ok: true`; czysty worktree; to samo drzewo git (`tree`) co wydawany commit (squash merge = nowy commit, to
   samo drzewo); przebieg nie był zawężony (`--only`, `--skip`); żadna bramka nie ma `FAIL` ani `SKIP` po nieudanej
   zależności; **każda bramka wydania ma `PASS`**: `prisma`, `ci-parity`, `migrations`, `unit`, `typecheck`, `typecheck-all`,
-  `lint`, `architecture`, `hotspots`, `strict-escapes`, `env` (`RELEASE_CI_GATES` w `lib/manifest.mjs`). Pozostałe
+  `lint`, `architecture`, `hotspots`, `strict-escapes`, `env` (`RELEASE_CI_GATES` w `deploy/release/lib/manifest.mjs`). Pozostałe
   (`audit`, `postgres`, `encode-smoke`, `build`, `admin-build`) mogą mieć `SKIP` tylko z braku narzędzia/sieci albo trybu;
   takie SKIP są wypisane w `gates.local_ci.skipped`. `RB_CI_STRICT=1`: wszystkie bramki muszą mieć `PASS`.
 - Wynik trafia do `gates.local_ci` manifestu (z sha256 raportu), a `local_ci_ok` do wiersza ledgera.

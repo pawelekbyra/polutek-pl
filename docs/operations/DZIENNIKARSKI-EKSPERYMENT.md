@@ -1,5 +1,7 @@
 # dziennikarski (eksperyment na :8089)
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Stan zweryfikowany na serwerze: **2026-11-03**. Eksperyment: statyczny eksport aplikacji z publicznego repozytorium GitHub `pawelekbyra/dziennikarski`, serwowany z nginx. Dokument odtworzony 2026-11-03 (poprzednia wersja zginęła przy synchronizacji docs przez `deploy.sh`).
 
 **Uwaga, która zmienia interpretację:** to NIE jest strona działająca pod `nasza-gazetka.pl`. Produkcja `nasza-gazetka.pl` jest budowana z prywatnego repo `pawelekbyra/polutek` @ `91db05e` (statyczny eksport, 12 adresów). Repo `dziennikarski` (HEAD klona na serwerze: `eac4f14`, scalenie PR #6) to pełna aplikacja (Next 14, Prisma/SQLite, NextAuth, Stripe, Ably, ok. 30 tras `/api/*`), która nie jest dziś nigdzie publiczna. Migracją domeny zajmuje się [`NASZA-GAZETKA.md`](NASZA-GAZETKA.md).

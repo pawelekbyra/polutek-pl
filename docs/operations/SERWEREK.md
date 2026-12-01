@@ -400,7 +400,7 @@ Wynik 2026-10-05 10:05: `OK disk=50% ram_avail=1510MB swap=1529MB load=0.49`. W 
 | `/opt/serwerek/secrets/` (700) | | token agenta PP Support |
 | `/root/.ai-secrets/` (700) | `secrets.env`, `load-secrets.sh`, `secrets.full-from-pc.env`, `age/`, `cloudflare-backup/`, `dns-backup/`, `pp-support.env`, `ops-actions.log` | sekrety właściciela dla agenta (opis: `HANDOFF-SERVER-AGENT.md` §4) |
 
-Zasady: nie wypisuj wartości (maskuj, najwyżej długość), nie kopiuj do repo, dokumentacji, czatu ani na TAKT; pliki `*.bak*` env w `apps/polutek/` są kopiami sprzed zmian i też są tajne.
+Zasady: nie wypisuj wartości (maskuj, najwyżej długość), nie kopiuj do repo, dokumentacji, czatu ani na TAKT; pliki `*.bak*` env w `/opt/serwerek/apps/polutek/` są kopiami sprzed zmian i też są tajne.
 Nocna kopia zawiera pliki env wyłącznie zaszyfrowane `age` w R2. Z TAKT sekrety wczytuje się wyłącznie przez `serwerek-env`. Do `/root/.ai-secrets/` agent zagląda tylko za zgodą właściciela
 i tylko w tym zakresie, którego potrzebuje; nie ma tam `GITHUB_TOKEN` używanego w pracy.
 
@@ -450,7 +450,7 @@ Rzeczy zweryfikowane na żywo 2026-10-05 oznaczono (S); pozostałe pochodzą z a
 - (S) `docker-compose.yml` na serwerze różni się od repo jedną linią (`command` bazy bez `pg_stat_statements`; zadanie z rozdziału 14 pominęło restart); `docker-compose.override.yml` różni się tylko komentarzami.
 - (S) Wpisy tunelu `test.` i `apptest.` są zbędne (usługa `serwerek-placeholder` wyłączona 2026-10-05); `apptest.` kieruje na produkcyjną aplikację (za Access). Zmienne `MUX_*` usunięto z `app.env` 2026-10-05 10:06 (wpis w `ai-log`; działa od następnego restartu `app`).
 - (S) Domena `pawelperfect.pl` wygasła (nie odpowiada); nie działają przekierowania z `.pl`, poczta `@pawelperfect.pl` ani `thumbs.pawelperfect.pl`. Decyzja właściciela (`STATUS.md`).
-- (S) W `apps/polutek/` leży ok. 30 plików `deploy-*.log` i kopie `*.bak*` bez rotacji; `backup.log`, `changes.log` i `restore-test.log` nie mają logrotate (health.sh przycina tylko `health.log`).
+- (S) W `/opt/serwerek/apps/polutek/` leży ok. 30 plików `deploy-*.log` i kopie `*.bak*` bez rotacji; `backup.log`, `changes.log` i `restore-test.log` nie mają logrotate (health.sh przycina tylko `health.log`).
 - (S) Kontenery PP Support działają jako root; `srh` używa tagu `latest` (obraz sprzed lat), `pp-support:4.18.0` to retag zewnętrznego obrazu. Brak procesu aktualizacji obrazów i `unattended-upgrades` nie obejmuje Dockera, containerd, cloudflared i rclone (repo zewnętrzne).
 - (S) Deploy buduje obrazy na produkcyjnym serwerze (2 vCPU) i restartuje `encoder` w trakcie kodowania.
 - (S) Samoczynny przebieg `serwerek-backup.timer` potwierdzony: 2026-10-05 02:30:26, `fail=0`, 5 plików zaszyfrowanych i zweryfikowanych w R2 (drugi, ręczny przebieg 09:10 przed wdrożeniem).

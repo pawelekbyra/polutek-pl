@@ -1,5 +1,7 @@
 # Panel administratora, faza 5: wygaszenie starego panelu na `www`
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Stan: 2026-10-05, gałąź `feat/p5-retire-old-admin`, **zbudowane w kodzie, niewdrożone**. Plan: [`admin-panel.md`](admin-panel.md) §4 „Faza 5” i decyzja 8.
 Parytet funkcji: [`admin-parity.md`](admin-parity.md) (123 wiersze „zrobione”, 9 „DROP”, 4 wiersze fazy 5 zamknięte tą gałęzią, 1 wiersz „po decyzji” zostaje u właściciela).
 

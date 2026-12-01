@@ -1,6 +1,6 @@
 # Nodemailer 10: aktualizacja z 7.0.13 i próba po wdrożeniu
 
-Stan: 2026-11-24 (paczka D5 etapu 1.5 planu audytu). Bez sekretów. Nodemailer używają tylko dwa tory poczty: własny Postfix (`lib/modules/email/infrastructure/own-mail.transport.ts`, [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)) i SES przez SMTP (`ses-email.transport.ts`, [`EMAIL_SES.md`](EMAIL_SES.md)). Resend i Postmark nie używają tej biblioteki.
+Stan: 2026-11-24 (paczka D5 etapu 1.5 planu audytu). Bez sekretów. Nodemailer używa dziś tylko tor SES przez SMTP (`ses-email.transport.ts`, [`EMAIL_SES.md`](EMAIL_SES.md)). Resend i Postmark nie używają tej biblioteki. Drugi tor, własny Postfix (`own-mail.transport.ts`, [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)), został usunięty z kodu 2026-12-01.
 
 ## Co się zmieniło
 

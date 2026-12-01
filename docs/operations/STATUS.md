@@ -83,7 +83,7 @@ Zostało ok. 70 starych gałęzi bez PR-ów, niescalonych do `main` (agenci Code
 4. Przegląd ostatnich wdrożeń na telefonach: passkey (logowanie i zakładanie konta kluczem), napisy CC, lista języków, okno logowania.
 5. Migracja czyszcząca bazę wg `docs/audit/2026-10-03/audit-database.md` (martwe tabele dostawców wideo, `ClerkEvent`, `CommentLike`/`CommentDislike`,
    `AccessTier.PATRON`, `Creator.bannerUrl`, `NotificationPreference` jeśli nie wróci, `patronThresholdMinor`/`patronBoxMinMinor`), potem squash migracji.
-6. ~~Nowy, krótki `CLAUDE.md` i przepisanie `SERWEREK.md`~~ zrobione (gałąź `docs/state-rewrite`, do scalenia); odwołania „SERWEREK.md §N” w tym pliku tłumaczy mapa na końcu `SERWEREK.md`.
+6. ~~Nowy, krótki `CLAUDE.md` i przepisanie `SERWEREK.md`~~ zrobione (gałąź `docs/state-rewrite`, do scalenia); odwołania „SERWEREK.md §N” w tym pliku tłumaczy mapa na końcu `SERWEREK.md`. <!-- docs-check:ignore -->
 7. Naprawy z raportów audytów, których nikt nie ruszył: `audit-frontend.md`, `audit-style.md` (poza komentarzami), `audit-ops.md`, `audit-legal-privacy.md`
    (w `docs/audit/2026-10-03/`).
 
