@@ -385,7 +385,7 @@ Ingest poczty działa dopiero po rozdz. 3.3 (Worker `polutek-support-mail`) i 6.
 
 ### 5.2 Mail lab / własny tor poczty (wycofane)
 
-Wycofane: kontener `pp-mail-lab`, timer `serwerek-own-mail-events` i kod toru zostały usunięte (stan serwera sprawdzony 2026-12-01: brak kontenera i timera). Poczta idzie przez SES (awaryjnie Resend). Nic do odtwarzania; pliki `deploy/serwerek/mail-lab/` usunięto z repo (historia w git, opis w `MAIL-LAB.md`).
+Wycofane: kontener `pp-mail-lab`, timer `serwerek-own-mail-events` i kod toru zostały usunięte (stan serwera sprawdzony 2026-12-01: brak kontenera i timera). Poczta idzie przez SES (awaryjnie Resend). Nic do odtwarzania; pliki katalog deploy/serwerek/mail-lab/ usunięto z repo (historia w git, opis w `MAIL-LAB.md`).
 
 ## 6. Ruch, webhooki i konsole zewnętrzne
 
