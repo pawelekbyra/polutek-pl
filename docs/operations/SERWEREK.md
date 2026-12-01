@@ -172,7 +172,7 @@ Konfiguracja Cloudflare nie ma kodu IaC; kopie polityki Access, tunelu sprzed do
 | `polutek-support-mail` | `workers/support-mail-ingest/` | Email Worker: poczta przychodząca do PP Support (+ kopia archiwalna do Gmaila) |
 | `pp-support-brand` | `workers/support-brand/` | warstwa marki przed panelem PP Support |
 
-Workery wdraża się poleceniem `node workers/<nazwa>/deploy.mjs` z tokenem Cloudflare w środowisku (z serwerka: `source /root/.ai-secrets/load-secrets.sh`); każde wdrożenie wymaga zgody właściciela.
+Workery wdraża się poleceniem `node workers/<nazwa>/deploy.mjs` z tokenem Cloudflare w środowisku (z serwerka: `source /root/.ai-secrets/load-secrets.sh`); wdrożenie Workera, jak wdrożenie strony, idzie bez pytania o zgodę (kopia poprzedniej wersji przed, rollback w gotowości).
 Buckety R2: `polutek` (oryginały wideo, prywatny), `polutek-hls` (prywatny), `polutek-thumbnails-private`, `polutek-thumbnails` (publiczny, host `NEXT_PUBLIC_R2_PUBLIC_HOST`),
 `serwerek-backups` (kopie, blokada 14 dni). Oryginały i HLS nie mają kopii ani blokady usuwania (zob. „Znane problemy”).
 
@@ -193,7 +193,9 @@ Zmiany w Cloudflare (DNS, Access, tunel, Workery) wykonuje agent tylko na wyraź
 (`deploy/serwerek/deploy.sh`) i na serwerze jest z nim identyczny (sprawdzone `diff` 2026-10-05). `docker-compose.yml` i `deploy.sh` NIE synchronizują się same:
 po zmianie w repo kopiuje się je ręcznie (z kopią poprzedniego pliku: `cp -a plik plik.bak-<data>`).
 
-### Procedura (z maszyny roboczej lub z klonu na serwerku), tylko na zgodę właściciela
+### Procedura (z TAKT lub z klonu na serwerku)
+
+Wdrożenie idzie bez pytania o zgodę: po zielonym CI scal PR, zrób backup (`backup.sh`), wdróż, zweryfikuj. Backup przed wdrożeniem, rollback (`--rollback`) w gotowości, nic destrukcyjnego na bazie bez kopii. Płatności live zostają wyłączone do czasu spraw prawnych (nie przed 2027-01-01).
 
 Wdrożenia (`deploy.sh`, `deploy-admin.sh`, a w `mergedeploy.sh` także podmiana `src/`) biorą wspólną blokadę `flock` na `/opt/serwerek/apps/polutek/.deploy.lock`; drugie wdrożenie kończy się od razu kodem 75. Wynik `OK (WITH WARNINGS): ... is live` oznacza: strona działa, ale encoder lub kolektor nie wstał albo kontrola gotowości (baza przez `/api/health` z `HEALTHCHECK_TOKEN` z `app.env`, kontenery `redis` i `srh`) coś zgłosiła; ostrzeżenie trafia też do `telemetry.job_run` (status `ok`, szczegół `WITH WARNINGS`), a obraz, którego start się nie udał, nie jest zapisywany jako bieżący. Czyszczenie obrazów nie usuwa żadnego obrazu wskazywanego przez pliki `.current-*` i `.previous-*`.
 
@@ -276,7 +278,6 @@ dopóki następny przebieg się nie powiedzie. Szablon: `polutek-cron@.service`.
 | `polutek-cron-premiere-notifications` | `premiere-notifications` | co minutę | kolejkuje „Premiera: <tytuł>” dla filmów, którym minął `premiereAt` (do 50 na przebieg), a potem **uruchamia trwałą kolejkę zadań** (`DurableJob`, CLAUDE.md §4.32): rozsyłka powiadomień `NEW_VIDEO_FANOUT` (także dokończenie przerwanej rozsyłki przy publikacji; strony po 500, wznowienie od kursora) i czyszczenie R2 po usuniętych filmach `STORAGE_CLEANUP` (ponawiane do skutku; po 8 porażkach status `DEAD`); pusta kolejka = nic |
 | `polutek-cron-subscriber-snapshots` | `subscriber-snapshots` | 23:50 | zapisuje liczbę subskrybentów każdego aktywnego kanału na dzień UTC (`SubscriberSnapshot`, idempotentnie: ponowny przebieg tego samego dnia nadpisuje wiersz); zasila wykres w Statystykach Studia |
 | `serwerek-backup` | skrypt `backup.sh` | 02:30 czasu lokalnego (`Persistent=true`) | nocna kopia (patrz „Kopie zapasowe”) |
-| ~~`serwerek-own-mail-events`~~ | **usunięty z serwera 2026-11-26** razem z mail-lab (jednostki i skrypt zostały w repo jako martwe, `STATUS.md`) | dawniej co 5 min | wysyła log Postfixa własnego toru poczty do aplikacji: twarde odbicia adresu zawieszają adres, blokady po stronie odbiorców dają niezerowy kod wyjścia i alarm w `health.sh` (nic nie robi, gdy kontener `pp-mail-lab` nie działa; patrz [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md)) |
 | `serwerek-backup-hourly` | skrypt `backup-hourly.sh` | co godzinę o :17 (`Persistent=true`) | kopia bazy produkcyjnej co godzinę (DP08, patrz „Kopie zapasowe”) |
 | `serwerek-restore-test` | skrypt `restore-test.sh` | niedziela 03:30 czasu lokalnego | test odtworzenia bazy |
 | `admin-host-status` | `host-status.py` | co minutę | zapisuje `/var/lib/serwerek/host-status/status.json` dla panelu (patrz niżej) |
@@ -408,7 +409,7 @@ i tylko w tym zakresie, którego potrzebuje; nie ma tam `GITHUB_TOKEN` używaneg
 1. **Każdą zmianę loguj**: `AI_AGENT=<nazwa> ai-log "co i dlaczego"` (dopisuje linię do `/var/log/serwerek/changes.log`: czas, agent, opis). Bez wpisu zmiana nie istnieje.
    Z maszyny roboczej: `ssh serwerek 'AI_AGENT=claude-takt ai-log "..."'`. Wpis zawiera tylko to, co zrobiono; nigdy sekret.
 2. **Przed edycją pliku na serwerze** zrób kopię (`cp -a plik plik.bak-<data>`), a po zmianie zaktualizuj repo (źródłem prawdy jest repo) i ten dokument.
-3. **Odczyty są dozwolone, zmiany na produkcji tylko na wyraźną zgodę właściciela w czacie** (jedna zgoda na jedno działanie): wdrożenie, restart kontenerów, baza, DNS, Access, tunel, Stripe, role, usuwanie.
+3. **Odczyty są dozwolone, wdrożenia bez pytania o zgodę (backup przed, rollback w gotowości); pozostałe zmiany na produkcji tylko na wyraźną zgodę właściciela w czacie** (jedna zgoda na jedno działanie): restart kontenerów poza wdrożeniem, baza, DNS, Access, tunel, Stripe, role, usuwanie.
    Do bazy nie zaglądaj bez potrzeby; dane użytkowników są prywatne.
 4. **Nie otwieraj portów** (wyjątek tylko po zapisie tutaj i w `ai-log`). Nie osłabiaj SSH ani zapory.
 5. **Koszt**: nic, co dodaje koszt (Hetzner Backups, snapshoty, wolumeny, IP, większy serwer, płatne plany Cloudflare/Resend), bez zgody właściciela.

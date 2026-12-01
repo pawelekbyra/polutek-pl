@@ -1,6 +1,6 @@
 # Własny tor poczty (serwerek) obok Resend/Postmarka
 
-> **2026-12-01: tor wycofany z kodu.** `own-mail.transport.ts` i routing w `sendEmail()` usunięte, zmienne `EMAIL_OWN_*` nie są już czytane (zdjęte z `app.env`). Cała poczta aplikacji idzie przez głównego dostawcę (SES, awaryjnie Resend). Poniżej opis historyczny. Kontener `pp-mail-lab` i timer `serwerek-own-mail-events` usunięto z serwera 2026-11-26 ([`MAIL-LAB.md`](MAIL-LAB.md)); w repo zostały martwe jednostki, skrypt i trasa `own-mail-events` (do usunięcia osobnym PR, `STATUS.md`).
+> **2026-12-01: tor wycofany z kodu.** `own-mail.transport.ts` i routing w `sendEmail()` usunięte, zmienne `EMAIL_OWN_*` nie są już czytane (zdjęte z `app.env`). Cała poczta aplikacji idzie przez głównego dostawcę (SES, awaryjnie Resend). Poniżej opis historyczny. Kontener `pp-mail-lab`, timer `serwerek-own-mail-events`, trasa `/api/cron/own-mail-events`, skrypt i pliki `deploy/serwerek/mail-lab/` zostały usunięte z repo (serwer już ich nie ma, sprawdzone 2026-12-01); opisane niżej polecenia nie mają już zastosowania.
 
 
 Stan: 2026-10-09. Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md)). Kod jest w repo i **domyślnie wyłączony**; włączenie, zmiana sieci docker i wdrożenie to zmiany na produkcji, więc tylko na wyraźną zgodę właściciela (CLAUDE.md §0).

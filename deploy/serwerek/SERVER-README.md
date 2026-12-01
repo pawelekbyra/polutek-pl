@@ -55,5 +55,5 @@ systemctl list-timers --no-pager   # zadania cykliczne
 AI_AGENT=<nazwa> ai-log "opis"     # wpis o każdej zmianie na serwerze
 ```
 
-Zasady: każdą zmianę poprzedź kopią pliku i opisz w `ai-log`; zmiany na produkcji tylko na zgodę właściciela; nie otwieraj portów; nie wypisuj sekretów. Nie uruchamiaj tu pełnych testów ani budowy
+Zasady: każdą zmianę poprzedź kopią pliku i opisz w `ai-log`; wdrożenia bez pytania o zgodę (backup przed, rollback w gotowości), pozostałe zmiany na produkcji tylko na zgodę właściciela; nie otwieraj portów; nie wypisuj sekretów. Nie uruchamiaj tu pełnych testów ani budowy
 w godzinach ruchu (testy i budowanie robi się lokalnie przed wdrożeniem). Sprawdź, czy dokumentacja w `/opt/serwerek/docs` nie jest starsza niż ostatni deploy; aktualną wersję ma zawsze repo.
