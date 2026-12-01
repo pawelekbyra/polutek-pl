@@ -20,9 +20,12 @@
 #   RB_PROD_IP (default: this server's public IPv4), RB_EXTRA_SSH_CIDRS (comma list),
 #   RB_GATE (default: npm ci + prisma generate + tsc on tsconfig.typecheck.json, see lib/gate.mjs),
 #   RB_MIN_FREE_GB=8, RB_DOCKER_MATCH=1 (install the same Docker version as here), RB_LOAD_RATE (e.g. 50m, needs pv),
-#   RB_CI_REPORT (local CI report .claude/local-ci-last.json made on exactly this commit's tree: recorded in the manifest
-#   as gates.local_ci; a report that failed, is dirty or covers another tree stops the build before any machine exists),
-#   RB_LEDGER (default $RB_HOME/ledger.jsonl).
+#   RB_CI_REPORT (local CI report .claude/local-ci-last.json made on exactly this commit's tree; default: the report
+#   mergedeploy.sh uploaded, $RB_CI_DIR/<tree>.json, RB_CI_DIR=$RB_HOME/ci-reports). MANDATORY for a full build (K06-P7):
+#   it must have passed, be clean, cover this tree, not be narrowed and have PASS on every release gate
+#   (lib/manifest.mjs RELEASE_CI_GATES; RB_CI_STRICT=1: every gate). Otherwise the build stops before any machine exists.
+#   Emergency only: RB_ALLOW_NO_CI=1 RB_NO_CI_REASON="<why>" (manifest `override`, ledger line, release-deploy --check).
+#   RB_LEDGER (default $RB_HOME/ledger.jsonl), RB_ANCHOR=1 (head of the ledger to R2 after the append, lib/common.sh).
 # Release proof (K06-P5): the manifest (schema /2) lists the sha256 of every artifact and image, the commit, the time
 #   and the gate results; its sha256 is appended to the hash-chained ledger, which release-deploy.sh checks.
 # Trial runs (T3): RB_NO_LOAD=1 builds and compresses the images on the builder (size and time measured) but sends
@@ -124,10 +127,6 @@ flock -n 8 || die "another release-build is running ($RB_HOME/.build.lock)"
 log "run $run, mode $mode, ref $ref, production IP ${RB_PROD_IP:-?}"
 [[ -n "$RB_PROD_IP" ]] || die "cannot detect this server's IPv4 (set RB_PROD_IP)"
 
-# 0. Orphans from earlier runs (expired TTL) are removed first.
-log "gc: removing expired builders"
-hc gc >/dev/null || log "WARN: gc failed (continuing)"
-
 # 1. Disk on this server: the images land here.
 free="$(free_gb /)"
 (( free >= RB_MIN_FREE_GB )) || die "only ${free} GB free on / (need ${RB_MIN_FREE_GB} GB): clean up first (docker image prune, docker builder prune)"
@@ -155,15 +154,24 @@ fi
 mapfile -t refs < <(jget "$refs_json" 'Object.values(d).join("\n")')
 log "commit $sha, tag $tag"
 
-# 2b. Local CI result for this exact content (optional, checked before any money is spent).
-if [[ -n "${RB_CI_REPORT:-}" ]]; then
-  [[ -r "$RB_CI_REPORT" ]] || die "RB_CI_REPORT: cannot read $RB_CI_REPORT"
-  ci="$(node "$RELEASE_LIB/manifest.mjs" local-ci --report "$RB_CI_REPORT" --tree "$tree" --out "$facts/local-ci.json")" \
-    || die "local CI report does not cover this release (see above); nothing built"
-  log "local CI: $ci"
+# 2b. Local CI for this exact content: MANDATORY for a full release (K06-P7), checked before any machine exists.
+#     RB_CI_REPORT, or the report mergedeploy.sh uploaded for this tree ($RB_CI_DIR/<tree>.json). The only way around:
+#     RB_ALLOW_NO_CI=1 with RB_NO_CI_REASON, recorded in the manifest (override) and in the ledger, shown by --check.
+if [[ "$mode" == full ]]; then
+  RB_CI_DIR="${RB_CI_DIR:-$RB_HOME/ci-reports}"
+  if [[ -z "${RB_CI_REPORT:-}" && -f "$RB_CI_DIR/$tree.json" ]]; then RB_CI_REPORT="$RB_CI_DIR/$tree.json"; log "local CI report found for tree ${tree:0:12}: $RB_CI_REPORT"; fi
+  ci="$(node "$RELEASE_LIB/manifest.mjs" ci-gate --report "${RB_CI_REPORT:-}" --tree "$tree" --out-dir "$facts" \
+    --allow-no-ci "${RB_ALLOW_NO_CI:-0}" --reason "${RB_NO_CI_REASON:-}" --by "${SUDO_USER:-${USER:-root}}" --strict "${RB_CI_STRICT:-0}")" \
+    || die "no valid local CI for this release (see above); nothing built"
+  if [[ -f "$facts/override.json" ]]; then log "WARN: OVERRIDE (RB_ALLOW_NO_CI=1): released WITHOUT a valid local CI report, recorded in the manifest and ledger: $ci"
+  else log "local CI: $ci"; fi
 else
-  log "WARN: no RB_CI_REPORT: the manifest records only the builder gate (gates.local_ci = null)"
+  log "probe: no local CI needed (no application code is built)"
 fi
+
+# 2c. Orphans from earlier runs (expired TTL) are removed (after the checks above: a refused build calls no API).
+log "gc: removing expired builders"
+hc gc >/dev/null || log "WARN: gc failed (continuing)"
 
 # 3. Public build args (explicit allowlist) -> build-args file for the builder.
 : > "$work/build-args"; chmod 600 "$work/build-args"
@@ -374,6 +382,8 @@ log "manifest: $out/manifest.json"
 rec="$(ledger append --type build --manifest "$out/manifest.json")" \
   || die "manifest written but NOT recorded in the ledger $RB_LEDGER: release-deploy.sh will refuse it (docs: RELEASE-PROCESS.md, Dowód wydania)"
 log "ledger: $rec"
+# 13b. Off-server anchor of the new ledger head (R2, object lock). Best effort: R2 down never fails a finished build.
+if anchor="$(ledger_anchor_push)"; then log "$anchor"; else log "WARN: $anchor (later: deploy/release/release-ledger.sh anchor)"; fi
 log "timings (s): $(cat "$facts/timings.json")"
 if [[ "$mode" == probe ]]; then
   docker rmi release-probe:test >/dev/null && log "probe image release-probe:test removed from this server"

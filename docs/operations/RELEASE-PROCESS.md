@@ -31,7 +31,7 @@ jednorazowy klucz SSH. Token Hetzner zostaje na serwerze (`/root/.ai-secrets/sec
 Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/tools`, kopia `deploy/release/`).
 
 1. PR scalony do `main`. Zapisz SHA: `git ls-remote origin main`.
-2. Budowa: `deploy/release/release-build.sh <sha>`.
+2. Budowa: `deploy/release/release-build.sh <sha>`. Wymaga raportu lokalnego CI dla drzewa tego commita (`mergedeploy.sh` z `LOCAL_CI=1` kładzie go w `/opt/serwerek/releases/ci-reports/`, albo `RB_CI_REPORT=<plik>`), zob. „Obowiązkowy raport lokalnego CI”.
    Skrypt sam przechodzi w tło: zerwane SSH niczego nie przerywa. Log: `/opt/serwerek/releases/logs/build-*.log`.
    Ostatnia linia: `DONE (full)` i ścieżka do manifestu.
 3. Podgląd bez zmian: `deploy/release/release-deploy.sh /opt/serwerek/releases/<tag>/manifest.json --check`.
@@ -72,7 +72,7 @@ czas, wersje (node, npm, typescript), znacznik `typecheck` i sumę sha256 pełne
 daje w logu ostrzeżenie `WARN: RB_GATE has no TypeScript check`. Typy sprawdza dodatkowo `next build` w obrazie (K06-P1).
 Koszt: ok. 3 min dłuższa budowa (maszyna i tak jest liczona za całą godzinę).
 Typy testów (`tsconfig.json`) nie są w bramce: dziś jest w nich 83 błędów (zob. `docs/operations/LOCAL-CI.md`).
-Po zmianie skopiuj cały katalog `deploy/release/` do `/opt/serwerek/releases/tools/deploy/` (dochodzi `lib/gate.mjs`, od K06-P5 też `lib/ledger.mjs`).
+Po zmianie zainstaluj narzędzia: `deploy/release/release-install.sh` z aktualnej kopii repo (kopiuje `deploy/release/` do `/opt/serwerek/releases/tools/deploy/release/`, stara kopia zostaje jako `release.bak-<czas>`, ledger dostaje `chattr +a`; od K06-P5 dochodzi `lib/ledger.mjs`, od K06-P7 `release-ledger.sh` i `release-install.sh`).
 
 ## Dowód wydania: manifest i ledger (K06-P5)
 
@@ -81,11 +81,33 @@ Po zmianie skopiuj cały katalog `deploy/release/` do `/opt/serwerek/releases/to
 - `artifacts`: lista wszystkiego, co wydanie zawiera, z sumą SHA-256: `source.tar` (`git archive` commita, też `tree`
   w `source`), `images.tar.zst` (strumień obrazów; ta sama suma po stronie maszyny i serwera), `build-args.public`,
   `gate.log` i `image:<rodzaj>` (ID obrazu = sha256 jego konfiguracji). `revision` to commit, `created` to czas.
-- `gates`: `builder` (wynik bramki z `gate.json`: `ok`, kod wyjścia, `typecheck`, sha256 logu) i `local_ci`.
-  `local_ci` powstaje tylko z `RB_CI_REPORT=<.claude/local-ci-last.json>`: raport musi mieć `ok: true`, czysty worktree
-  i to samo drzewo git (`tree`) co wydawany commit (squash merge daje nowy commit, ale to samo drzewo). Raport, który
-  tego nie spełnia, zatrzymuje budowę **przed** utworzeniem maszyny. Bez `RB_CI_REPORT` jest `local_ci: null` i ostrzeżenie.
-  `local-ci.mjs` zapisuje `tree` w raporcie od tej zmiany.
+- `gates`: `builder` (wynik bramki z `gate.json`: `ok`, kod wyjścia, `typecheck`, sha256 logu) i `local_ci`
+  (zob. niżej: od K06-P7 obowiązkowe).
+- `override` (K06-P7): `null` albo wyjątek awaryjny „wydanie bez lokalnego CI” (`kind`, `reason`, `at`, `by`, `report_error`).
+
+### Obowiązkowy raport lokalnego CI (K06-P7)
+
+Pełna budowa (`release-build.sh <sha>`, nie `--probe`) **odmawia startu bez ważnego raportu lokalnego CI**. Sprawdzenie
+jest przed utworzeniem maszyny i przed jakimkolwiek wywołaniem API Hetzner (nic nie kosztuje). Raport:
+
+- `RB_CI_REPORT=<plik>`, a gdy go nie podano: `/opt/serwerek/releases/ci-reports/<drzewo git>.json` (tam kładzie go
+  `scripts/ops/mergedeploy.sh` po scaleniu z `LOCAL_CI=1`, zob. `LOCAL-CI.md`; katalog: `RB_CI_DIR`).
+- Ważny, gdy: `ok: true`; czysty worktree; to samo drzewo git (`tree`) co wydawany commit (squash merge = nowy commit, to
+  samo drzewo); przebieg nie był zawężony (`--only`, `--skip`); żadna bramka nie ma `FAIL` ani `SKIP` po nieudanej
+  zależności; **każda bramka wydania ma `PASS`**: `prisma`, `ci-parity`, `migrations`, `unit`, `typecheck`, `typecheck-all`,
+  `lint`, `architecture`, `hotspots`, `strict-escapes`, `env` (`RELEASE_CI_GATES` w `lib/manifest.mjs`). Pozostałe
+  (`audit`, `postgres`, `encode-smoke`, `build`, `admin-build`) mogą mieć `SKIP` tylko z braku narzędzia/sieci albo trybu;
+  takie SKIP są wypisane w `gates.local_ci.skipped`. `RB_CI_STRICT=1`: wszystkie bramki muszą mieć `PASS`.
+- Wynik trafia do `gates.local_ci` manifestu (z sha256 raportu), a `local_ci_ok` do wiersza ledgera.
+
+**Wyjątek awaryjny:** `RB_ALLOW_NO_CI=1 RB_NO_CI_REASON="<powód, min. 10 znaków>" deploy/release/release-build.sh <sha>`.
+Budowa idzie dalej bez raportu (albo mimo nieważnego), a manifest dostaje `override` z powodem, czasem, użytkownikiem
+(`SUDO_USER`/`USER`) i błędem raportu. Wiersz `build` w ledgerze zapisuje `override` (powód, czas, kto), więc wyjątku nie
+da się ukryć bez zerwania łańcucha. `release-deploy.sh <manifest> --check` (i wydanie) pokazuje
+`WARN: OVERRIDE: built WITHOUT a valid local CI report (by ... at ...: <powód>)` i kończy z ostrzeżeniem
+`built without local CI`. Bez powodu: odmowa. Rollback nie patrzy na CI.
+
+Manifesty `/2` zbudowane przed K06-P7 bez `local_ci` dalej się weryfikują, wydają i cofają (reguła działa przy budowie).
 
 `validateManifest` dla `/2` sprawdza, że każdy obraz ma swój wpis w `artifacts` z tą samą sumą, że są `source.tar` i
 `images.tar.zst` i że bramka przeszła. Manifesty `/1` (zbudowane wcześniej) dalej przechodzą weryfikację i rollback.
@@ -104,17 +126,75 @@ lub przestawienie dowolnego wiersza psuje łańcuch od tego miejsca.
   tylko ostrzeżenie (**rollback zawsze dozwolony**, bez dowodu).
 - Ręcznie: `node deploy/release/lib/ledger.mjs verify --ledger /opt/serwerek/releases/ledger.jsonl [--manifest <plik>]`.
 
-**Manifesty sprzed ledgera** (dziś `330b2eda-b2611301821`, `8095fe4e-b2611301809`, `6511781c-b2611301755`) nie mają
-wiersza, więc `release-deploy.sh` ich nie wyda (rollback do nich działa). Żeby je wydać, człowiek dopisuje świadomie wiersz
-`adopt` (widać w ledgerze, że to nie zapis z budowy):
-`flock /opt/serwerek/releases/ledger.jsonl.lock node deploy/release/lib/ledger.mjs append --ledger /opt/serwerek/releases/ledger.jsonl --type adopt --manifest <plik> --note "sprzed K06-P5"`.
+**Manifesty sprzed ledgera** nie mają wiersza, więc `release-deploy.sh` ich nie wyda (rollback do nich działa). Żeby je
+wydać, człowiek dopisuje świadomie wiersz `adopt` (widać w ledgerze, że to nie zapis z budowy):
+`deploy/release/release-ledger.sh adopt <manifest> "<notatka>"` (blokada, kontrola `.sha256`, bez duplikatów, kotwica w R2).
+Kroki po scaleniu K06-P7: niżej, „Wdrożenie K06-P7 na serwerze”.
 
-**Zepsuty łańcuch** (np. ręczna edycja): wydania stoją, rollback działa. Nie poprawiać wierszy. Przenieść plik
-(`mv ledger.jsonl ledger.jsonl.broken-<data>`), zapisać w notatce hash ostatniego dobrego wiersza i zacząć nowy łańcuch
-od wierszy `adopt` dla manifestów, które mają zostać do wydania.
+**Zepsuty łańcuch** (np. ręczna edycja): wydania stoją, rollback działa. Nie poprawiać wierszy. Rotacja (świadoma,
+człowiek):
 
-Ograniczenie: ledger wykrywa zmianę po fakcie, ale root może przepisać cały plik z nowymi hashami. Pełna ochrona wymaga
-kotwicy poza serwerem (hash ostatniego wiersza w kopii offsite lub w telemetrii) albo `chattr +a` (decyzja właściciela).
+```bash
+cd /opt/serwerek/releases
+node tools/deploy/release/lib/ledger.mjs head --ledger ledger.jsonl || true   # zanotuj, co się da
+chattr -a ledger.jsonl                                   # zdjęcie append-only (inaczej mv się nie uda)
+mv ledger.jsonl ledger.jsonl.broken-$(date -u +%Y%m%d)
+echo $(( $(cat ledger.jsonl.epoch 2>/dev/null || echo 1) + 1 )) > ledger.jsonl.epoch   # nowa epoka kotwic
+: > ledger.jsonl && chattr +a ledger.jsonl
+tools/deploy/release/release-ledger.sh adopt <manifest> "po rotacji <data>"   # dla każdego manifestu do wydania
+```
+
+Kotwice starej epoki zostają w R2 (blokada 14 dni) i już nie obowiązują; `--check` pisze o nich przy braku kotwicy
+nowej epoki. Powrót do starego pliku przy nowszej epoce w R2 daje `MISMATCH`.
+
+### Kotwica ledgera poza serwerem i chattr +a (K06-P7)
+
+Sam łańcuch wykrywa edycję, ale root mógłby przepisać cały plik z nowymi hashami. Dlatego:
+
+- **Kotwica w R2.** Po każdym dopisanym wierszu (`build`, `deploy`, `rollback`, `adopt` przez `release-ledger.sh`) skrypt
+  zapisuje koniec łańcucha jako osobny obiekt `serwerek-backups/ledger-anchor/e<epoka>-<seq>-<hash>.json` (treść: epoka,
+  numer wpisu, hash, czas, host). Bucket ma blokadę obiektów 14 dni (serwer nie nadpisze ani nie skasuje kotwicy) i regułę
+  cyklu życia 30 dni; dlatego każda kotwica ma własną nazwę. Uwierzytelnienie: to samo co `backup.sh`
+  (`/etc/serwerek/backup.env`: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, rclone skonfigurowany zmiennymi
+  środowiska), bez nowych sekretów; klucze nie trafiają do logu ani na linię poleceń. R2 niedostępny przy zapisie:
+  ostrzeżenie (`ledger anchor`), budowa/wydanie/rollback idą dalej; później `release-ledger.sh anchor`.
+- **Porównanie.** `release-deploy.sh <manifest> --check` i każde wydanie porównują lokalny ledger z najnowszą kotwicą tej
+  epoki: zgodny koniec = `anchor: local head = R2 anchor`; lokalnie nowsze wpisy bez kotwicy, brak kotwicy (np. ponad
+  30 dni bez wpisu) albo R2 niedostępny = **ostrzeżenie**, wydanie idzie dalej; wpis wskazany przez kotwicę ma inny hash,
+  lokalny plik jest krótszy niż kotwica albo R2 ma kotwice nowszej epoki = `anchor: MISMATCH ...; nothing changed`
+  (wydanie stoi). **Rollback nigdy tego nie sprawdza.** Ręcznie: `release-ledger.sh anchor-check` (kod 1 tylko przy
+  MISMATCH), `release-ledger.sh status`. `RB_ANCHOR=0` wyłącza kotwicę (np. inny host), `RB_ANCHOR_REMOTE`,
+  `RB_ANCHOR_ENV`, `RB_ANCHOR_TIMEOUT=30`.
+- **`chattr +a ledger.jsonl`** (`release-install.sh` ustawia to sam): plik tylko do dopisywania także dla roota, dopóki
+  ktoś świadomie nie zrobi `chattr -a`. Dopisywanie (`O_APPEND`) działa bez zmian. Zdjęcie: tylko przy rotacji (wyżej).
+  Sprawdzenie: `lsattr /opt/serwerek/releases/ledger.jsonl` (litera `a`).
+
+Ograniczenie: root nadal może zdjąć `+a` i przepisać plik, ale wtedy kotwice w R2 (których serwer nie skasuje przez
+14 dni) pokażą niezgodność przy najbliższym `--check`. Po 30 dniach bez żadnego wpisu kotwica znika (cykl życia):
+`release-ledger.sh anchor` zapisuje ją ponownie.
+
+### Wdrożenie K06-P7 na serwerze (po scaleniu; nie robi tego skrypt)
+
+Stan 1.12.2026: na serwerze są narzędzia sprzed K06-P5 (bez `ledger.mjs`), ledgera jeszcze nie ma, manifesty:
+`8095fe4e-b2611301809`, `330b2eda-b2611301821`, `6a84fc0e-b2612011245` (`6511781c-b2611301755` usunięty przy sprzątaniu).
+Kroki (root, nic nie restartuje kontenerów i nie rusza bazy):
+
+```bash
+rm -rf /tmp/k06p7 && mkdir /tmp/k06p7 \
+  && git -C /opt/serwerek/releases/repo.git fetch -q origin && git -C /opt/serwerek/releases/repo.git archive origin/main deploy/release | tar -x -C /tmp/k06p7
+/tmp/k06p7/deploy/release/release-install.sh          # kopia starych narzędzi, nowe narzędzia, pusty ledger, chattr +a
+T=/opt/serwerek/releases/tools/deploy/release
+for tag in 8095fe4e-b2611301809 330b2eda-b2611301821 6a84fc0e-b2612011245; do   # od najstarszego
+  $T/release-ledger.sh adopt /opt/serwerek/releases/$tag/manifest.json "sprzed ledgera (K06-P5/P7)"
+done
+$T/release-ledger.sh status && $T/release-ledger.sh anchor-check
+$T/release-deploy.sh /opt/serwerek/releases/6a84fc0e-b2612011245/manifest.json --check   # tylko podgląd
+rm -rf /tmp/k06p7
+```
+
+Oczekiwane: trzy wiersze `adopt` (seq 1-3), `anchor: e0001-0000000N-... stored in R2` po każdym, `lsattr` z `a`,
+`--check` z `"type":"adopt"` i `anchor: local head = R2 anchor`. Manifest, który nie przejdzie kontroli `.sha256`, nie
+zostanie dopisany (komunikat `does not match its .sha256 sidecar`): zostaje tylko do rollbacku.
 
 ## Co kosztuje
 
@@ -191,8 +271,8 @@ po zbudowaniu obrazów (zmienne `TAG`, `SHA`; wynik w `logs/vmcheck-<run>.log`; 
 `RB_ALLOW_NOT_MAIN=1` pozwala zbudować commit spoza `main` (np. gałąź PR). RAM maszyny jest próbkowany co 2 s (szczyt w logu).
 Wydanie: `RD_MIN_FREE_GB=5`, `RD_BACKUP=full|dump`, `RD_DRAIN_ENCODER=1`, `HEALTH_TIMEOUT=150`, `KEEP_RELEASES=3`.
 `RELEASE_FOREGROUND=1` wyłącza przejście w tło. Testy: `node --test deploy/release/test/*.test.mjs` (pomocniki + zachowanie `release-deploy.sh` z udawanym `docker`:
-rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`, dowód wydania i ledger). `RB_WORK_ROOT` (domyślnie `/run`).
-Dowód: `RB_CI_REPORT` (raport lokalnego CI do `gates.local_ci`), `RB_LEDGER` (domyślnie `$RB_HOME/ledger.jsonl`).
+rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`, dowód wydania i ledger, od K06-P7 kotwica w R2 z udawanym `rclone`, odmowa `release-build.sh` bez raportu CI i wyjątek `RB_ALLOW_NO_CI`, `release-ledger.sh`, `release-install.sh`; testy bash działają tylko na Linuksie, na Windows są pomijane). `RB_WORK_ROOT` (domyślnie `/run`).
+Dowód: `RB_CI_REPORT` (raport lokalnego CI, **obowiązkowy** przy pełnej budowie; domyślnie `$RB_CI_DIR/<drzewo>.json`, `RB_CI_DIR=$RB_HOME/ci-reports`), `RB_CI_STRICT=1` (każda bramka PASS), wyjątek `RB_ALLOW_NO_CI=1` + `RB_NO_CI_REASON`, `RB_LEDGER` (domyślnie `$RB_HOME/ledger.jsonl`), kotwica: `RB_ANCHOR=1`, `RB_ANCHOR_REMOTE=R2:serwerek-backups/ledger-anchor`, `RB_ANCHOR_ENV=/etc/serwerek/backup.env`, `RB_ANCHOR_TIMEOUT=30`.
 
 ## Plan wdrożenia procesu (6 etapów z audytu)
 

@@ -22,7 +22,7 @@ Obie konfiguracje Next (`next.config.mjs`, `apps/admin/next.config.mjs`) mają `
 
 Kontekst budowy obrazu nie zawiera `tests/` ani `docs/` (`.dockerignore`), więc build sprawdza typy kodu aplikacji, nie testów. Lokalny `next build` w pełnym repo sprawdza też testy (`tsconfig.json` je obejmuje) i może zgłosić błędy, których obraz nie zobaczy; typy testów pilnuje bramka `typecheck-all` (stan 2026-11-30: 83 błędy typów w `tests/`, żaden w kodzie aplikacji; do osobnego sprzątnięcia, nie blokuje obrazu).
 
-Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Raport ma `head` i `tree` (drzewo git HEAD). Proces wydań wiąże go z obrazami: `RB_CI_REPORT=.claude/local-ci-last.json deploy/release/release-build.sh <sha>` zapisuje wynik bramek w `gates.local_ci` manifestu, tylko gdy raport przeszedł, był robiony na czystym worktree i na tym samym drzewie co wydawany commit (K06-P5, `docs/operations/RELEASE-PROCESS.md`, „Dowód wydania”). Bez tego raportu manifest ma tylko bramkę maszyny budującej; nie ogłaszać wtedy gotowości wydania na podstawie samego lokalnego CI.
+Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Raport ma `head` i `tree` (drzewo git HEAD). Proces wydań wiąże go z obrazami i od K06-P7 **wymaga** go: `release-build.sh <sha>` nie zbuduje pełnego wydania bez raportu, który przeszedł, był robiony na czystym worktree, na tym samym drzewie co wydawany commit, bez `--only`/`--skip` i z PASS na każdej bramce wydania (lista i wyjątek awaryjny `RB_ALLOW_NO_CI=1`: `docs/operations/RELEASE-PROCESS.md`, „Obowiązkowy raport lokalnego CI”). Wynik trafia do `gates.local_ci` manifestu. Raport podaje się jako `RB_CI_REPORT=<plik>` albo kładzie na serwerze w `/opt/serwerek/releases/ci-reports/<drzewo>.json`.
 
 ## Scalanie bez GitHub Actions
 
@@ -36,7 +36,7 @@ Skrypt pobiera `origin/<gałąź>` i `origin/main`, sprawdza, że PR wskazuje do
 - w bieżącym katalogu, jeśli jest czysty, stoi na tym samym commicie i zawiera już `origin/main`;
 - w przeciwnym razie w tymczasowym `git worktree` z własnym `npm ci` (kilka minut i ok. 1,5 GB na czas przebiegu; worktree jest usuwany na końcu).
 
-Scala tylko przy PASS (`gh pr merge --squash --admin --match-head-commit <sha>`, więc nowszy push do PR nie zostanie scalony bez testu), a tabela wyników trafia do opisu scalenia. Dotychczasowe tryby bez zmian: domyślnie czekanie na CI GitHuba, `SKIP_CI=1` bez sprawdzeń.
+Scala tylko przy PASS (`gh pr merge --squash --admin --match-head-commit <sha>`, więc nowszy push do PR nie zostanie scalony bez testu), a tabela wyników trafia do opisu scalenia. Raport jest zachowywany w `.claude/local-ci-reports/<drzewo>.json` (i `.md`; katalog `CI_REPORT_DIR`, w `.gitignore`), bo tymczasowy worktree znika. Po scaleniu, gdy `origin/main` ma dokładnie testowane drzewo, skrypt wysyła raport na serwer do `/opt/serwerek/releases/ci-reports/<drzewo>.json` (`CI_REPORT_UPLOAD=0` wyłącza; nieudana wysyłka tylko ostrzega), gdzie `release-build.sh` znajdzie go sam. Inne drzewo na `main` (ktoś scalił w międzyczasie) = raport nie pasuje, trzeba uruchomić lokalne CI na `main`. Dotychczasowe tryby bez zmian: domyślnie czekanie na CI GitHuba, `SKIP_CI=1` bez sprawdzeń.
 
 ## Bramki
 
