@@ -4,6 +4,7 @@
 #
 # Usage (on the production server, as root):
 #   release-deploy.sh <manifest.json>                       checks -> backup -> migrations -> app -> encoder/collector
+#                                                           -> admin panel (when the manifest has it, see below)
 #   release-deploy.sh <manifest.json> --check               only checks + list of pending migrations (changes nothing)
 #   release-deploy.sh <manifest.json> --stop-before-migrate checks + backup + pending migrations, then stop
 #   release-deploy.sh --rollback [<manifest.json>]          back to the previous release (or the given one); ALWAYS
@@ -18,13 +19,22 @@
 #   checked again; the state files then stay unchanged. Manifest paths may be relative to the current directory.
 # Options (env): RD_MIN_FREE_GB=5, RD_BACKUP=full|dump (full = /opt/serwerek/scripts/backup.sh + pre-deploy dump),
 #   RD_DRAIN_ENCODER=1 (stop the encoder before migrations: video-schema migrations), HEALTH_TIMEOUT=150, KEEP_RELEASES=3,
-#   RD_PUBLIC_URL=https://www.pawelperfect.com/api/health, RELEASE_FOREGROUND=1 (do not detach).
+#   RD_PUBLIC_URL=https://www.pawelperfect.com/api/health, RELEASE_FOREGROUND=1 (do not detach),
+#   RD_ADMIN=auto|1|0, RD_ADMIN_SCRIPT (default $APP_DIR/deploy-admin.sh).
 # Release pointers: $RB_HOME/.current-release / .previous-release name the manifests of the running / previous release.
 #   --rollback moves them too: to the manifest it rolled back to, or, when no manifest is given and none matches the image
 #   (image from the old deploy.sh), .current-release is removed. A second `--rollback` then goes back where it came from.
 # Release proof (K06-P5): before anything changes (also with --check) the manifest must be recorded in the append-only
 #   ledger $RB_HOME/ledger.jsonl (lib/ledger.mjs: whole hash chain intact, same manifest sha256, tag, commit, image IDs).
 #   A successful deploy and every rollback add a line (best effort: a ledger problem never blocks a rollback).
+# Admin panel (K06-P6): a manifest with an admin image (polutek-admin:<tag>) updates the panel after the app is healthy,
+#   through deploy-admin.sh <tag> (lock inherited, no build: the image comes from the release; its own health check and
+#   rollback to the previous panel image; state files .current-admin-image / .previous-admin-image, .env ADMIN_IMAGE).
+#   A failing panel never fails the release (the site is already live): warning "panel", panel stays on its old image.
+#   RD_ADMIN=auto (default: only when a panel is already deployed here, i.e. .current-admin-image exists), 1 (also start
+#   a panel that is not deployed yet), 0 (never touch the panel). --rollback <manifest> takes the panel back to that
+#   manifest's panel image when it is still on disk; --rollback without a manifest leaves the panel alone
+#   (panel only: ./deploy-admin.sh x --rollback).
 # Telemetry: a real deploy / rollback is the job "deploy"; `--check` (changes nothing) is the job "deploy-check", so the
 #   admin panel does not count it as a deployment.
 # Shares .deploy.lock with deploy.sh / deploy-admin.sh. State files (.current-image, .previous-image, ...) are the same
@@ -54,6 +64,9 @@ RD_MIN_FREE_GB="${RD_MIN_FREE_GB:-5}"
 RD_BACKUP="${RD_BACKUP:-full}"
 RD_PUBLIC_URL="${RD_PUBLIC_URL:-https://www.pawelperfect.com/api/health}"
 BACKUP_KEEP="${BACKUP_KEEP:-10}"
+RD_ADMIN="${RD_ADMIN:-auto}"
+RD_ADMIN_SCRIPT="${RD_ADMIN_SCRIPT:-$APP_DIR/deploy-admin.sh}"
+unset ADMIN_IMAGE   # set only by a manifest (eval of manifest.mjs env), never inherited from the caller
 started=$(date +%s)
 warnings=()
 summary="?"
@@ -188,6 +201,32 @@ ledger_note() { # $1 deploy|rollback, $2 manifest ("" = none), $3 app image
   return 0
 }
 
+# Panel from the release (see header). 0 = updated, already current or not to be touched; 1 = not updated (deploy-admin.sh
+# put the previous panel image back, or could not run): the caller adds a warning, the release itself stays OK.
+deploy_panel() { # $1 panel image ref from the manifest ("" = the release has no panel)
+  local img="$1" tag cur
+  [[ -n "$img" ]] || { log "panel: not part of this release (no admin image in the manifest), not touched"; return 0; }
+  cur="$(cat .current-admin-image 2>/dev/null || true)"
+  case "$RD_ADMIN" in
+    0) log "panel: RD_ADMIN=0, not touched (running: ${cur:-none})"; return 0 ;;
+    auto) [[ -n "$cur" ]] || { log "panel: not deployed on this server (no .current-admin-image), not started (RD_ADMIN=1 starts it)"; return 0; } ;;
+    1) ;;
+    *) log "WARN: panel: RD_ADMIN=$RD_ADMIN is not auto|1|0"; return 1 ;;
+  esac
+  [[ "$cur" == "$img" ]] && { log "panel: already on $img"; return 0; }
+  tag="${img#polutek-admin:}"
+  [[ "$tag" != "$img" && "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || { log "WARN: panel: unexpected image ref $img"; return 1; }
+  docker image inspect "$img" >/dev/null 2>&1 || { log "WARN: panel: $img is not on this server, panel stays on ${cur:-none}"; return 1; }
+  [[ -x "$RD_ADMIN_SCRIPT" ]] || { log "WARN: panel: $RD_ADMIN_SCRIPT missing or not executable, panel stays on ${cur:-none}"; return 1; }
+  log "panel: $RD_ADMIN_SCRIPT $tag (running now: ${cur:-none})"
+  # fd 9 holds .deploy.lock: deploy-admin.sh inherits it (DEPLOY_LOCK_HELD=1). ADMIN_NO_BUILD=1: never build here.
+  if DEPLOY_LOCK_HELD=1 ADMIN_NO_BUILD=1 "$RD_ADMIN_SCRIPT" "$tag" 2>&1 | sed 's/^/  panel: /'; then
+    log "panel: $img is live"; return 0
+  fi
+  log "WARN: panel: $img not deployed; panel is on $(cat .current-admin-image 2>/dev/null || echo none) (deploy-admin.sh rolls back by itself)"
+  return 1
+}
+
 # ---------- --sync-env ----------
 if [[ "$arg1" == --sync-env ]]; then summary="sync-env"; write_env; exit 0; fi
 
@@ -199,7 +238,7 @@ if [[ "$arg1" == --rollback ]]; then
     # A changed or missing manifest never blocks a rollback: fall back to the refs it names / to the state files.
     if [[ -z "${APP_IMAGE:-}" ]]; then
       log "WARN: manifest $target did not verify; using the image refs from it anyway"
-      eval "$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));for(const [k,v] of Object.entries({APP_IMAGE:"app",ENCODER_IMAGE:"worker",COLLECTOR_IMAGE:"collector",MIGRATOR_IMAGE:"migrator"}))if(/^[a-z0-9._/-]+:[A-Za-z0-9._-]+$/.test(m.images?.[v]?.ref||""))console.log(k+"="+m.images[v].ref)' "$target")"
+      eval "$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));for(const [k,v] of Object.entries({APP_IMAGE:"app",ENCODER_IMAGE:"worker",COLLECTOR_IMAGE:"collector",MIGRATOR_IMAGE:"migrator",ADMIN_IMAGE:"admin"}))if(/^[a-z0-9._/-]+:[A-Za-z0-9._-]+$/.test(m.images?.[v]?.ref||""))console.log(k+"="+m.images[v].ref)' "$target")"
     fi
   fi
   APP_IMAGE="${APP_IMAGE:-$(cat .previous-image 2>/dev/null || true)}"
@@ -222,6 +261,8 @@ if [[ "$arg1" == --rollback ]]; then
   [[ -n "$ENCODER_IMAGE" ]] && { rc=0; start_optional encoder ENCODER_IMAGE worker.env "$ENCODER_IMAGE" || rc=$?; (( rc == 1 )) && warnings+=("encoder") || promote -worker "$ENCODER_IMAGE"; }
   [[ -n "$COLLECTOR_IMAGE" ]] && { rc=0; start_optional collector COLLECTOR_IMAGE collector.env "$COLLECTOR_IMAGE" || rc=$?; (( rc == 1 )) && warnings+=("collector") || promote -collector "$COLLECTOR_IMAGE"; }
   [[ -n "${MIGRATOR_IMAGE:-}" ]] && printf '%s' "$MIGRATOR_IMAGE" > .current-migrator-image
+  if [[ -n "$target" && -f "$target" ]]; then deploy_panel "${ADMIN_IMAGE:-}" || warnings+=("panel")
+  else log "panel: not touched (rollback without a manifest; panel only: ./deploy-admin.sh x --rollback)"; fi
   readiness_check; write_env
   if [[ -n "$target" && -f "$target" ]]; then point_release "$target"; else point_release "$(manifest_for_image "$APP_IMAGE")"; fi
   ledger_note rollback "$(cat "$RB_HOME/.current-release" 2>/dev/null || true)" "$APP_IMAGE"
@@ -296,6 +337,7 @@ rc=0; start_optional encoder ENCODER_IMAGE worker.env "$ENCODER_IMAGE" || rc=$?
 (( rc == 1 )) && warnings+=("encoder not running") || promote -worker "$ENCODER_IMAGE"
 rc=0; start_optional collector COLLECTOR_IMAGE collector.env "$COLLECTOR_IMAGE" || rc=$?
 (( rc == 1 )) && warnings+=("collector not running") || promote -collector "$COLLECTOR_IMAGE"
+deploy_panel "${ADMIN_IMAGE:-}" || warnings+=("panel not updated")
 readiness_check
 write_env
 point_release "$manifest"
@@ -309,7 +351,7 @@ mapfile -t old < <(ls -1dt "$RB_HOME"/*/manifest.json 2>/dev/null | tail -n +$((
 for m in "${old[@]}"; do
   [[ "$m" == "$manifest" || "$m" == "$(cat "$RB_HOME/.previous-release" 2>/dev/null)" ]] && continue
   t="$(release_of "$m" 2>/dev/null || true)"; [[ -n "$t" ]] || continue
-  for repo in polutek-app polutek-migrator polutek-worker polutek-collector; do
+  for repo in polutek-app polutek-migrator polutek-worker polutek-collector polutek-admin; do
     [[ "$protected" == *" $repo:$t "* ]] && continue
     docker rmi "$repo:$t" >/dev/null 2>&1 || true
   done

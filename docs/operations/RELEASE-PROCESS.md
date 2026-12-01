@@ -13,14 +13,14 @@ Nowy proces buduje obrazy na maszynie wynajętej na godzinę. Serwer tylko odbie
 serwer: release-build.sh <sha>
   -> Hetzner API: maszyna "polutek-rb-..." (firewall: SSH tylko z IP serwera, klucz SSH jednorazowy)
   -> wysyła: git archive <sha> + PUBLICZNE zmienne NEXT_PUBLIC_* z build.env (lista dozwolonych w skrypcie)
-  -> maszyna: npm ci (bramka) + docker build: app, migrator, worker, collector (te same targety co deploy.sh)
+  -> maszyna: npm ci (bramka) + docker build: app, migrator, worker, collector, admin (te same targety co deploy.sh i deploy-admin.sh)
   -> serwer ciągnie: ssh maszyna 'cat images.tar.zst' | zstd -d | docker load   (suma SHA-256 po obu stronach)
   -> maszyna skasowana (zawsze: trap, watchdog TTL 90 min, release-gc.sh)
   -> manifest.json: commit, ID obrazów (sprawdzone: na maszynie = na serwerze), wersje, czasy, koszt,
      dowód: sha256 artefaktów i obrazów, wyniki bramek -> wiersz w ledger.jsonl (łańcuch hashy)
 serwer: release-deploy.sh <manifest>
   -> dysk -> weryfikacja manifestu, obrazów i wiersza w ledgerze -> backup.sh + zrzut bazy -> migracje -> app -> health
-  -> encoder, collector -> .env z bieżącymi obrazami -> sprzątanie (zostają 3 wydania)
+  -> encoder, collector -> panel admina (deploy-admin.sh, bez budowy) -> .env z bieżącymi obrazami -> sprzątanie (zostają 3 wydania)
 ```
 
 Na maszynę budującą **nie trafia żaden sekret** aplikacji. Jedyne poświadczenie, które tam jest, to jej własny
@@ -43,7 +43,24 @@ Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/
 5. Ostatnia linia logu: `OK: polutek-app:<tag> is live` (lub `OK (WITH WARNINGS)`).
 
 Blokada `.deploy.lock` jest wspólna z `deploy.sh` i `deploy-admin.sh`: dwa wdrożenia naraz się nie uruchomią.
-Panel admina (`deploy-admin.sh`) na razie wydaje się po staremu (po wdrożeniu panelu `.env` dostaje aktualną linię `ADMIN_IMAGE`).
+### Panel admina w tym samym procesie (K06-P6)
+
+- **Budowa:** `release-build.sh` buduje na maszynie także `polutek-admin:<tag>` (`Dockerfile.admin`, target `admin`, bez
+  build args, jak `deploy-admin.sh`). Obraz jest w manifeście (`images.admin`, wpis `image:admin` w `artifacts`) i w ledgerze.
+  `RB_ADMIN=0` pomija panel (manifest bez panelu, wydanie nie rusza panelu). Bramka typów obejmuje już `apps/admin`.
+- **Wydanie:** po zdrowej app, encoderze i collectorze `release-deploy.sh` uruchamia `deploy-admin.sh <tag>` z
+  `DEPLOY_LOCK_HELD=1` (dziedziczy `.deploy.lock`) i `ADMIN_NO_BUILD=1` (brak obrazu = błąd, nigdy budowa na serwerze).
+  `deploy-admin.sh` robi to co zawsze: start, health, przy błędzie powrót do poprzedniego obrazu panelu, pliki
+  `.current-admin-image`/`.previous-admin-image`, linia `ADMIN_IMAGE` w `.env`. **Nieudany panel nie psuje wydania**: strona
+  zostaje na nowym obrazie, wynik `OK (WITH WARNINGS) ... panel not updated`, panel działa na starym obrazie.
+- `RD_ADMIN=auto` (domyślnie): panel jest aktualizowany tylko, gdy już działa na tym serwerze (jest `.current-admin-image`);
+  `RD_ADMIN=1` uruchamia go też po raz pierwszy, `RD_ADMIN=0` nie rusza panelu. Panel już na tym obrazie: bez restartu.
+- **Rollback:** `--rollback <manifest>` cofa też panel do obrazu z tego manifestu (gdy jest na dysku); `--rollback` bez
+  manifestu panelu nie rusza. Sam panel: `./deploy-admin.sh x --rollback` (bez zmian).
+- **Stara droga zostaje:** ręczne `./deploy-admin.sh <tag>` (buduje z `./src`) działa jak dotąd, te same pliki stanu.
+- Sprzątanie wydań usuwa też `polutek-admin:<tag>` starych wydań (nigdy obrazu z `.current-admin-image`/`.previous-admin-image`).
+- Wymaga na serwerze aktualnego `deploy-admin.sh` z repo (`cp src/deploy/serwerek/deploy-admin.sh /opt/serwerek/apps/polutek/`);
+  stara kopia też zadziała (obraz jest już załadowany, więc nie buduje), ale nie zna `ADMIN_NO_BUILD`.
 
 ## Bramka typów na maszynie budującej
 

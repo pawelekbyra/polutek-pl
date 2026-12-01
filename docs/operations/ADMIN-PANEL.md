@@ -183,6 +183,11 @@ rotacji zrób `--reset`.
 
 ## 4. Kolejne wdrożenia i rollback
 
+Od K06-P6 panel wydaje się razem ze stroną przez proces wydań (`deploy/release/release-build.sh` buduje `polutek-admin:<tag>`
+na maszynie tymczasowej, `release-deploy.sh` po zdrowej stronie wywołuje `deploy-admin.sh <tag>` bez budowania;
+nieudany panel wraca sam do poprzedniego obrazu i nie cofa strony). Szczegóły: `docs/operations/RELEASE-PROCESS.md`,
+„Panel admina w tym samym procesie”. Ręczna droga poniżej działa dalej (tryb awaryjny, te same pliki stanu):
+
 ```
 cd /opt/serwerek/apps/polutek
 rm -rf src && mkdir src && (git archive <commit> | tar -x -C src)   # jak przy deploy.sh

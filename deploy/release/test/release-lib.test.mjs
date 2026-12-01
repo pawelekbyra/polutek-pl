@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { costOf, isExpired, isOurs, pickServerType } from '../lib/hcloud.mjs';
-import { compareImages, validateManifest } from '../lib/manifest.mjs';
+import { compareImages, OPTIONAL_KINDS, validateManifest } from '../lib/manifest.mjs';
 
 const type = (name, cores, memory, gross, available = true, arch = 'x86') => ({
   name, cores, memory, architecture: arch, deprecation: null,
@@ -53,4 +53,22 @@ test('validateManifest: full release needs all four images', () => {
   assert.deepEqual(validateManifest(m), []);
   delete m.images.worker;
   assert.equal(validateManifest(m).length, 1);
+});
+
+test('validateManifest: the admin panel image is optional but checked when present (K06-P6)', () => {
+  const id = `sha256:${'b'.repeat(64)}`;
+  const m = { schema: 'polutek-release-manifest/1', revision: 'a'.repeat(40), tag: 't1', mode: 'full', images: {} };
+  for (const k of ['app', 'migrator', 'worker', 'collector']) m.images[k] = { ref: `polutek-${k}:t1`, id };
+  assert.deepEqual(validateManifest(m), [], 'no panel: still a valid release');
+  m.images.admin = { ref: 'polutek-admin:t1', id };
+  assert.deepEqual(validateManifest(m), []);
+  m.images.admin = { ref: 'polutek-app:t1', id };
+  assert.match(validateManifest(m).join(), /image admin: bad ref/);
+  m.images.admin = { ref: 'polutek-admin:t1', id: 'x' };
+  assert.match(validateManifest(m).join(), /image admin: bad id/);
+});
+
+test('OPTIONAL_KINDS: the panel maps to ADMIN_IMAGE (the .env line deploy-admin.sh and --sync-env write)', () => {
+  assert.equal(OPTIONAL_KINDS.admin.envVar, 'ADMIN_IMAGE');
+  assert.equal(OPTIONAL_KINDS.admin.repo, 'polutek-admin');
 });

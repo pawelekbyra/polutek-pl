@@ -24,7 +24,13 @@ export const KINDS = Object.freeze({
   worker: { repo: 'polutek-worker', target: 'worker', envVar: 'ENCODER_IMAGE' },
   collector: { repo: 'polutek-collector', target: 'collector', envVar: 'COLLECTOR_IMAGE' },
 });
-export const PROBE_KINDS = Object.freeze({ probe: { repo: 'release-probe', target: '-', envVar: 'PROBE_IMAGE' } });
+// Optional images: checked when the manifest has them, not required (manifests built before K06-P6 have no panel).
+// admin = the admin panel (apps/admin, deploy/serwerek/Dockerfile.admin), started by release-deploy.sh through
+// deploy-admin.sh (same state files .current-admin-image / .previous-admin-image as a manual panel deploy).
+export const OPTIONAL_KINDS = Object.freeze({
+  admin: { repo: 'polutek-admin', target: 'admin', envVar: 'ADMIN_IMAGE' },
+});
+export const PROBE_KINDS =Object.freeze({ probe: { repo: 'release-probe', target: '-', envVar: 'PROBE_IMAGE' } });
 export const REVISION_LABEL = 'org.opencontainers.image.revision';
 const REF_RE = /^[a-z0-9][a-z0-9._/-]*:[A-Za-z0-9._-]+$/;
 const ID_RE = /^sha256:[a-f0-9]{64}$/;
@@ -72,6 +78,14 @@ export function validateManifest(m) {
     if (!img) { errors.push(`image ${kind} missing`); continue; }
     if (!REF_RE.test(img.ref || '')) errors.push(`image ${kind}: bad ref`);
     if (!ID_RE.test(img.id || '')) errors.push(`image ${kind}: bad id`);
+  }
+  if (m?.mode !== 'probe') {
+    for (const [kind, k] of Object.entries(OPTIONAL_KINDS)) {
+      const img = m?.images?.[kind];
+      if (!img) continue;
+      if (!REF_RE.test(img.ref || '') || !img.ref.startsWith(`${k.repo}:`)) errors.push(`image ${kind}: bad ref`);
+      if (!ID_RE.test(img.id || '')) errors.push(`image ${kind}: bad id`);
+    }
   }
   if (m?.schema === SCHEMA) errors.push(...validateProof(m));
   return errors;
@@ -252,6 +266,7 @@ function main() {
     const kinds = m.mode === 'probe' ? PROBE_KINDS : KINDS;
     const lines = [`RELEASE_TAG=${m.tag}`, `RELEASE_REVISION=${m.revision}`];
     for (const [kind, k] of Object.entries(kinds)) lines.push(`${k.envVar}=${m.images[kind].ref}`);
+    if (m.mode !== 'probe') for (const [kind, k] of Object.entries(OPTIONAL_KINDS)) if (m.images[kind]) lines.push(`${k.envVar}=${m.images[kind].ref}`);
     process.stdout.write(`${lines.join('\n')}\n`);
     return;
   }
