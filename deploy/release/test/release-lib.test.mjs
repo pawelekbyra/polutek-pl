@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { costOf, isExpired, isOurs, pickServerType } from '../lib/hcloud.mjs';
-import { compareImages, validateManifest, SCHEMA } from '../lib/manifest.mjs';
+import { compareImages, validateManifest } from '../lib/manifest.mjs';
 
 const type = (name, cores, memory, gross, available = true, arch = 'x86') => ({
   name, cores, memory, architecture: arch, deprecation: null,
@@ -48,7 +48,7 @@ test('compareImages: id and revision must match', () => {
 
 test('validateManifest: full release needs all four images', () => {
   const id = `sha256:${'b'.repeat(64)}`;
-  const m = { schema: SCHEMA, revision: 'a'.repeat(40), tag: 't1', mode: 'full', images: {} };
+  const m = { schema: 'polutek-release-manifest/1', revision: 'a'.repeat(40), tag: 't1', mode: 'full', images: {} }; // /1: no proof block
   for (const k of ['app', 'migrator', 'worker', 'collector']) m.images[k] = { ref: `polutek-${k}:t1`, id };
   assert.deepEqual(validateManifest(m), []);
   delete m.images.worker;

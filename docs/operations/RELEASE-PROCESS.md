@@ -16,9 +16,10 @@ serwer: release-build.sh <sha>
   -> maszyna: npm ci (bramka) + docker build: app, migrator, worker, collector (te same targety co deploy.sh)
   -> serwer ciągnie: ssh maszyna 'cat images.tar.zst' | zstd -d | docker load   (suma SHA-256 po obu stronach)
   -> maszyna skasowana (zawsze: trap, watchdog TTL 90 min, release-gc.sh)
-  -> manifest.json: commit, ID obrazów (sprawdzone: na maszynie = na serwerze), wersje, czasy, koszt
+  -> manifest.json: commit, ID obrazów (sprawdzone: na maszynie = na serwerze), wersje, czasy, koszt,
+     dowód: sha256 artefaktów i obrazów, wyniki bramek -> wiersz w ledger.jsonl (łańcuch hashy)
 serwer: release-deploy.sh <manifest>
-  -> dysk -> weryfikacja manifestu i obrazów -> backup.sh + zrzut bazy -> migracje -> app -> health
+  -> dysk -> weryfikacja manifestu, obrazów i wiersza w ledgerze -> backup.sh + zrzut bazy -> migracje -> app -> health
   -> encoder, collector -> .env z bieżącymi obrazami -> sprzątanie (zostają 3 wydania)
 ```
 
@@ -34,7 +35,7 @@ Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/
    Skrypt sam przechodzi w tło: zerwane SSH niczego nie przerywa. Log: `/opt/serwerek/releases/logs/build-*.log`.
    Ostatnia linia: `DONE (full)` i ścieżka do manifestu.
 3. Podgląd bez zmian: `deploy/release/release-deploy.sh /opt/serwerek/releases/<tag>/manifest.json --check`.
-   Pokazuje, czy obrazy się zgadzają i jakie migracje czekają. W telemetrii zostaje wiersz `deploy-check` (nie `deploy`),
+   Pokazuje, czy obrazy się zgadzają, czy manifest jest w ledgerze (dowód wydania, niżej) i jakie migracje czekają. W telemetrii zostaje wiersz `deploy-check` (nie `deploy`),
    więc panel administratora nie liczy podglądu jako wdrożenia.
 4. Wydanie: `deploy/release/release-deploy.sh /opt/serwerek/releases/<tag>/manifest.json`.
    - Migracje wideo (np. tabela `VideoEncodeJob`): dodaj `RD_DRAIN_ENCODER=1` (encoder zatrzymany przed migracją).
@@ -54,7 +55,49 @@ czas, wersje (node, npm, typescript), znacznik `typecheck` i sumę sha256 pełne
 daje w logu ostrzeżenie `WARN: RB_GATE has no TypeScript check`. Typy sprawdza dodatkowo `next build` w obrazie (K06-P1).
 Koszt: ok. 3 min dłuższa budowa (maszyna i tak jest liczona za całą godzinę).
 Typy testów (`tsconfig.json`) nie są w bramce: dziś jest w nich 83 błędów (zob. `docs/operations/LOCAL-CI.md`).
-Po zmianie skopiuj cały katalog `deploy/release/` do `/opt/serwerek/releases/tools/deploy/` (dochodzi `lib/gate.mjs`).
+Po zmianie skopiuj cały katalog `deploy/release/` do `/opt/serwerek/releases/tools/deploy/` (dochodzi `lib/gate.mjs`, od K06-P5 też `lib/ledger.mjs`).
+
+## Dowód wydania: manifest i ledger (K06-P5)
+
+**Manifest** (`schema: polutek-release-manifest/2`) poza dotychczasowymi polami ma dwa bloki dowodu:
+
+- `artifacts`: lista wszystkiego, co wydanie zawiera, z sumą SHA-256: `source.tar` (`git archive` commita, też `tree`
+  w `source`), `images.tar.zst` (strumień obrazów; ta sama suma po stronie maszyny i serwera), `build-args.public`,
+  `gate.log` i `image:<rodzaj>` (ID obrazu = sha256 jego konfiguracji). `revision` to commit, `created` to czas.
+- `gates`: `builder` (wynik bramki z `gate.json`: `ok`, kod wyjścia, `typecheck`, sha256 logu) i `local_ci`.
+  `local_ci` powstaje tylko z `RB_CI_REPORT=<.claude/local-ci-last.json>`: raport musi mieć `ok: true`, czysty worktree
+  i to samo drzewo git (`tree`) co wydawany commit (squash merge daje nowy commit, ale to samo drzewo). Raport, który
+  tego nie spełnia, zatrzymuje budowę **przed** utworzeniem maszyny. Bez `RB_CI_REPORT` jest `local_ci: null` i ostrzeżenie.
+  `local-ci.mjs` zapisuje `tree` w raporcie od tej zmiany.
+
+`validateManifest` dla `/2` sprawdza, że każdy obraz ma swój wpis w `artifacts` z tą samą sumą, że są `source.tar` i
+`images.tar.zst` i że bramka przeszła. Manifesty `/1` (zbudowane wcześniej) dalej przechodzą weryfikację i rollback.
+
+**Ledger** `/opt/serwerek/releases/ledger.jsonl` (`RB_LEDGER`, kod `deploy/release/lib/ledger.mjs`): jeden wiersz JSON na
+zdarzenie, tylko dopisywany (`O_APPEND`, blokada `ledger.jsonl.lock` wspólna dla budowy i wydania). Wiersz ma `seq`,
+`ts`, `type` (`build`, `adopt`, `deploy`, `rollback`), sha256 manifestu, tag, commit, ID obrazów, `prev` (hash
+poprzedniego wiersza; pierwszy: 64 zera) i `hash` (sha256 kanonicznego JSON wiersza bez `hash`). Zmiana, usunięcie
+lub przestawienie dowolnego wiersza psuje łańcuch od tego miejsca.
+
+- `release-build.sh` po zapisaniu manifestu dopisuje wiersz `build`. Gdy się nie uda, budowa kończy się błędem.
+- `release-deploy.sh <manifest> --check` (i każde wydanie) przed czymkolwiek innym sprawdza cały łańcuch i to, że ten
+  manifest ma wiersz `build`/`adopt` z tą samą sumą, tagiem, commitem i obrazami. Manifest poprawiony po budowie (nawet
+  z nowym `.sha256`) albo nieobecny w ledgerze: `release proof does not verify ...; nothing changed`.
+- Udane wydanie dopisuje `deploy`, rollback `rollback`. To jest best effort: problem z ledgerem przy rollbacku daje
+  tylko ostrzeżenie (**rollback zawsze dozwolony**, bez dowodu).
+- Ręcznie: `node deploy/release/lib/ledger.mjs verify --ledger /opt/serwerek/releases/ledger.jsonl [--manifest <plik>]`.
+
+**Manifesty sprzed ledgera** (dziś `330b2eda-b2611301821`, `8095fe4e-b2611301809`, `6511781c-b2611301755`) nie mają
+wiersza, więc `release-deploy.sh` ich nie wyda (rollback do nich działa). Żeby je wydać, człowiek dopisuje świadomie wiersz
+`adopt` (widać w ledgerze, że to nie zapis z budowy):
+`flock /opt/serwerek/releases/ledger.jsonl.lock node deploy/release/lib/ledger.mjs append --ledger /opt/serwerek/releases/ledger.jsonl --type adopt --manifest <plik> --note "sprzed K06-P5"`.
+
+**Zepsuty łańcuch** (np. ręczna edycja): wydania stoją, rollback działa. Nie poprawiać wierszy. Przenieść plik
+(`mv ledger.jsonl ledger.jsonl.broken-<data>`), zapisać w notatce hash ostatniego dobrego wiersza i zacząć nowy łańcuch
+od wierszy `adopt` dla manifestów, które mają zostać do wydania.
+
+Ograniczenie: ledger wykrywa zmianę po fakcie, ale root może przepisać cały plik z nowymi hashami. Pełna ochrona wymaga
+kotwicy poza serwerem (hash ostatniego wiersza w kopii offsite lub w telemetrii) albo `chattr +a` (decyzja właściciela).
 
 ## Co kosztuje
 
@@ -131,7 +174,8 @@ po zbudowaniu obrazów (zmienne `TAG`, `SHA`; wynik w `logs/vmcheck-<run>.log`; 
 `RB_ALLOW_NOT_MAIN=1` pozwala zbudować commit spoza `main` (np. gałąź PR). RAM maszyny jest próbkowany co 2 s (szczyt w logu).
 Wydanie: `RD_MIN_FREE_GB=5`, `RD_BACKUP=full|dump`, `RD_DRAIN_ENCODER=1`, `HEALTH_TIMEOUT=150`, `KEEP_RELEASES=3`.
 `RELEASE_FOREGROUND=1` wyłącza przejście w tło. Testy: `node --test deploy/release/test/*.test.mjs` (pomocniki + zachowanie `release-deploy.sh` z udawanym `docker`:
-rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`). `RB_WORK_ROOT` (domyślnie `/run`).
+rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`, dowód wydania i ledger). `RB_WORK_ROOT` (domyślnie `/run`).
+Dowód: `RB_CI_REPORT` (raport lokalnego CI do `gates.local_ci`), `RB_LEDGER` (domyślnie `$RB_HOME/ledger.jsonl`).
 
 ## Plan wdrożenia procesu (6 etapów z audytu)
 

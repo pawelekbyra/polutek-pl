@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -154,7 +155,9 @@ test('relative manifest path is resolved against the current directory, not APP_
   } finally { done(sb); }
 });
 
-function makeManifest(sb, tag, appRef) {
+// A release as release-build.sh leaves it: manifest (schema /2, with proof) + sidecar, recorded in the ledger
+// ($RB_HOME/ledger.jsonl) unless { record: false }.
+function makeManifest(sb, tag, appRef, { record = true } = {}) {
   const refs = { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1' };
   const inspect = Object.values(refs).map((ref, i) => ({ Id: `sha256:${String(i + 1).repeat(64)}`, RepoTags: [ref],
     Config: { Labels: { 'org.opencontainers.image.revision': REV } }, RootFS: { Layers: [] } }));
@@ -162,12 +165,24 @@ function makeManifest(sb, tag, appRef) {
   writeFileSync(path.join(facts, 'meta.json'), JSON.stringify({ tag, revision: REV, mode: 'full', refs }));
   writeFileSync(path.join(facts, 'inspect-builder.json'), JSON.stringify(inspect));
   writeFileSync(path.join(facts, 'inspect-server.json'), JSON.stringify(inspect));
+  writeFileSync(path.join(facts, 'source.json'), JSON.stringify({ files: 1, archive_sha256: 'a'.repeat(64), git_archive: REV }));
+  writeFileSync(path.join(facts, 'transfer.json'), JSON.stringify({ sha256: 'b'.repeat(64), compressed_bytes: 10 }));
+  writeFileSync(path.join(facts, 'gate.json'), JSON.stringify({ cmd: 'true', ok: true, exit_code: 0, seconds: 0, log_sha256: 'c'.repeat(64) }));
   writeFileSync(path.join(sb.fake, 'inspect.json'), JSON.stringify(inspect));
   const out = path.join(sb.rbhome, tag); mkdirSync(out, { recursive: true });
   const r = spawnSync('node', [path.join(releaseDir, 'lib', 'manifest.mjs'), 'create', '--facts', facts, '--out', path.join(out, 'manifest.json')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
+  if (record) ledgerCli(sb, 'append', '--type', 'build', '--manifest', path.join(out, 'manifest.json'));
   return path.join(out, 'manifest.json');
 }
+
+const ledgerFile = (sb) => path.join(sb.rbhome, 'ledger.jsonl');
+function ledgerCli(sb, ...args) {
+  const r = spawnSync('node', [path.join(releaseDir, 'lib', 'ledger.mjs'), ...args, '--ledger', ledgerFile(sb)], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
+}
+const ledgerTypes = (sb) => (existsSync(ledgerFile(sb)) ? readFileSync(ledgerFile(sb), 'utf8').trimEnd().split('\n').map((l) => JSON.parse(l).type) : []);
 
 test('deploy of a broken image: automatic rollback to the image that ran before, .env in step', { skip }, () => {
   const sb = sandbox({ images: ['app:new', 'app:old', 'mig:1', 'wrk:1', 'col:1'], healthy: ['app:old'], running: 'app:old',
@@ -383,4 +398,89 @@ test('clean_stale_workdirs: removes dirs of dead builds, keeps running and fresh
     assert.equal(existsSync(alive), true);
     assert.equal(existsSync(freshNoPid), true);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---------- release proof: ledger checked by --check and deploy (K06-P5) ----------
+
+const oneRelease = () => sandbox({ images: ['app:new', 'app:old', 'mig:1', 'wrk:1', 'col:1'], healthy: ['app:new', 'app:old'],
+  running: 'app:old', state: { '.current-image': 'app:old' } });
+
+test('--check: a manifest that is not in the ledger is refused, nothing changes', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relx', 'app:new', { record: false });
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /is not recorded in the ledger/);
+    assert.match(r.out, /release proof does not verify .*nothing changed/);
+    r = run(sb, [m]);
+    assert.equal(r.status, 1, r.out);
+    assert.equal(r.fk('starts'), '', 'deploy refused before any container was touched');
+    assert.equal(r.rd('.current-image'), 'app:old');
+  } finally { done(sb); }
+});
+
+test('--check: recorded manifest passes and shows the proof; a tampered ledger is refused', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'rely', 'app:new');
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /ledger: \{"ok":true,"entries":1,.*"recorded":\{"seq":1,"type":"build"/);
+    assert.match(r.out, /proof: 7 artifacts with sha256, builder gate ok=true, local CI not recorded/);
+    writeFileSync(ledgerFile(sb), readFileSync(ledgerFile(sb), 'utf8').replace('"tag":"rely"', '"tag":"relz"'));
+    r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /ledger chain is broken: line 1: hash does not match/);
+  } finally { done(sb); }
+});
+
+test('a manifest rewritten after the build (with a fresh sidecar) is refused by the ledger', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relw', 'app:new');
+    const forged = readFileSync(m, 'utf8').replace('"mode": "full"', '"mode": "full", "note": "x"');
+    writeFileSync(m, forged);
+    writeFileSync(`${m}.sha256`, `${createHash('sha256').update(forged).digest('hex')}  manifest.json\n`);
+    const r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /differs from the one recorded in ledger line 1/);
+  } finally { done(sb); }
+});
+
+test('deploy and rollback add ledger lines; a broken ledger never blocks a rollback', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relv', 'app:new');
+    let r = run(sb, [m]);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(ledgerTypes(sb), ['build', 'deploy']);
+    r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-image'), 'app:old');
+    assert.deepEqual(ledgerTypes(sb), ['build', 'deploy', 'rollback']);
+    writeFileSync(ledgerFile(sb), 'broken\n');
+    r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-image'), 'app:new');
+    assert.match(r.out, /WARN: ledger: rollback not recorded/);
+  } finally { done(sb); }
+});
+
+test('a /1 manifest (built before the ledger) deploys after an explicit adopt line', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relold1', 'app:new', { record: false });
+    const v1 = JSON.parse(readFileSync(m, 'utf8'));
+    v1.schema = 'polutek-release-manifest/1'; delete v1.gates; delete v1.artifacts;
+    const body = `${JSON.stringify(v1, null, 2)}\n`;
+    writeFileSync(m, body); writeFileSync(`${m}.sha256`, `${createHash('sha256').update(body).digest('hex')}  manifest.json\n`);
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    ledgerCli(sb, 'append', '--type', 'adopt', '--manifest', m, '--note', 'built before K06-P5');
+    r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /"type":"adopt"/);
+    assert.match(r.out, /proof: schema \/1 \(built before K06-P5\)/);
+  } finally { done(sb); }
 });

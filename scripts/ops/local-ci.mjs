@@ -70,6 +70,8 @@ const CAPACITY = opts.jobs ?? CPUS;
 // Context: HEAD, base, changed files, CI env.
 
 const head = git('rev-parse', 'HEAD').out;
+// Tree of HEAD: the release manifest binds this report to the released content (squash merge = new commit, same tree).
+const tree = git('rev-parse', 'HEAD^{tree}').out;
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD').out;
 const dirty = git('status', '--porcelain', '--untracked-files=no').out !== '';
 const baseRef = opts.base;
@@ -564,6 +566,7 @@ const verdict = summarize(ordered, { strict: opts.strict });
 const report = {
   ok: verdict.ok,
   head,
+  tree,
   branch,
   dirty,
   base,

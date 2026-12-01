@@ -18,7 +18,12 @@
 #   RB_LOCATION (default: location of this server), RB_MIN_CORES=4, RB_MIN_MEM_GB=8, RB_TTL_MIN=90,
 #   RB_PROD_IP (default: this server's public IPv4), RB_EXTRA_SSH_CIDRS (comma list),
 #   RB_GATE (default: npm ci + prisma generate + tsc on tsconfig.typecheck.json, see lib/gate.mjs),
-#   RB_MIN_FREE_GB=8, RB_DOCKER_MATCH=1 (install the same Docker version as here), RB_LOAD_RATE (e.g. 50m, needs pv).
+#   RB_MIN_FREE_GB=8, RB_DOCKER_MATCH=1 (install the same Docker version as here), RB_LOAD_RATE (e.g. 50m, needs pv),
+#   RB_CI_REPORT (local CI report .claude/local-ci-last.json made on exactly this commit's tree: recorded in the manifest
+#   as gates.local_ci; a report that failed, is dirty or covers another tree stops the build before any machine exists),
+#   RB_LEDGER (default $RB_HOME/ledger.jsonl).
+# Release proof (K06-P5): the manifest (schema /2) lists the sha256 of every artifact and image, the commit, the time
+#   and the gate results; its sha256 is appended to the hash-chained ledger, which release-deploy.sh checks.
 # Trial runs (T3): RB_NO_LOAD=1 builds and compresses the images on the builder (size and time measured) but sends
 #   nothing to this server: no docker load, no manifest (summary in $RB_HOME/<tag>/no-load.json).
 #   RB_VM_CHECK=<file> runs that bash script on the builder after the images are built (env TAG, SHA; output in
@@ -131,6 +136,7 @@ log "disk: ${free} GB free"
 if [[ ! -d "$RB_REPO" ]]; then log "cloning $RB_GIT_URL -> $RB_REPO"; git clone -q --mirror "$RB_GIT_URL" "$RB_REPO"; fi
 if [[ "${RB_FETCH:-1}" == "1" ]]; then git -C "$RB_REPO" fetch -q --prune origin 2>/dev/null || git -C "$RB_REPO" fetch -q --prune || die "git fetch failed"; fi
 sha="$(git -C "$RB_REPO" rev-parse --verify -q "$ref^{commit}")" || die "commit $ref not found in $RB_REPO"
+tree="$(git -C "$RB_REPO" rev-parse --verify -q "$sha^{tree}")" || die "no tree for $sha"
 main_ref="$(git -C "$RB_REPO" rev-parse --verify -q origin/main || git -C "$RB_REPO" rev-parse --verify -q refs/heads/main || true)"
 if [[ "${RB_ALLOW_NOT_MAIN:-0}" != "1" ]]; then
   [[ -n "$main_ref" ]] && git -C "$RB_REPO" merge-base --is-ancestor "$sha" "$main_ref" || die "$sha is not on main (RB_ALLOW_NOT_MAIN=1 to override)"
@@ -143,6 +149,16 @@ else
 fi
 mapfile -t refs < <(jget "$refs_json" 'Object.values(d).join("\n")')
 log "commit $sha, tag $tag"
+
+# 2b. Local CI result for this exact content (optional, checked before any money is spent).
+if [[ -n "${RB_CI_REPORT:-}" ]]; then
+  [[ -r "$RB_CI_REPORT" ]] || die "RB_CI_REPORT: cannot read $RB_CI_REPORT"
+  ci="$(node "$RELEASE_LIB/manifest.mjs" local-ci --report "$RB_CI_REPORT" --tree "$tree" --out "$facts/local-ci.json")" \
+    || die "local CI report does not cover this release (see above); nothing built"
+  log "local CI: $ci"
+else
+  log "WARN: no RB_CI_REPORT: the manifest records only the builder gate (gates.local_ci = null)"
+fi
 
 # 3. Public build args (explicit allowlist) -> build-args file for the builder.
 : > "$work/build-args"; chmod 600 "$work/build-args"
@@ -237,7 +253,7 @@ else
   git -C "$RB_REPO" archive --format=tar "$sha" | tee >(sha256sum | cut -d' ' -f1 > "$work/src.sha") | zstd -q -T0 \
     | vm 'mkdir -p /build/src && zstd -dq | tar -x -C /build/src'
   for _ in $(seq 1 20); do [[ -s "$work/src.sha" ]] && break; sleep 0.5; done
-  printf '{"files":%s,"archive_sha256":"%s","git_archive":"%s"}' "$files" "$(cat "$work/src.sha")" "$sha" > "$facts/source.json"
+  printf '{"files":%s,"archive_sha256":"%s","git_archive":"%s","tree":"%s"}' "$files" "$(cat "$work/src.sha")" "$sha" "$tree" > "$facts/source.json"
   vm 'umask 077; cat > /build/build-args' < "$work/build-args"
   log "source sent ($files files) in $(( $(date +%s) - t_src )) s"
   # 7. Gate: RB_GATE (default: npm ci + prisma generate + type check) in a clean Node 22 container. A failing gate
@@ -344,6 +360,11 @@ out="$RB_HOME/$tag"; mkdir -p "$out"
 cp "$work/build-args" "$out/build-args.public"; chmod 644 "$out/build-args.public"
 node "$RELEASE_LIB/manifest.mjs" create --facts "$facts" --out "$out/manifest.json" >/dev/null
 log "manifest: $out/manifest.json"
+# 13. Ledger: the manifest's sha256 (and tag, commit, image IDs) as the next hash-chained line. Without it
+#     release-deploy.sh refuses the release, so a failure here fails the build.
+rec="$(ledger append --type build --manifest "$out/manifest.json")" \
+  || die "manifest written but NOT recorded in the ledger $RB_LEDGER: release-deploy.sh will refuse it (docs: RELEASE-PROCESS.md, Dowód wydania)"
+log "ledger: $rec"
 log "timings (s): $(cat "$facts/timings.json")"
 if [[ "$mode" == probe ]]; then
   docker rmi release-probe:test >/dev/null && log "probe image release-probe:test removed from this server"
