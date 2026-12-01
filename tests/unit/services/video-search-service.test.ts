@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from "@/tests/helpers/legacy-access-tier";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessTier, VideoStatus } from "@prisma/client";
 
@@ -61,7 +62,7 @@ describe("VideoSearchService", () => {
     findMany.mockResolvedValue([
       row({ id: "public", title: "Szukaj", tier: AccessTier.PUBLIC }),
       row({ id: "logged", title: "Szukaj", tier: AccessTier.LOGGED_IN }),
-      row({ id: "legacy", title: "Szukaj", tier: AccessTier.PATRON }),
+      row({ id: "legacy", title: "Szukaj", tier: LEGACY_PATRON_TIER }),
     ]);
 
     const results = await VideoSearchService.searchPublicVideos("szukaj");

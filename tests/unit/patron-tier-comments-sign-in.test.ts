@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { listVideoComments } from '@/lib/modules/comments/application/list-video-comments.use-case';
 import { createAppContext } from '@/lib/modules/shared/app-context';
@@ -53,7 +54,7 @@ describe('PATRON tier comments need sign-in only', () => {
       prismaMock.video.findFirst.mockResolvedValue({
         id: 'v1',
         creatorId: 'c1',
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         status: VideoStatus.PUBLISHED,
         creator: { id: 'c1', status: 'ACTIVE' },
       });

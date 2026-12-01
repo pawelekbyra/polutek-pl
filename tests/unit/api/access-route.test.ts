@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET } from '@/app/api/access/route';
@@ -55,14 +56,14 @@ describe('GET /api/access', () => {
   it('still returns 200 with the denial reason/tier when access is denied (not an HTTP error)', async () => {
     vi.mocked(checkVideoAccess).mockResolvedValue({
       ok: true,
-      data: { hasAccess: false, reason: 'LOGIN_REQUIRED', requiredTier: AccessTier.PATRON },
+      data: { hasAccess: false, reason: 'LOGIN_REQUIRED', requiredTier: LEGACY_PATRON_TIER },
     } as any);
 
     const res = await GET(makeRequest('?videoId=vid_1'));
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body).toEqual({ hasAccess: false, reason: 'LOGIN_REQUIRED', requiredTier: AccessTier.PATRON });
+    expect(body).toEqual({ hasAccess: false, reason: 'LOGIN_REQUIRED', requiredTier: LEGACY_PATRON_TIER });
   });
 
   it('returns a 500 if checkVideoAccess throws unexpectedly', async () => {

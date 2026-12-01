@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { checkVideoAccess } from '@/lib/modules/access/application/check-video-access.use-case';
 import { createAppContext } from '@/lib/modules/shared/app-context';
@@ -35,7 +36,7 @@ describe('PATRON tier needs sign-in only', () => {
     id: 'v1',
     creatorId: mainChannel.id,
     status: VideoStatus.PUBLISHED,
-    tier: AccessTier.PATRON,
+    tier: LEGACY_PATRON_TIER,
     publishedAt: new Date(now.getTime() - 1000),
     creator: { id: mainChannel.id, status: 'ACTIVE' },
   };

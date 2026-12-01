@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { updateAdminVideo } from '@/lib/modules/video';
 import { createAppContext } from '@/lib/modules/shared/app-context';
@@ -47,7 +48,7 @@ describe('updateAdminVideo use-case', () => {
 
   it('returns VIDEO_INVALID_HERO if trying to hero a PATRON video', async () => {
     mockPrisma.video.findUnique.mockResolvedValue({ id: 'v1', creatorId: 'c1', tier: 'PUBLIC', status: 'PUBLISHED' });
-    const result = await updateAdminVideo({ id: 'v1', isMainFeatured: true, tier: AccessTier.PATRON }, ctx);
+    const result = await updateAdminVideo({ id: 'v1', isMainFeatured: true, tier: LEGACY_PATRON_TIER }, ctx);
     expect(result.ok).toBe(false);
     if (!result.ok) {
         expect(result.error.code).toBe('VIDEO_INVALID_HERO');

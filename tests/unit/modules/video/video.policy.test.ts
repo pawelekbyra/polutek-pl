@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect } from 'vitest';
 import { VideoPolicy } from '@/lib/modules/video/domain/video.policy';
 import { AccessTier, VideoStatus } from '@prisma/client';
@@ -73,7 +74,7 @@ describe('VideoPolicy', () => {
       expect(VideoPolicy.canBeHero({
         title: 'Title',
         slug: 'slug',
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         status: VideoStatus.PUBLISHED,
         asset: validAsset,
         activePlaybackRoute: activeRoute
@@ -95,7 +96,7 @@ describe('VideoPolicy', () => {
       const video = {
         title: 'Title',
         slug: 'slug',
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         status: VideoStatus.DRAFT,
         asset: validAsset,
         activePlaybackRoute: activeRoute

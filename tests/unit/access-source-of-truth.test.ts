@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VideoContentService } from '@/lib/modules/video/infrastructure/video-content.service';
 import { prisma as mockPrisma } from '@/lib/prisma';
@@ -48,7 +49,7 @@ describe('Access Source of Truth (#1036)', () => {
     // Mock video: PATRON tier
     vi.mocked(mockPrisma.video.findFirst).mockResolvedValue({
       id: videoId,
-      tier: AccessTier.PATRON,
+      tier: LEGACY_PATRON_TIER,
       status: VideoStatus.PUBLISHED,
       creatorId: mainChannelId,
       creator: { status: 'ACTIVE' }
@@ -80,7 +81,7 @@ describe('Access Source of Truth (#1036)', () => {
     // Support grants nothing (CLAUDE.md §4.4): sign-in alone opens PATRON-tier videos.
     vi.mocked(mockPrisma.video.findFirst).mockResolvedValue({
       id: 'patron-video-id',
-      tier: AccessTier.PATRON,
+      tier: LEGACY_PATRON_TIER,
       status: VideoStatus.PUBLISHED,
       creatorId: mainChannelId,
       creator: { status: 'ACTIVE' }
@@ -104,7 +105,7 @@ describe('Access Source of Truth (#1036)', () => {
 
     vi.mocked(mockPrisma.video.findFirst).mockResolvedValue({
       id: videoId,
-      tier: AccessTier.PATRON,
+      tier: LEGACY_PATRON_TIER,
       status: VideoStatus.PUBLISHED,
       creatorId: mainChannelId,
       creator: { status: 'ACTIVE' }

@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getAdminVideoDiagnostics } from '@/lib/modules/video/application/get-admin-video-diagnostics.use-case';
 import { getAdminVideoDetails } from '@/lib/modules/video/application/get-admin-video-details.use-case';
@@ -100,7 +101,7 @@ describe('Admin Video Details & Diagnostics', () => {
         title: 'Video',
         slug: 'slug',
         status: VideoStatus.PUBLISHED,
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         videoUrl: 'https://bucket.s3.amazonaws.com/raw.mp4',
         asset: null
       };
@@ -123,7 +124,7 @@ describe('Admin Video Details & Diagnostics', () => {
         title: 'Video',
         slug: 'slug',
         status: VideoStatus.PUBLISHED,
-        tier: AccessTier.PATRON,
+        tier: LEGACY_PATRON_TIER,
         videoUrl: 'https://bucket.s3.amazonaws.com/raw.mp4',
         asset: { provider: 'SELF_HLS', processingState: 'PROCESSING', isPrimary: true, objectKey: 'videos/v1/v/v1' }
       };

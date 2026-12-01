@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AccessTier, CommentStatus, VideoStatus } from '@prisma/client';
 import { createVideoComment } from '@/lib/modules/comments/application/create-video-comment.use-case';
@@ -41,7 +42,7 @@ describe('Comments write access on PATRON-tier videos (sign-in only, no PatronGr
     slug: 'patron-video',
     creatorId: mainChannel.id,
     status: VideoStatus.PUBLISHED,
-    tier: AccessTier.PATRON,
+    tier: LEGACY_PATRON_TIER,
     publishedAt: new Date(now.getTime() - 1000),
     creator: { id: mainChannel.id, userId: 'creator-1', status: 'ACTIVE' },
   };

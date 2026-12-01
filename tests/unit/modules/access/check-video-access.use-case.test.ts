@@ -1,3 +1,4 @@
+import { LEGACY_PATRON_TIER } from '@/tests/helpers/legacy-access-tier';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { checkVideoAccess } from '@/lib/modules/access/application/check-video-access.use-case';
 import { createAppContext } from '@/lib/modules/shared/app-context';
@@ -132,7 +133,7 @@ describe('checkVideoAccess Use Case Matrix', () => {
   });
 
   describe('leftover PATRON tier value (two levels since 2026-10-04: read as LOGGED_IN)', () => {
-    const patronVideo = { ...baseVideo, tier: AccessTier.PATRON };
+    const patronVideo = { ...baseVideo, tier: LEGACY_PATRON_TIER };
 
     it('denies guest with LOGIN_REQUIRED and reports LOGGED_IN as the required level', async () => {
       mockPrisma.video.findFirst.mockResolvedValue(patronVideo);
@@ -418,7 +419,7 @@ describe('checkVideoAccess Use Case Matrix', () => {
     });
 
     it("gives the same answer for the id", async () => {
-      mockPrisma.video.findFirst.mockResolvedValue({ ...upcoming, tier: AccessTier.PATRON });
+      mockPrisma.video.findFirst.mockResolvedValue({ ...upcoming, tier: LEGACY_PATRON_TIER });
       mockPrisma.user.findUnique.mockResolvedValue({ id: "u1", isDeleted: false });
       const result = await checkVideoAccess({ videoIdOrSlug: upcoming.id }, createCtx({ type: "user", userId: "u1" }));
       expect(result.ok && result.data.hasAccess).toBe(true);
