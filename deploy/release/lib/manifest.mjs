@@ -6,7 +6,10 @@
 //                                     fails if an image ID or revision label differs between the builder and this server
 //   verify --manifest FILE            sidecar sha256 matches, every image exists locally with the recorded ID and labels
 //   env    --manifest FILE            print APP_IMAGE=... lines (validated refs) for release-deploy.sh
-//   local-ci --report F --tree T --out F   summary of a local CI report bound to git tree T (release-build.sh, RB_CI_REPORT)
+//   local-ci --report F --tree T --out F   summary of a local CI report bound to git tree T
+//   ci-gate --report F --tree T --out-dir D --allow-no-ci 0|1 --reason R --by U --strict 0|1
+//                                     release-build.sh (K06-P7): valid report -> D/local-ci.json, or the recorded
+//                                     emergency exception -> D/override.json, otherwise exit 1 (nothing built)
 // The manifest's sha256 is also recorded in the append-only ledger (lib/ledger.mjs), checked by release-deploy.sh.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -112,28 +115,58 @@ export function buildArtifacts({ source, transfer, buildArgs, gate, images }) {
   return list;
 }
 
+// Gates of scripts/ops/local-ci.mjs that a release report must have run and PASSED (K06-P7). The other gates may be
+// SKIP only for a reason outside the code: no Docker / network / ffmpeg (skipKind "env") or not selected by the mode
+// (build, admin-build without --build). Those SKIPs are listed in the manifest (`skipped`). strict: every gate PASS.
+export const RELEASE_CI_GATES = Object.freeze(['prisma', 'ci-parity', 'migrations', 'unit', 'typecheck', 'typecheck-all',
+  'lint', 'architecture', 'hotspots', 'strict-escapes', 'env']);
+
 /**
  * Summary of a local CI report (scripts/ops/local-ci.mjs, .claude/local-ci-last.json) bound to the released commit.
  * `tree` is the git tree of the released commit: the report counts only when it was made on exactly that content
- * (squash merge = new commit, same tree), on a clean worktree, and passed.
+ * (squash merge = new commit, same tree), on a clean worktree, passed, was not narrowed (--only / --skip) and every
+ * release gate (RELEASE_CI_GATES; with `strict` every gate) has PASS. No gate may be FAIL or SKIP after a failed dependency.
  */
-export function localCiFacts(report, { tree, reportSha256 }) {
+export function localCiFacts(report, { tree, reportSha256, strict = false }) {
   const errors = [];
   if (!report || typeof report !== 'object') return { facts: null, errors: ['local CI report is not JSON'] };
   if (report.ok !== true) errors.push(`local CI did not pass (failed: ${(report.failed || []).join(', ') || '?'})`);
   if (report.dirty) errors.push('local CI ran on a dirty worktree');
   if (!report.tree) errors.push('local CI report has no tree hash (made by an older local-ci.mjs)');
   else if (report.tree !== tree) errors.push(`local CI ran on tree ${String(report.tree).slice(0, 12)}, the release is tree ${String(tree).slice(0, 12)}`);
+  const results = Array.isArray(report.results) ? report.results : [];
+  const narrowed = ['only', 'skip'].filter((k) => Array.isArray(report.options?.[k]) && report.options[k].length);
+  if (narrowed.length) errors.push(`local CI run was narrowed (--${narrowed.join(', --')}): a release needs the whole set of gates`);
+  const failed = results.filter((r) => r.status === 'FAIL').map((r) => r.id);
+  if (failed.length) errors.push(`local CI gates FAILED: ${failed.join(', ')}`);
+  const depSkips = results.filter((r) => r.status === 'SKIP' && r.skipKind === 'dep').map((r) => r.id);
+  if (depSkips.length) errors.push(`local CI gates not run after a failed dependency: ${depSkips.join(', ')}`);
+  const byId = new Map(results.map((r) => [r.id, r]));
+  const required = strict ? results.map((r) => r.id) : RELEASE_CI_GATES;
+  const notPass = required.filter((id) => byId.get(id)?.status !== 'PASS' && !failed.includes(id) && !depSkips.includes(id));
+  if (notPass.length) errors.push(`local CI gates without PASS: ${notPass.map((id) => `${id} (${byId.get(id)?.status || 'missing'})`).join(', ')}`);
   const facts = {
     ok: errors.length === 0,
     head: report.head ?? null,
     tree: report.tree ?? null,
     started_at: report.startedAt ?? null,
     report_sha256: reportSha256,
+    strict: strict === true,
     options: report.options ? Object.keys(report.options).filter((k) => report.options[k] === true).sort() : [],
-    results: (report.results || []).map((r) => ({ id: r.id, status: r.status })),
+    results: results.map((r) => ({ id: r.id, status: r.status })),
+    skipped: results.filter((r) => r.status === 'SKIP').map((r) => r.id),
   };
   return { facts, errors };
+}
+
+/**
+ * Emergency exception (RB_ALLOW_NO_CI=1): a release built without a valid local CI report. Recorded in the manifest
+ * (`override`) and, through it, in the ledger entry; release-deploy.sh --check shows it. The reason is mandatory.
+ */
+export function noCiOverride({ reason, at = new Date().toISOString(), by = null, report = null }) {
+  const text = String(reason ?? '').replace(/[\r\n\t]+/g, ' ').trim();
+  if (text.length < 10) return { error: 'RB_ALLOW_NO_CI=1 needs RB_NO_CI_REASON with a real reason (at least 10 characters)' };
+  return { override: { kind: 'no_local_ci', reason: text.slice(0, 300), at, by: by || null, report_error: report ? String(report).slice(0, 300) : null } };
 }
 
 /** Rules for the proof of a /2 manifest; a full release must have passed its builder gate. */
@@ -153,6 +186,13 @@ export function validateProof(m) {
     for (const n of ['source.tar', 'images.tar.zst']) if (!byName.has(n)) errors.push(`proof: artifact ${n} missing`);
     if (m?.gates?.builder?.ok !== true) errors.push('proof: builder gate did not pass');
     if (m?.gates?.local_ci && m.gates.local_ci.ok !== true) errors.push('proof: local CI recorded but not passed');
+  }
+  if (m?.override != null) {
+    const o = m.override;
+    if (o?.kind !== 'no_local_ci' || !String(o?.reason || '').trim() || Number.isNaN(Date.parse(o?.at || ''))) {
+      errors.push('proof: override must have kind no_local_ci, a reason and a time');
+    }
+    if (m?.gates?.local_ci) errors.push('proof: override recorded although local CI is recorded too');
   }
   return errors;
 }
@@ -225,6 +265,8 @@ function main() {
           seconds: gate.seconds ?? null, cmd: gate.cmd ?? null, log_sha256: gate.log_sha256 ?? null } : null,
         local_ci: readJson(f('local-ci.json'), null),
       },
+      // K06-P7: emergency release without a valid local CI report (RB_ALLOW_NO_CI=1): who, when, why. null = none.
+      override: readJson(f('override.json'), null),
       artifacts: buildArtifacts({ source, transfer, buildArgs, gate, images }),
     };
     const errs = validateManifest(manifest);
@@ -259,6 +301,35 @@ function main() {
     if (errors.length) throw new Error(`local CI report ${a.report}: ${errors.join('; ')}`);
     writeFileSync(a.out, `${JSON.stringify(facts)}\n`, { mode: 0o644 });
     process.stdout.write(`${JSON.stringify({ ok: true, results: facts.results.length, report_sha256: facts.report_sha256 })}\n`);
+    return;
+  }
+  if (cmd === 'ci-gate') {
+    // release-build.sh (K06-P7): a full release needs a valid local CI report (--report) for exactly --tree, or the
+    // recorded emergency exception (--allow-no-ci 1 --reason TEXT). Writes local-ci.json or override.json to --out-dir.
+    const strict = a.strict === '1';
+    let reportError = null;
+    if (a.report) {
+      if (!existsSync(a.report)) reportError = `cannot read ${a.report}`;
+      else {
+        const raw = readFileSync(a.report);
+        let report = null;
+        try { report = JSON.parse(raw.toString('utf8')); } catch { /* reported by localCiFacts */ }
+        const { facts, errors } = localCiFacts(report, { tree: a.tree, reportSha256: sha256(raw), strict });
+        if (!errors.length) {
+          writeFileSync(path.join(a['out-dir'], 'local-ci.json'), `${JSON.stringify(facts)}\n`, { mode: 0o644 });
+          process.stdout.write(`${JSON.stringify({ ok: true, local_ci: { report: a.report, results: facts.results.length, skipped: facts.skipped, report_sha256: facts.report_sha256 } })}\n`);
+          return;
+        }
+        reportError = `local CI report ${a.report}: ${errors.join('; ')}`;
+      }
+    } else reportError = 'no local CI report (RB_CI_REPORT)';
+    if (a['allow-no-ci'] !== '1') {
+      throw new Error(`${reportError}. A release needs a passing local CI report on exactly this tree; emergency only: RB_ALLOW_NO_CI=1 RB_NO_CI_REASON="<why>"`);
+    }
+    const { override, error } = noCiOverride({ reason: a.reason, by: a.by, report: reportError });
+    if (error) throw new Error(error);
+    writeFileSync(path.join(a['out-dir'], 'override.json'), `${JSON.stringify(override)}\n`, { mode: 0o644 });
+    process.stdout.write(`${JSON.stringify({ ok: true, override })}\n`);
     return;
   }
   if (cmd === 'env') {

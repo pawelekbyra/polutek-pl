@@ -10,6 +10,9 @@
 #                origin/<galaz> scalonej z origin/main; scala tylko przy PASS i tylko ten sam commit
 #                (--match-head-commit), a tabela wynikow trafia do opisu scalenia.
 #                LOCAL_CI_ARGS="--full" przekazuje opcje do local-ci (domyslnie: --build).
+#                Raport zostaje w .claude/local-ci-reports/<drzewo>.json (CI_REPORT_DIR), a po scaleniu, gdy
+#                origin/main ma testowane drzewo, trafia na serwer do /opt/serwerek/releases/ci-reports/
+#                (CI_REPORT_UPLOAD=0 wylacza): release-build.sh wymaga go od K06-P7 (RELEASE-PROCESS.md).
 #   SKIP_CI=1    bez zadnego sprawdzania (wywolujacy sam uruchomil testy, typecheck i lint).
 #
 # Wymaga: gh (zalogowany), ssh z aliasem `serwerek` (SERWEREK.md, rozdz. 7; skrypt zakłada GitHub i `gh`, projekt go nie używa). Nie wypisuje sekretow.
@@ -20,6 +23,8 @@ PR="${1:?brak numeru PR}"; BR="${2:?brak galezi}"; TAG="${3:?brak prefiksu tagu}
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 MERGE_ARGS=()
+KEEP_DIR="${CI_REPORT_DIR:-$PWD/.claude/local-ci-reports}"   # kept local CI reports, one per git tree (K06-P7)
+CI_TREE=""
 
 # Runs local-ci on origin/$BR (+ origin/main). In place when this checkout is exactly that commit,
 # clean and already contains origin/main; otherwise in a temporary worktree with its own npm ci.
@@ -57,7 +62,34 @@ local_ci() {
   [ "$rc" -eq 0 ] || { echo "Lokalne CI: kod $rc, nie scalam"; return 2; }
 
   MERGE_ARGS=(--match-head-commit "$sha" --body "$(printf 'PR #%s, galaz %s\n\n%s\n' "$PR" "$BR" "$(cat "$dir/.claude/local-ci-last.md")")")
-  echo "Lokalne CI: PASS"
+  # K06-P7: the report is the proof release-build.sh requires; keep it (the temporary worktree is removed on exit).
+  CI_TREE=$(node -e 'process.stdout.write(require(process.argv[1]).tree||"")' "$report")
+  [ -n "$CI_TREE" ] || { echo "Lokalne CI: raport bez drzewa git (stary local-ci.mjs), nie scalam"; return 2; }
+  mkdir -p "$KEEP_DIR"
+  cp "$report" "$KEEP_DIR/$CI_TREE.json" && cp "$dir/.claude/local-ci-last.md" "$KEEP_DIR/$CI_TREE.md" \
+    || { echo "Lokalne CI: nie zapisalem raportu w $KEEP_DIR, nie scalam"; return 2; }
+  echo "Lokalne CI: PASS (raport: $KEEP_DIR/$CI_TREE.json)"
+}
+
+# K06-P7: after the merge, the kept report goes to the server as /opt/serwerek/releases/ci-reports/<tree>.json, where
+# release-build.sh finds it by the tree of the commit it builds. Only when origin/main has exactly the tested tree
+# (squash merge of the tested merge commit); otherwise the release needs a new local CI run on main. Best effort:
+# a failed upload does not undo the merge (copy it by hand: scp <raport> serwerek:/opt/serwerek/releases/ci-reports/).
+upload_ci_report() {
+  [ -n "${CI_TREE:-}" ] || return 0
+  [ "${CI_REPORT_UPLOAD:-1}" = "1" ] || { echo "Raport CI: bez wysylki (CI_REPORT_UPLOAD=0), lokalnie: $KEEP_DIR/$CI_TREE.json"; return 0; }
+  git fetch -q origin main
+  local main_tree
+  main_tree=$(git rev-parse "origin/main^{tree}")
+  if [ "$main_tree" != "$CI_TREE" ]; then
+    echo "Raport CI: origin/main ma drzewo ${main_tree:0:12}, testowane ${CI_TREE:0:12}: raport nie pasuje do wydania, uruchom local-ci na main"
+    return 0
+  fi
+  if ssh serwerek "umask 022; mkdir -p /opt/serwerek/releases/ci-reports && cat > /opt/serwerek/releases/ci-reports/$CI_TREE.json.tmp && mv -f /opt/serwerek/releases/ci-reports/$CI_TREE.json.tmp /opt/serwerek/releases/ci-reports/$CI_TREE.json" < "$KEEP_DIR/$CI_TREE.json"; then
+    echo "Raport CI: na serwerze /opt/serwerek/releases/ci-reports/$CI_TREE.json (release-build.sh znajdzie go sam)"
+  else
+    echo "Raport CI: wysylka nie powiodla sie; lokalnie: $KEEP_DIR/$CI_TREE.json"
+  fi
 }
 
 if [ -n "${LOCAL_CI:-}" ]; then
@@ -80,6 +112,7 @@ fi
 gh pr merge "$PR" --squash --admin "${MERGE_ARGS[@]}" 2>&1 | tail -1
 state=$(gh pr view "$PR" --json state --jq .state); echo "PR: $state"
 [ "$state" = "MERGED" ] || exit 3
+upload_ci_report
 [ "$MODE" = "--no-deploy" ] && exit 0
 
 git fetch -q origin main

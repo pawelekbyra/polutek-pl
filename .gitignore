@@ -30,6 +30,7 @@ thumbnail-r2-migration-*.json
 /.claude/local-ci-last.md
 /.claude/local-ci-logs/
 /.claude/local-ci-cache/
+/.claude/local-ci-reports/
 .vercel
 
 # Surowe artefakty audytu >300 KB trzymamy poza repo (lista: POMINIETE-ARTEFAKTY.md)

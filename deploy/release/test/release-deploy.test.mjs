@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -47,6 +47,19 @@ esac
 exit 0
 `;
 const FAKE_CURL = '#!/usr/bin/env bash\nprintf 200\n';
+// fake rclone (K06-P7 ledger anchor): objects in $FAKE_DIR/r2; $FAKE_DIR/rclone-down makes every call fail like an
+// unreachable R2. Each call is logged with whether the R2 key reached its environment (never its value).
+const FAKE_RCLONE = `#!/usr/bin/env bash
+F="$FAKE_DIR"; d="$F/r2"
+echo "$1 \${RCLONE_CONFIG_R2_ACCESS_KEY_ID:+key-in-env}" >> "$F/rclone-calls"
+[ -f "$F/rclone-down" ] && exit 1
+case "$1" in
+  lsf) [ -d "$d" ] || exit 3; inc=""; [ "$3" = --include ] && inc="$4"
+    for f in $(ls "$d"); do if [ -z "$inc" ] || [ "$f" = "$inc" ]; then echo "$f"; fi; done; exit 0 ;;
+  copyto) mkdir -p "$d"; n="$(basename "$3")"; [ -e "$d/$n" ] && exit 1; cp "$2" "$d/$n"; exit 0 ;;
+esac
+exit 1
+`;
 
 function sandbox({ images = [], healthy = [], state = {}, running = '' } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'release-deploy-'));
@@ -56,6 +69,8 @@ function sandbox({ images = [], healthy = [], state = {}, running = '' } = {}) {
   for (const d of [app, fake, bin, path.join(dir, 'rbhome')]) mkdirSync(d);
   writeFileSync(path.join(bin, 'docker'), FAKE_DOCKER); chmodSync(path.join(bin, 'docker'), 0o755);
   writeFileSync(path.join(bin, 'curl'), FAKE_CURL); chmodSync(path.join(bin, 'curl'), 0o755);
+  writeFileSync(path.join(bin, 'rclone'), FAKE_RCLONE); chmodSync(path.join(bin, 'rclone'), 0o755);
+  writeFileSync(path.join(fake, 'backup.env'), 'R2_ACCESS_KEY_ID=test-key\nR2_SECRET_ACCESS_KEY=test-secret\nR2_ENDPOINT=https://r2.invalid\n');
   writeFileSync(path.join(app, 'app.env'), 'X=1\n');
   writeFileSync(path.join(app, 'docker-compose.yml'), 'services: {}\n');
   writeFileSync(path.join(app, '.env'), 'SRH_TOKEN=keep-me\nAPP_IMAGE=stale:old\n');
@@ -75,7 +90,8 @@ function run(sb, args, { cwd = sb.dir, env = {} } = {}) {
       PATH: `${sb.bin}${path.delimiter}${process.env.PATH}`,
       FAKE_DIR: sb.fake, APP_DIR: sb.app, RB_HOME: sb.rbhome, BACKUP_DIR: path.join(sb.dir, 'backups'),
       SERWEREK_COMMON: '/nonexistent', RELEASE_FOREGROUND: '1', HEALTH_TIMEOUT: '1', START_SETTLE: '0',
-      RD_MIN_FREE_GB: '0', RD_BACKUP: 'dump', RD_PUBLIC_URL: 'http://127.0.0.1:9/health', ...env,
+      RD_MIN_FREE_GB: '0', RD_BACKUP: 'dump', RD_PUBLIC_URL: 'http://127.0.0.1:9/health',
+      RB_ANCHOR_ENV: path.join(sb.fake, 'backup.env'), RB_ANCHOR_REMOTE: 'R2:test-bucket/ledger-anchor', ...env,
     },
   });
   const rd = (f) => (existsSync(path.join(sb.app, f)) ? readFileSync(path.join(sb.app, f), 'utf8') : null);
@@ -161,7 +177,7 @@ test('relative manifest path is resolved against the current directory, not APP_
 
 // A release as release-build.sh leaves it: manifest (schema /2, with proof) + sidecar, recorded in the ledger
 // ($RB_HOME/ledger.jsonl) unless { record: false }.
-function makeManifest(sb, tag, appRef, { record = true, admin = '' } = {}) {
+function makeManifest(sb, tag, appRef, { record = true, admin = '', override = null } = {}) {
   const refs = { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1', ...(admin ? { admin } : {}) };
   const inspect = Object.values(refs).map((ref, i) => ({ Id: `sha256:${String(i + 1).repeat(64)}`, RepoTags: [ref],
     Config: { Labels: { 'org.opencontainers.image.revision': REV } }, RootFS: { Layers: [] } }));
@@ -173,12 +189,24 @@ function makeManifest(sb, tag, appRef, { record = true, admin = '' } = {}) {
   writeFileSync(path.join(facts, 'transfer.json'), JSON.stringify({ sha256: 'b'.repeat(64), compressed_bytes: 10 }));
   writeFileSync(path.join(facts, 'gate.json'), JSON.stringify({ cmd: 'true', ok: true, exit_code: 0, seconds: 0, log_sha256: 'c'.repeat(64) }));
   writeFileSync(path.join(sb.fake, 'inspect.json'), JSON.stringify(inspect));
+  if (override) writeFileSync(path.join(facts, 'override.json'), JSON.stringify(override));
   const out = path.join(sb.rbhome, tag); mkdirSync(out, { recursive: true });
   const r = spawnSync('node', [path.join(releaseDir, 'lib', 'manifest.mjs'), 'create', '--facts', facts, '--out', path.join(out, 'manifest.json')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  if (record) ledgerCli(sb, 'append', '--type', 'build', '--manifest', path.join(out, 'manifest.json'));
+  if (record) {
+    ledgerCli(sb, 'append', '--type', 'build', '--manifest', path.join(out, 'manifest.json'));
+    anchorNow(sb);   // as release-build.sh does after its ledger line
+  }
   return path.join(out, 'manifest.json');
 }
+// Store the current ledger head in the fake R2 (what ledger_anchor_push uploads).
+function anchorNow(sb) {
+  const h = JSON.parse(ledgerCli(sb, 'head'));
+  mkdirSync(path.join(sb.fake, 'r2'), { recursive: true });
+  writeFileSync(path.join(sb.fake, 'r2', h.name), `{"seq":${h.entries},"hash":"${h.head}"}\n`);
+  return h;
+}
+const r2Objects = (sb) => (existsSync(path.join(sb.fake, 'r2')) ? readdirSync(path.join(sb.fake, 'r2')).sort() : []);
 
 const ledgerFile = (sb) => path.join(sb.rbhome, 'ledger.jsonl');
 function ledgerCli(sb, ...args) {
@@ -597,5 +625,259 @@ test('deploy-admin.sh ADMIN_NO_BUILD=1: a missing image is an error, nothing is 
     assert.match(r.stderr, /not on this server and ADMIN_NO_BUILD=1/);
     assert.equal(existsSync(path.join(sb.fake, 'builds')), false);
     assert.equal(existsSync(path.join(sb.fake, 'admin-starts')), false);
+  } finally { done(sb); }
+});
+
+// ---------- K06-P7: off-server anchor of the ledger head (R2) and the no-CI override ----------
+
+test('anchor: deploy and rollback store every new head in R2 with the R2 key from backup.env (never printed)', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'rela', 'app:new');
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /anchor: local head = R2 anchor \(entry 1\)/);
+    r = run(sb, [m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OK: app:new is live/);
+    assert.match(r.out, /anchor: e0001-00000002-[a-f0-9]{64}\.json stored in R2/);
+    r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(r2Objects(sb).map((n) => n.slice(0, 14)), ['e0001-00000001', 'e0001-00000002', 'e0001-00000003']);
+    assert.match(r.fk('rclone-calls'), /^lsf key-in-env$/m, 'credentials reach rclone through its environment');
+    assert.doesNotMatch(r.out, /test-key|test-secret/, 'R2 credentials are never printed');
+  } finally { done(sb); }
+});
+
+test('anchor: a ledger rewritten after the anchor (or truncated) stops deploy and --check; nothing changes', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relb', 'app:new');
+    // root rewrites the whole ledger with fresh, self-consistent hashes (same build line, another timestamp)
+    const line = JSON.parse(readFileSync(ledgerFile(sb), 'utf8'));
+    rmSync(ledgerFile(sb));
+    ledgerCli(sb, 'append', '--type', 'build', '--manifest', m);
+    assert.notEqual(JSON.parse(readFileSync(ledgerFile(sb), 'utf8')).hash, line.hash);
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /anchor: MISMATCH: entry 1: local hash .* differs from the R2 anchor .*ledger rewritten; nothing changed/);
+    r = run(sb, [m]);
+    assert.equal(r.status, 1, r.out);
+    assert.equal(r.fk('starts'), '', 'refused before any container was touched');
+    // truncated ledger: the anchor names an entry the local file no longer has
+    rmSync(path.join(sb.fake, 'r2'), { recursive: true });
+    anchorNow(sb);
+    ledgerCli(sb, 'append', '--type', 'deploy', '--manifest', m, '--image', 'app:new');
+    anchorNow(sb);
+    writeFileSync(ledgerFile(sb), `${readFileSync(ledgerFile(sb), 'utf8').split('\n')[0]}\n`);
+    r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /R2 anchor names entry 2, the local ledger has only 1: truncated or replaced/);
+  } finally { done(sb); }
+});
+
+test('anchor: R2 unreachable or no anchor yet is a warning for --check and deploy, and never blocks a rollback', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relc', 'app:new');
+    writeFileSync(path.join(sb.fake, 'rclone-down'), '');
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /WARN: anchor: R2 not reachable \(exit 1\), local chain NOT compared/);
+    assert.match(r.out, /CHECK ONLY: nothing changed \(warnings: ledger anchor\)/);
+    r = run(sb, [m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /WARN: anchor: e0001-00000002-.* NOT stored in R2/);
+    assert.match(r.out, /OK \(WITH WARNINGS\): app:new is live: .*ledger anchor/);
+    r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OK: rolled back to app:old/);
+    rmSync(path.join(sb.fake, 'rclone-down'));
+    rmSync(path.join(sb.fake, 'r2'), { recursive: true });
+    r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /WARN: anchor: no anchor in R2 for epoch 1 yet/);
+    // RB_ANCHOR=0 (other hosts): not compared, said so
+    r = run(sb, [m, '--check'], { env: { RB_ANCHOR: '0' } });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /anchor: off \(RB_ANCHOR=0\), not compared/);
+  } finally { done(sb); }
+});
+
+test('anchor: a rotated ledger (epoch 2) ignores the old anchors; putting the old ledger back is a mismatch', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'reld', 'app:new');   // epoch 1, anchored
+    const old = readFileSync(ledgerFile(sb), 'utf8');
+    rmSync(ledgerFile(sb));
+    writeFileSync(`${ledgerFile(sb)}.epoch`, '2\n');
+    ledgerCli(sb, 'append', '--type', 'adopt', '--manifest', m, '--note', 'new chain after rotation');
+    let r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /no anchor in R2 for epoch 2 yet \(R2 has anchors of the rotated epoch 1 only\)/);
+    anchorNow(sb);
+    r = run(sb, [m, '--check']);
+    assert.match(r.out, /anchor: local head = R2 anchor/);
+    writeFileSync(ledgerFile(sb), old); writeFileSync(`${ledgerFile(sb)}.epoch`, '1\n');
+    r = run(sb, [m, '--check']);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /R2 has anchors of ledger epoch 2, the local ledger is epoch 1/);
+  } finally { done(sb); }
+});
+
+test('override: a manifest built with RB_ALLOW_NO_CI=1 is visible in --check (reason, time, who) and in the ledger', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const override = { kind: 'no_local_ci', reason: 'hotfix: payment outage', at: '2026-12-01T12:00:00.000Z', by: 'root', report_error: 'no local CI report (RB_CI_REPORT)' };
+    const m = makeManifest(sb, 'rele', 'app:new', { override });
+    const entry = JSON.parse(readFileSync(ledgerFile(sb), 'utf8'));
+    assert.deepEqual(entry.override, { kind: 'no_local_ci', reason: 'hotfix: payment outage', at: '2026-12-01T12:00:00.000Z', by: 'root' });
+    const r = run(sb, [m, '--check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /local CI NONE \(override\)/);
+    assert.match(r.out, /WARN: OVERRIDE: built WITHOUT a valid local CI report \(by root at 2026-12-01T12:00:00.000Z: hotfix: payment outage\)/);
+    assert.match(r.out, /CHECK ONLY: nothing changed \(warnings: built without local CI\)/);
+  } finally { done(sb); }
+});
+
+// ---------- release-ledger.sh and release-install.sh (K06-P7) ----------
+
+function tool(sb, script, args, env = {}) {
+  const r = spawnSync('bash', [path.join(releaseDir, script), ...args], { cwd: sb.dir, encoding: 'utf8',
+    env: { ...process.env, PATH: `${sb.bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: sb.fake, RB_HOME: sb.rbhome,
+      RB_ANCHOR_ENV: path.join(sb.fake, 'backup.env'), RB_ANCHOR_REMOTE: 'R2:test-bucket/ledger-anchor', ...env } });
+  return { ...r, out: `${r.stdout}${r.stderr}` };
+}
+
+test('release-ledger.sh adopt: records a manifest from before the ledger once, anchors it; verify/anchor-check', { skip }, () => {
+  const sb = oneRelease();
+  try {
+    const m = makeManifest(sb, 'relf', 'app:new', { record: false });
+    let r = tool(sb, 'release-ledger.sh', ['adopt', m, 'sprzed K06-P5']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /"seq":1/);
+    assert.match(r.out, /anchor: e0001-00000001-.* stored in R2/);
+    r = tool(sb, 'release-ledger.sh', ['adopt', m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /"already":1/);
+    assert.match(r.out, /already in R2/);
+    assert.deepEqual(ledgerTypes(sb), ['adopt']);
+    assert.match(readFileSync(ledgerFile(sb), 'utf8'), /"note":"sprzed K06-P5"/);
+    r = tool(sb, 'release-ledger.sh', ['verify', m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /"recorded":\{"seq":1,"type":"adopt"/);
+    r = tool(sb, 'release-ledger.sh', ['anchor-check']);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /local head = R2 anchor/);
+  } finally { done(sb); }
+});
+
+test('release-install.sh: copies the tools (old copy kept), creates the ledger and makes it append-only', { skip }, () => {
+  const sb = sandbox();
+  try {
+    writeFileSync(path.join(sb.bin, 'chattr'), '#!/usr/bin/env bash\necho "$*" >> "$FAKE_DIR/chattr"\n'); chmodSync(path.join(sb.bin, 'chattr'), 0o755);
+    writeFileSync(path.join(sb.bin, 'lsattr'), '#!/usr/bin/env bash\necho "-----a--------e------- $1"\n'); chmodSync(path.join(sb.bin, 'lsattr'), 0o755);
+    const dst = path.join(sb.rbhome, 'tools', 'deploy', 'release');
+    mkdirSync(dst, { recursive: true }); writeFileSync(path.join(dst, 'old.txt'), 'x');
+    const r = tool(sb, 'release-install.sh', [dst]);
+    assert.equal(r.status, 0, r.out);
+    assert.ok(existsSync(path.join(dst, 'lib', 'ledger.mjs')));
+    assert.ok(existsSync(path.join(dst, 'release-ledger.sh')));
+    assert.match(r.out, /previous tools kept in .*release\.bak-\d{14}/);
+    assert.equal(readFileSync(ledgerFile(sb), 'utf8'), '', 'empty ledger created');
+    assert.equal(readFileSync(path.join(sb.fake, 'chattr'), 'utf8'), `+a ${ledgerFile(sb)}\n`);
+    assert.match(r.out, /append only \(lift for a rotation: chattr -a/);
+    assert.match(r.out, /"entries":0/);
+  } finally { done(sb); }
+});
+
+// ---------- release-build.sh: local CI is mandatory (K06-P7) ----------
+// Runs the real script up to the first Hetzner call: there is no token (RB_TOKEN_FILE missing), so a build that passes
+// the CI check stops at "HETZNER_API_TOKEN not found" without any network call; a refused build stops before that.
+
+function buildSandbox() {
+  const sb = sandbox();
+  const repo = path.join(sb.dir, 'repo');
+  mkdirSync(repo);
+  const git = (...a) => { const r = spawnSync('git', ['-C', repo, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  git('init', '-q', '-b', 'main');
+  writeFileSync(path.join(repo, 'a.txt'), 'a\n');
+  git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'one');
+  const tree = git('rev-parse', 'HEAD^{tree}');
+  const head = git('rev-parse', 'HEAD');
+  writeFileSync(path.join(sb.dir, 'build.env'), 'NEXT_PUBLIC_APP_NAME=x\n');
+  const gates = ['prisma', 'ci-parity', 'migrations', 'unit', 'typecheck', 'typecheck-all', 'lint', 'architecture', 'hotspots',
+    'strict-escapes', 'env', 'audit', 'postgres'];
+  const report = (over = {}) => ({ ok: true, head, tree, dirty: false, options: { build: true, only: [], skip: [] },
+    results: gates.map((id) => (id === 'postgres' ? { id, status: 'SKIP', skipKind: 'env' } : { id, status: 'PASS' })), ...over });
+  return { ...sb, repo, tree, report };
+}
+function build(sb, env = {}, args = ['main']) {
+  const r = spawnSync('bash', [path.join(releaseDir, 'release-build.sh'), ...args], { cwd: sb.dir, encoding: 'utf8',
+    env: { ...process.env, PATH: `${sb.bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: sb.fake, RB_HOME: sb.rbhome,
+      RB_REPO: sb.repo, RB_FETCH: '0', RB_ALLOW_NOT_MAIN: '1', RB_MIN_FREE_GB: '0', RB_PROD_IP: '192.0.2.1',
+      RB_BUILD_ENV: path.join(sb.dir, 'build.env'), RB_TOKEN_FILE: path.join(sb.dir, 'no-token'), RB_WORK_ROOT: sb.dir,
+      RELEASE_FOREGROUND: '1', SERWEREK_COMMON: '/nonexistent', RB_ANCHOR: '0', RB_CI_REPORT: '', RB_ALLOW_NO_CI: '',
+      RB_NO_CI_REASON: '', RB_CI_STRICT: '', ...env } });
+  return { ...r, out: `${r.stdout}${r.stderr}` };
+}
+const writeReport = (sb, name, rep) => { const f = path.join(sb.dir, name); writeFileSync(f, JSON.stringify(rep)); return f; };
+
+test('release-build.sh refuses a full build without a valid local CI report, before any Hetzner call', { skip }, () => {
+  const sb = buildSandbox();
+  try {
+    let r = build(sb);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /no local CI report \(RB_CI_REPORT\).*emergency only: RB_ALLOW_NO_CI=1/);
+    assert.match(r.out, /no valid local CI for this release .*nothing built/);
+    assert.doesNotMatch(r.out, /gc: removing|HETZNER_API_TOKEN/, 'refused before the API is called');
+    const skipTc = sb.report().results.map((x) => (x.id === 'typecheck-all' ? { id: x.id, status: 'SKIP' } : x));
+    for (const [name, rep, why] of [
+      ['other-tree.json', sb.report({ tree: 'f'.repeat(40) }), /ran on tree ffffffffffff/],
+      ['dirty.json', sb.report({ dirty: true }), /dirty worktree/],
+      ['failed.json', sb.report({ ok: false, failed: ['lint'] }), /did not pass \(failed: lint\)/],
+      ['narrowed.json', sb.report({ options: { only: ['unit'], skip: [] } }), /narrowed \(--only\)/],
+      ['skipped.json', sb.report({ results: skipTc }), /without PASS: typecheck-all \(SKIP\)/],
+    ]) {
+      r = build(sb, { RB_CI_REPORT: writeReport(sb, name, rep) });
+      assert.equal(r.status, 1, `${name}: ${r.out}`);
+      assert.match(r.out, why, name);
+      assert.doesNotMatch(r.out, /gc: removing/);
+    }
+    // RB_CI_STRICT=1: the postgres SKIP (no Docker) is not enough any more
+    r = build(sb, { RB_CI_REPORT: writeReport(sb, 'ok.json', sb.report()), RB_CI_STRICT: '1' });
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /without PASS: postgres \(SKIP\)/);
+  } finally { done(sb); }
+});
+
+test('release-build.sh accepts a valid report (also found by tree in ci-reports/) and goes on to the builder', { skip }, () => {
+  const sb = buildSandbox();
+  try {
+    let r = build(sb, { RB_CI_REPORT: writeReport(sb, 'ok.json', sb.report()) });
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /local CI: \{"ok":true,"local_ci":\{.*"skipped":\["postgres"\]/);
+    assert.match(r.out, /gc: removing expired builders/);
+    assert.match(r.out, /HETZNER_API_TOKEN not found/, 'stopped only at the (missing) Hetzner token');
+    mkdirSync(path.join(sb.rbhome, 'ci-reports'));
+    writeFileSync(path.join(sb.rbhome, 'ci-reports', `${sb.tree}.json`), JSON.stringify(sb.report()));
+    r = build(sb);
+    assert.match(r.out, new RegExp(`local CI report found for tree ${sb.tree.slice(0, 12)}`));
+    assert.match(r.out, /local CI: \{"ok":true/);
+  } finally { done(sb); }
+});
+
+test('release-build.sh RB_ALLOW_NO_CI=1: needs a reason; then the override is logged; a probe needs no report', { skip }, () => {
+  const sb = buildSandbox();
+  try {
+    let r = build(sb, { RB_ALLOW_NO_CI: '1' });
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /RB_ALLOW_NO_CI=1 needs RB_NO_CI_REASON/);
+    r = build(sb, { RB_ALLOW_NO_CI: '1', RB_NO_CI_REASON: 'payment outage, CI machine down' });
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /WARN: OVERRIDE \(RB_ALLOW_NO_CI=1\): released WITHOUT a valid local CI report.*"reason":"payment outage, CI machine down"/);
+    assert.match(r.out, /HETZNER_API_TOKEN not found/);
+    r = build(sb, {}, ['main', '--probe']);
+    assert.match(r.out, /probe: no local CI needed/);
   } finally { done(sb); }
 });

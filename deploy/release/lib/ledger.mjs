@@ -9,6 +9,9 @@
 //                                                               record what went live (release-deploy.sh, best effort)
 //   verify --ledger FILE [--manifest FILE]                      whole chain intact; with --manifest: it is recorded
 //                                                               (build/adopt) with the same sha256, tag, commit, images
+//   head --ledger FILE                                          entries, head hash, anchor object name (K06-P7)
+//   anchor-check --ledger FILE --listing FILE                   local chain vs the newest R2 anchor in the listing
+//                                                               (exit 1 only on a mismatch; lib/common.sh: ledger_anchor_*)
 // Docs: docs/operations/RELEASE-PROCESS.md ("Dowód wydania").
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -76,7 +79,64 @@ export function manifestFacts(manifestBytes) {
     manifest_schema: m.schema ?? null,
     images,
     gates_ok: m.gates?.builder?.ok ?? m.gate?.ok ?? null,
+    local_ci_ok: m.gates?.local_ci ? m.gates.local_ci.ok === true : null,
+    // K06-P7: an emergency release without local CI carries its reason and time into the ledger line.
+    override: m.override ? { kind: m.override.kind ?? null, reason: m.override.reason ?? null, at: m.override.at ?? null, by: m.override.by ?? null } : undefined,
   };
+}
+
+// ---------- off-server anchor (K06-P7) ----------
+// After every append the head (seq + hash) is stored as an object `ledger-anchor/e<epoch>-<seq>-<hash>.json` in R2
+// (bucket with a 14-day object lock: a written anchor cannot be changed or deleted from the server, so every anchor
+// gets its own name). release-deploy.sh --check compares the local chain with the newest anchor of its epoch.
+// Epoch = number in `<ledger>.epoch` (default 1). It goes up by one only when a broken ledger is deliberately
+// rotated (RELEASE-PROCESS.md): the anchors of the old chain stay in R2 and no longer apply.
+const ANCHOR_RE = /^e(\d{4})-(\d{8})-([a-f0-9]{64})\.json$/;
+
+/** Object name of the anchor for entry `seq` with hash `hash` in ledger epoch `epoch`. */
+export function anchorName(seq, hash, epoch = 1) {
+  if (!Number.isInteger(seq) || seq < 1 || !HEX64.test(hash || '')) throw new Error('anchor needs seq >= 1 and a sha256 hash');
+  if (!Number.isInteger(epoch) || epoch < 1 || epoch > 9999) throw new Error('anchor epoch must be 1..9999');
+  return `e${String(epoch).padStart(4, '0')}-${String(seq).padStart(8, '0')}-${hash}.json`;
+}
+
+/** Anchors in a listing (one object name per line, other names ignored): newest of `epoch` and the highest epoch seen. */
+export function newestAnchor(listing, epoch = 1) {
+  let best = null;
+  let maxEpoch = 0;
+  for (const raw of String(listing ?? '').split(/\r?\n/)) {
+    const m = ANCHOR_RE.exec(raw.trim().split('/').pop());
+    if (!m) continue;
+    const e = Number(m[1]);
+    maxEpoch = Math.max(maxEpoch, e);
+    if (e === epoch && (!best || Number(m[2]) > best.seq)) best = { epoch: e, seq: Number(m[2]), hash: m[3] };
+  }
+  return { anchor: best, maxEpoch };
+}
+
+/**
+ * Local chain (verifyChain result) against the newest off-server anchor of its epoch.
+ * status: "ok" (anchor = local head), "behind" (local chain has newer entries than the anchor: warning, the anchored
+ * prefix matches), "none" (no anchor yet: warning), "mismatch" (the entry the anchor names differs, the local ledger
+ * is shorter than the anchor, or R2 has anchors of a NEWER epoch: the ledger was rewritten, truncated or replaced).
+ */
+export function compareAnchor(chain, anchor, { epoch = 1, maxEpoch = 0 } = {}) {
+  if (maxEpoch > epoch) {
+    return { status: 'mismatch', message: `R2 has anchors of ledger epoch ${maxEpoch}, the local ledger is epoch ${epoch}: an older ledger was put back` };
+  }
+  if (!anchor) {
+    const older = maxEpoch && maxEpoch < epoch ? ` (R2 has anchors of the rotated epoch ${maxEpoch} only)` : '';
+    return { status: chain.count ? 'none' : 'ok', message: chain.count ? `no anchor in R2 for epoch ${epoch} yet${older}` : 'empty ledger, no anchor' };
+  }
+  if (anchor.seq > chain.count) {
+    return { status: 'mismatch', message: `R2 anchor names entry ${anchor.seq}, the local ledger has only ${chain.count}: truncated or replaced` };
+  }
+  const local = chain.entries[anchor.seq - 1]?.hash;
+  if (local !== anchor.hash) {
+    return { status: 'mismatch', message: `entry ${anchor.seq}: local hash ${String(local).slice(0, 12)}... differs from the R2 anchor ${anchor.hash.slice(0, 12)}...: ledger rewritten` };
+  }
+  if (anchor.seq < chain.count) return { status: 'behind', message: `anchored up to entry ${anchor.seq} of ${chain.count}; newer entries not anchored yet` };
+  return { status: 'ok', message: `local head = R2 anchor (entry ${anchor.seq})` };
 }
 
 /** Next entry after `chain` (result of verifyChain). Refuses to extend a broken chain. */
@@ -105,7 +165,15 @@ export function findRecorded(chain, facts) {
   return { entry: e };
 }
 
-const readText = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+const readText = (f) => (f && existsSync(f) ? readFileSync(f, 'utf8') : '');
+
+/** Epoch of the ledger (`<ledger>.epoch`, one integer; missing = 1). */
+export function ledgerEpoch(ledgerFile) {
+  const t = readText(`${ledgerFile}.epoch`).trim();
+  if (!t) return 1;
+  if (!/^\d{1,4}$/.test(t) || Number(t) < 1) throw new Error(`${ledgerFile}.epoch must hold one integer 1..9999`);
+  return Number(t);
+}
 
 function args(argv) {
   const o = {};
@@ -143,9 +211,26 @@ function main() {
     if (a.manifest) {
       const found = findRecorded(chain, manifestFacts(readFileSync(a.manifest)));
       if (found.error) throw new Error(found.error);
-      Object.assign(out, { recorded: { seq: found.entry.seq, type: found.entry.type, ts: found.entry.ts, hash: found.entry.hash } });
+      Object.assign(out, { recorded: { seq: found.entry.seq, type: found.entry.type, ts: found.entry.ts, hash: found.entry.hash,
+        ...(found.entry.override ? { override: found.entry.override } : {}) } });
     }
     process.stdout.write(`${JSON.stringify(out)}\n`);
+    return;
+  }
+  if (cmd === 'head') {
+    if (!chain.ok) throw new Error(`ledger chain is broken: ${chain.errors.join('; ')}`);
+    const epoch = ledgerEpoch(a.ledger);
+    process.stdout.write(`${JSON.stringify({ ok: true, entries: chain.count, head: chain.head, epoch, name: chain.count ? anchorName(chain.count, chain.head, epoch) : null })}\n`);
+    return;
+  }
+  if (cmd === 'anchor-check') {
+    // --listing FILE: object names under ledger-anchor/ (rclone lsf). Exit 0 for ok/behind/none, 1 for mismatch.
+    if (!chain.ok) throw new Error(`ledger chain is broken: ${chain.errors.join('; ')}`);
+    const epoch = ledgerEpoch(a.ledger);
+    const { anchor, maxEpoch } = newestAnchor(readText(a.listing), epoch);
+    const r = compareAnchor(chain, anchor, { epoch, maxEpoch });
+    process.stdout.write(`${JSON.stringify({ ...r, anchor, epoch, entries: chain.count })}\n`);
+    if (r.status === 'mismatch') process.exitCode = 1;
     return;
   }
   throw new Error(`unknown command '${cmd || ''}'`);

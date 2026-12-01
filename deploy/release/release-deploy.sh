@@ -27,6 +27,9 @@
 # Release proof (K06-P5): before anything changes (also with --check) the manifest must be recorded in the append-only
 #   ledger $RB_HOME/ledger.jsonl (lib/ledger.mjs: whole hash chain intact, same manifest sha256, tag, commit, image IDs).
 #   A successful deploy and every rollback add a line (best effort: a ledger problem never blocks a rollback).
+# K06-P7: deploy and --check also compare the local chain with its off-server anchor in R2 (lib/common.sh:
+#   ledger_anchor_check): a mismatch stops (nothing changed), R2 unreachable / no anchor is a warning. A manifest built
+#   with RB_ALLOW_NO_CI=1 shows "OVERRIDE ..." and a warning. Every new ledger line is anchored in R2 (best effort).
 # Admin panel (K06-P6): a manifest with an admin image (polutek-admin:<tag>) updates the panel after the app is healthy,
 #   through deploy-admin.sh <tag> (lock inherited, no build: the image comes from the release; its own health check and
 #   rollback to the previous panel image; state files .current-admin-image / .previous-admin-image, .env ADMIN_IMAGE).
@@ -197,7 +200,9 @@ release_of() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.ar
 ledger_note() { # $1 deploy|rollback, $2 manifest ("" = none), $3 app image
   local out
   if out="$(ledger append --type "$1" ${2:+--manifest "$2"} --image "$3" 2>&1)"; then log "ledger: $1 recorded $out"
-  else log "WARN: ledger: $1 not recorded: $out"; warnings+=("ledger"); fi
+  else log "WARN: ledger: $1 not recorded: $out"; warnings+=("ledger"); return 0; fi
+  # Off-server anchor of the new head (K06-P7); R2 down is a warning only.
+  if out="$(ledger_anchor_push 2>&1)"; then log "$out"; else log "WARN: $out"; warnings+=("ledger anchor"); fi
   return 0
 }
 
@@ -286,7 +291,18 @@ node "$RELEASE_LIB/manifest.mjs" verify --manifest "$manifest" >/dev/null || die
 proof="$(ledger verify --manifest "$manifest")" \
   || die "release proof does not verify (ledger $RB_LEDGER); nothing changed. Docs: RELEASE-PROCESS.md, Dowód wydania"
 log "ledger: $proof"
-log "proof: $(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const g=m.gates||{};process.stdout.write(m.schema.endsWith("/1")?"schema /1 (built before K06-P5): no artifacts list, builder gate ok="+(m.gate?.ok??"?"):(m.artifacts||[]).length+" artifacts with sha256, builder gate ok="+g.builder?.ok+", local CI "+(g.local_ci?"ok="+g.local_ci.ok+" ("+g.local_ci.results.length+" gates)":"not recorded"))' "$manifest")"
+log "proof: $(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const g=m.gates||{};process.stdout.write(m.schema.endsWith("/1")?"schema /1 (built before K06-P5): no artifacts list, builder gate ok="+(m.gate?.ok??"?"):(m.artifacts||[]).length+" artifacts with sha256, builder gate ok="+g.builder?.ok+", local CI "+(g.local_ci?"ok="+g.local_ci.ok+" ("+g.local_ci.results.length+" gates)":(m.override?"NONE (override)":"not recorded")))' "$manifest")"
+# K06-P7: emergency build without local CI (RB_ALLOW_NO_CI=1): shown here and in --check, never silent.
+override="$(jget "$proof" 'd.recorded&&d.recorded.override?("by "+(d.recorded.override.by||"?")+" at "+d.recorded.override.at+": "+d.recorded.override.reason):""')"
+if [[ -n "$override" ]]; then log "WARN: OVERRIDE: built WITHOUT a valid local CI report ($override)"; warnings+=("built without local CI"); fi
+# K06-P7: the local chain against its off-server anchor in R2. A mismatch (ledger rewritten, truncated or replaced) stops
+# the release; R2 unreachable / no anchor yet is only a warning. Rollback never runs this check.
+arc=0; anchor_msg="$(ledger_anchor_check)" || arc=$?
+case "$arc" in
+  0) log "$anchor_msg" ;;
+  1) die "$anchor_msg; nothing changed. Docs: RELEASE-PROCESS.md, Kotwica ledgera" ;;
+  *) log "WARN: $anchor_msg"; warnings+=("ledger anchor") ;;
+esac
 eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$manifest")"
 [[ -n "${APP_IMAGE:-}" && -n "${MIGRATOR_IMAGE:-}" ]] || die "manifest is not an app release (probe?)"
 summary="$RELEASE_TAG ($RELEASE_REVISION)"
@@ -297,7 +313,7 @@ log "release $summary verified; running now: ${prev_image:-none}"
 log "migration status:"
 status_out="$(MIGRATOR_IMAGE="$MIGRATOR_IMAGE" docker compose --profile tools run --rm -T migrate npx prisma migrate status 2>&1 || true)"
 sed 's/^/  /' <<<"$status_out" | grep -vE 'DATABASE_URL|postgres(ql)?://' | tail -n 25
-if [[ "$mode" == --check ]]; then summary="check $summary"; log "CHECK ONLY: nothing changed"; exit 0; fi
+if [[ "$mode" == --check ]]; then summary="check $summary"; log "CHECK ONLY: nothing changed${warnings:+ (warnings: ${warnings[*]})}"; exit 0; fi
 
 # 4. Backups: full nightly-style backup (offsite, encrypted) + quick local pre-deploy dump for this release.
 if [[ "$RD_BACKUP" == full ]]; then

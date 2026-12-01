@@ -32,6 +32,71 @@ ledger() {
   flock -w 60 "$RB_LEDGER.lock" node "$RELEASE_LIB/ledger.mjs" "$cmd" --ledger "$RB_LEDGER" "$@"
 }
 
+# Off-server anchor of the ledger head (K06-P7, lib/ledger.mjs: head / anchor-check). After every ledger line the head
+# (epoch, seq, hash) goes to R2 as its own object $RB_ANCHOR_REMOTE/e<epoch>-<seq>-<hash>.json: bucket serwerek-backups,
+# 14-day object lock, lifecycle 30 days. Same credentials and rclone setup as backup.sh (/etc/serwerek/backup.env:
+# R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT); no new secret. Nothing here ever blocks a rollback.
+#   ledger_anchor_push    0 = stored or already there, 1 = not stored (caller warns)
+#   ledger_anchor_check   0 = local head = anchor, 2 = warning (R2 unreachable, no anchor, newer entries), 1 = MISMATCH
+RB_ANCHOR="${RB_ANCHOR:-1}"                                    # 0 = off
+RB_ANCHOR_ENV="${RB_ANCHOR_ENV:-/etc/serwerek/backup.env}"
+RB_ANCHOR_REMOTE="${RB_ANCHOR_REMOTE:-R2:serwerek-backups/ledger-anchor}"
+
+# rclone with the R2 remote from environment variables, exactly as backup.sh: the keys are read from RB_ANCHOR_ENV and
+# exported in a subshell for ONE rclone run (never printed, never on a command line). rclone's own error text (it can
+# name the endpoint) is not passed on; the exit code is (3 = "directory not found": no anchor written yet).
+anchor_rclone() (
+  local k v
+  [[ -r "$RB_ANCHOR_ENV" ]] || { echo "cannot read $RB_ANCHOR_ENV" >&2; exit 90; }
+  command -v rclone >/dev/null || { echo "rclone not installed" >&2; exit 91; }
+  for k in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ENDPOINT; do
+    v="$(sed -n -E "s/^(export[[:space:]]+)?${k}=//p" "$RB_ANCHOR_ENV" | tail -n 1 | tr -d "\"'\r")"
+    [[ -n "$v" ]] || { echo "$k missing in $RB_ANCHOR_ENV" >&2; exit 92; }
+    export "RCLONE_CONFIG_R2_${k#R2_}=$v"
+  done
+  export RCLONE_CONFIG=/dev/null RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_REGION=auto \
+    RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+  timeout "${RB_ANCHOR_TIMEOUT:-30}" rclone "$@" --retries 2 --low-level-retries 3 -q 2>/dev/null
+)
+
+ledger_anchor_push() {
+  [[ "$RB_ANCHOR" == 1 ]] || { echo "anchor: off (RB_ANCHOR=$RB_ANCHOR)"; return 0; }
+  local h name tmp rc=0
+  h="$(node "$RELEASE_LIB/ledger.mjs" head --ledger "$RB_LEDGER" 2>&1)" || { echo "anchor: ledger head not readable: $h"; return 1; }
+  name="$(jget "$h" 'd.name')"
+  [[ -n "$name" ]] || { echo "anchor: empty ledger, nothing to anchor"; return 0; }
+  # Already there (the object lock refuses an overwrite anyway): done.
+  if anchor_rclone lsf "$RB_ANCHOR_REMOTE/" --include "$name" 2>/dev/null | grep -qxF "$name"; then
+    echo "anchor: $name already in R2"; return 0
+  fi
+  tmp="$(mktemp -d)"
+  printf '{"schema":"polutek-ledger-anchor/1","epoch":%s,"seq":%s,"hash":"%s","ts":"%s","host":"%s"}\n' \
+    "$(jget "$h" 'd.epoch')" "$(jget "$h" 'd.entries')" "$(jget "$h" 'd.head')" "$(date -u +%FT%TZ)" "$(hostname)" > "$tmp/$name"
+  anchor_rclone copyto "$tmp/$name" "$RB_ANCHOR_REMOTE/$name" || rc=$?
+  rm -rf "$tmp"
+  if (( rc != 0 )); then echo "anchor: $name NOT stored in R2 (rclone exit $rc)"; return 1; fi
+  echo "anchor: $name stored in R2"
+  return 0
+}
+
+ledger_anchor_check() {
+  [[ "$RB_ANCHOR" == 1 ]] || { echo "anchor: off (RB_ANCHOR=$RB_ANCHOR), not compared"; return 2; }
+  local tmp out rc=0 status
+  tmp="$(mktemp)"
+  anchor_rclone lsf "$RB_ANCHOR_REMOTE/" > "$tmp" || rc=$?
+  if (( rc == 3 )); then : > "$tmp"   # prefix does not exist yet: no anchor
+  elif (( rc != 0 )); then rm -f "$tmp"; echo "anchor: R2 not reachable (exit $rc), local chain NOT compared with the off-server copy"; return 2; fi
+  out="$(node "$RELEASE_LIB/ledger.mjs" anchor-check --ledger "$RB_LEDGER" --listing "$tmp" 2>&1)" || rc=$?
+  rm -f "$tmp"
+  status="$(jget "$out" 'd.status' 2>/dev/null || true)"
+  case "$status" in
+    ok) echo "anchor: $(jget "$out" 'd.message')"; return 0 ;;
+    behind|none) echo "anchor: $(jget "$out" 'd.message')"; return 2 ;;
+    mismatch) echo "anchor: MISMATCH: $(jget "$out" 'd.message')"; return 1 ;;
+    *) echo "anchor: not compared: $out"; return 2 ;;
+  esac
+}
+
 free_gb() { df -BG --output=avail "${1:-/}" | tail -n 1 | tr -dc '0-9'; }
 
 # Absolute path of an existing file (relative paths resolve against the CURRENT directory); prints nothing and
