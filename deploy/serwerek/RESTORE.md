@@ -1,6 +1,6 @@
 # Restore (serwerek backups)
 
-Copy of this file on the server: `/opt/serwerek/backups/RESTORE.md`. Full runbook: `docs/operations/SERWEREK.md`, section 23.
+Copy of this file on the server: `/opt/serwerek/backups/RESTORE.md`. Full runbook: `docs/operations/SERWEREK.md`, section 9; incident runbook: `docs/operations/RUNBOOK-AWARII.md`.
 
 ## What exists
 
