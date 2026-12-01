@@ -22,7 +22,7 @@ Obie konfiguracje Next (`next.config.mjs`, `apps/admin/next.config.mjs`) mają `
 
 Kontekst budowy obrazu nie zawiera `tests/` ani `docs/` (`.dockerignore`), więc build sprawdza typy kodu aplikacji, nie testów. Lokalny `next build` w pełnym repo sprawdza też testy (`tsconfig.json` je obejmuje) i może zgłosić błędy, których obraz nie zobaczy; typy testów pilnuje bramka `typecheck-all` (stan 2026-11-30: 83 błędy typów w `tests/`, żaden w kodzie aplikacji; do osobnego sprzątnięcia, nie blokuje obrazu).
 
-Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Raport z SHA źródeł i udany build nie stanowią jeszcze automatycznego powiązania wszystkich wyników z digest obrazu: pełne wymuszenie tego protokołu dla wspieranych ścieżek wydania pozostaje osobnym zakresem K06. Bez tych dowodów nie ogłaszać gotowości konkretnego wydania.
+Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Raport ma `head` i `tree` (drzewo git HEAD). Proces wydań wiąże go z obrazami: `RB_CI_REPORT=.claude/local-ci-last.json deploy/release/release-build.sh <sha>` zapisuje wynik bramek w `gates.local_ci` manifestu, tylko gdy raport przeszedł, był robiony na czystym worktree i na tym samym drzewie co wydawany commit (K06-P5, `docs/operations/RELEASE-PROCESS.md`, „Dowód wydania”). Bez tego raportu manifest ma tylko bramkę maszyny budującej; nie ogłaszać wtedy gotowości wydania na podstawie samego lokalnego CI.
 
 ## Scalanie bez GitHub Actions
 

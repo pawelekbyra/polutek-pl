@@ -22,6 +22,16 @@ hc() {
 # jget <json> <js expression on `d`>: tiny JSON reader (no jq on the server).
 jget() { node -e 'const d=JSON.parse(process.argv[1]); const v=(new Function("d","return ("+process.argv[2]+")"))(d); process.stdout.write(v===undefined||v===null?"":(typeof v==="object"?JSON.stringify(v):String(v)))' "$1" "$2"; }
 
+# Release ledger (lib/ledger.mjs): append-only, hash-chained proof of every manifest and deployment. One lock for all
+# writers (release-build.sh holds .build.lock, release-deploy.sh .deploy.lock: different locks, same ledger).
+#   ledger append --type build --manifest F | ledger verify [--manifest F]
+RB_LEDGER="${RB_LEDGER:-$RB_HOME/ledger.jsonl}"
+ledger() {
+  local cmd="$1"; shift
+  mkdir -p "$(dirname "$RB_LEDGER")"
+  flock -w 60 "$RB_LEDGER.lock" node "$RELEASE_LIB/ledger.mjs" "$cmd" --ledger "$RB_LEDGER" "$@"
+}
+
 free_gb() { df -BG --output=avail "${1:-/}" | tail -n 1 | tr -dc '0-9'; }
 
 # Absolute path of an existing file (relative paths resolve against the CURRENT directory); prints nothing and

@@ -6,13 +6,18 @@
 //                                     fails if an image ID or revision label differs between the builder and this server
 //   verify --manifest FILE            sidecar sha256 matches, every image exists locally with the recorded ID and labels
 //   env    --manifest FILE            print APP_IMAGE=... lines (validated refs) for release-deploy.sh
+//   local-ci --report F --tree T --out F   summary of a local CI report bound to git tree T (release-build.sh, RB_CI_REPORT)
+// The manifest's sha256 is also recorded in the append-only ledger (lib/ledger.mjs), checked by release-deploy.sh.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const SCHEMA = 'polutek-release-manifest/1';
+// /2 (K06-P5) adds the release proof: `artifacts` (sha256 of every artifact and image) and `gates` (result of the
+// builder gate and, when given, of local CI). /1 manifests (built before) still verify, deploy and roll back.
+export const SCHEMA = 'polutek-release-manifest/2';
+export const SCHEMAS = Object.freeze(['polutek-release-manifest/1', SCHEMA]);
 export const KINDS = Object.freeze({
   app: { repo: 'polutek-app', target: 'runner', envVar: 'APP_IMAGE' },
   migrator: { repo: 'polutek-migrator', target: 'migrator', envVar: 'MIGRATOR_IMAGE' },
@@ -58,7 +63,7 @@ export function compareImages({ refs, builder, local, sha }) {
 
 export function validateManifest(m) {
   const errors = [];
-  if (m?.schema !== SCHEMA) errors.push('unknown manifest schema');
+  if (!SCHEMAS.includes(m?.schema)) errors.push('unknown manifest schema');
   if (!SHA_RE.test(m?.revision || '')) errors.push('revision must be a full 40-char git sha');
   if (!/^[A-Za-z0-9._-]+$/.test(m?.tag || '')) errors.push('bad tag');
   const kinds = m?.mode === 'probe' ? PROBE_KINDS : KINDS;
@@ -67,6 +72,73 @@ export function validateManifest(m) {
     if (!img) { errors.push(`image ${kind} missing`); continue; }
     if (!REF_RE.test(img.ref || '')) errors.push(`image ${kind}: bad ref`);
     if (!ID_RE.test(img.id || '')) errors.push(`image ${kind}: bad id`);
+  }
+  if (m?.schema === SCHEMA) errors.push(...validateProof(m));
+  return errors;
+}
+
+// ---------- release proof (schema /2) ----------
+
+const HEX64 = /^[a-f0-9]{64}$/;
+
+/**
+ * Flat list of every artifact of the release with its sha256: the source archive (git archive of the commit), the
+ * compressed image stream that crossed the network, the public build args, the gate log and each image (its ID is
+ * the sha256 of the image config, i.e. a content hash). Missing facts are left out, never invented.
+ */
+export function buildArtifacts({ source, transfer, buildArgs, gate, images }) {
+  const list = [];
+  if (source?.archive_sha256) list.push({ name: 'source.tar', what: `git archive ${source.git_archive || ''}`.trim(), sha256: source.archive_sha256, files: source.files ?? null });
+  if (transfer?.sha256) list.push({ name: 'images.tar.zst', what: 'docker save | zstd (as sent and as received)', sha256: transfer.sha256, bytes: transfer.compressed_bytes ?? null });
+  if (buildArgs?.sha256) list.push({ name: 'build-args.public', what: 'public NEXT_PUBLIC_* build args', sha256: buildArgs.sha256 });
+  if (gate?.log_sha256) list.push({ name: 'gate.log', what: 'builder gate output', sha256: gate.log_sha256, bytes: gate.log_bytes ?? null });
+  for (const [kind, img] of Object.entries(images || {}).sort(([a], [b]) => a.localeCompare(b))) {
+    list.push({ name: `image:${kind}`, what: img.ref, sha256: String(img.id || '').replace(/^sha256:/, '') });
+  }
+  return list;
+}
+
+/**
+ * Summary of a local CI report (scripts/ops/local-ci.mjs, .claude/local-ci-last.json) bound to the released commit.
+ * `tree` is the git tree of the released commit: the report counts only when it was made on exactly that content
+ * (squash merge = new commit, same tree), on a clean worktree, and passed.
+ */
+export function localCiFacts(report, { tree, reportSha256 }) {
+  const errors = [];
+  if (!report || typeof report !== 'object') return { facts: null, errors: ['local CI report is not JSON'] };
+  if (report.ok !== true) errors.push(`local CI did not pass (failed: ${(report.failed || []).join(', ') || '?'})`);
+  if (report.dirty) errors.push('local CI ran on a dirty worktree');
+  if (!report.tree) errors.push('local CI report has no tree hash (made by an older local-ci.mjs)');
+  else if (report.tree !== tree) errors.push(`local CI ran on tree ${String(report.tree).slice(0, 12)}, the release is tree ${String(tree).slice(0, 12)}`);
+  const facts = {
+    ok: errors.length === 0,
+    head: report.head ?? null,
+    tree: report.tree ?? null,
+    started_at: report.startedAt ?? null,
+    report_sha256: reportSha256,
+    options: report.options ? Object.keys(report.options).filter((k) => report.options[k] === true).sort() : [],
+    results: (report.results || []).map((r) => ({ id: r.id, status: r.status })),
+  };
+  return { facts, errors };
+}
+
+/** Rules for the proof of a /2 manifest; a full release must have passed its builder gate. */
+export function validateProof(m) {
+  const errors = [];
+  if (Number.isNaN(Date.parse(m?.created || ''))) errors.push('proof: created is not a timestamp');
+  const arts = Array.isArray(m?.artifacts) ? m.artifacts : null;
+  if (!arts) return [...errors, 'proof: artifacts missing'];
+  for (const a of arts) if (!HEX64.test(a?.sha256 || '')) errors.push(`proof: artifact ${a?.name || '?'} has no sha256`);
+  const byName = new Map(arts.map((a) => [a.name, a]));
+  for (const [kind, img] of Object.entries(m?.images || {})) {
+    const a = byName.get(`image:${kind}`);
+    if (!a) errors.push(`proof: artifact image:${kind} missing`);
+    else if (`sha256:${a.sha256}` !== img.id) errors.push(`proof: artifact image:${kind} does not match images.${kind}.id`);
+  }
+  if (m?.mode !== 'probe') {
+    for (const n of ['source.tar', 'images.tar.zst']) if (!byName.has(n)) errors.push(`proof: artifact ${n} missing`);
+    if (m?.gates?.builder?.ok !== true) errors.push('proof: builder gate did not pass');
+    if (m?.gates?.local_ci && m.gates.local_ci.ok !== true) errors.push('proof: local CI recorded but not passed');
   }
   return errors;
 }
@@ -114,21 +186,32 @@ function main() {
     const { images, errors } = compareImages({ refs, builder: readJson(f('inspect-builder.json'), []),
       local: readJson(f('inspect-server.json'), []), sha: meta.revision });
     if (errors.length) throw new Error(`images do not match:\n  ${errors.join('\n  ')}`);
+    const source = readJson(f('source.json'), null);
+    const buildArgs = readJson(f('build-args.json'), null);
+    const gate = readJson(f('gate.json'), null);
+    const transfer = readJson(f('transfer.json'), null);
     const manifest = {
       schema: SCHEMA,
       tag: meta.tag,
       revision: meta.revision,
       mode: meta.mode,
       created: new Date().toISOString(),
-      source: readJson(f('source.json'), null),
-      build_args: readJson(f('build-args.json'), null),
+      source,
+      build_args: buildArgs,
       builder: readJson(f('builder.json'), null),
       versions: readJson(f('versions.json'), null),
-      gate: readJson(f('gate.json'), null),
-      transfer: readJson(f('transfer.json'), null),
+      gate,
+      transfer,
       timings_s: readJson(f('timings.json'), null),
       cost: readJson(f('cost.json'), null),
       images,
+      // Release proof (K06-P5): what passed before the images were built, and the sha256 of everything shipped.
+      gates: {
+        builder: gate ? { ok: gate.ok === true, exit_code: gate.exit_code ?? (gate.ok ? 0 : null), typecheck: gate.typecheck ?? false,
+          seconds: gate.seconds ?? null, cmd: gate.cmd ?? null, log_sha256: gate.log_sha256 ?? null } : null,
+        local_ci: readJson(f('local-ci.json'), null),
+      },
+      artifacts: buildArtifacts({ source, transfer, buildArgs, gate, images }),
     };
     const errs = validateManifest(manifest);
     if (errs.length) throw new Error(errs.join('; '));
@@ -151,6 +234,17 @@ function main() {
     }
     if (errors.length) throw new Error(errors.join('; '));
     process.stdout.write(`${JSON.stringify({ ok: true, tag: m.tag, revision: m.revision })}\n`);
+    return;
+  }
+  if (cmd === 'local-ci') {
+    // release-build.sh: RB_CI_REPORT -> facts/local-ci.json, or exit 1 when the report does not cover this release.
+    const raw = readFileSync(a.report);
+    let report = null;
+    try { report = JSON.parse(raw.toString('utf8')); } catch { /* reported below */ }
+    const { facts, errors } = localCiFacts(report, { tree: a.tree, reportSha256: sha256(raw) });
+    if (errors.length) throw new Error(`local CI report ${a.report}: ${errors.join('; ')}`);
+    writeFileSync(a.out, `${JSON.stringify(facts)}\n`, { mode: 0o644 });
+    process.stdout.write(`${JSON.stringify({ ok: true, results: facts.results.length, report_sha256: facts.report_sha256 })}\n`);
     return;
   }
   if (cmd === 'env') {

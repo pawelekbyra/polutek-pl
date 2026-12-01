@@ -22,6 +22,9 @@
 # Release pointers: $RB_HOME/.current-release / .previous-release name the manifests of the running / previous release.
 #   --rollback moves them too: to the manifest it rolled back to, or, when no manifest is given and none matches the image
 #   (image from the old deploy.sh), .current-release is removed. A second `--rollback` then goes back where it came from.
+# Release proof (K06-P5): before anything changes (also with --check) the manifest must be recorded in the append-only
+#   ledger $RB_HOME/ledger.jsonl (lib/ledger.mjs: whole hash chain intact, same manifest sha256, tag, commit, image IDs).
+#   A successful deploy and every rollback add a line (best effort: a ledger problem never blocks a rollback).
 # Telemetry: a real deploy / rollback is the job "deploy"; `--check` (changes nothing) is the job "deploy-check", so the
 #   admin panel does not count it as a deployment.
 # Shares .deploy.lock with deploy.sh / deploy-admin.sh. State files (.current-image, .previous-image, ...) are the same
@@ -177,6 +180,14 @@ point_release() {
 }
 release_of() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));process.stdout.write(m.tag)' "$1"; }
 
+# Ledger line for what went live; best effort (never fails a deploy or a rollback that already happened).
+ledger_note() { # $1 deploy|rollback, $2 manifest ("" = none), $3 app image
+  local out
+  if out="$(ledger append --type "$1" ${2:+--manifest "$2"} --image "$3" 2>&1)"; then log "ledger: $1 recorded $out"
+  else log "WARN: ledger: $1 not recorded: $out"; warnings+=("ledger"); fi
+  return 0
+}
+
 # ---------- --sync-env ----------
 if [[ "$arg1" == --sync-env ]]; then summary="sync-env"; write_env; exit 0; fi
 
@@ -213,6 +224,7 @@ if [[ "$arg1" == --rollback ]]; then
   [[ -n "${MIGRATOR_IMAGE:-}" ]] && printf '%s' "$MIGRATOR_IMAGE" > .current-migrator-image
   readiness_check; write_env
   if [[ -n "$target" && -f "$target" ]]; then point_release "$target"; else point_release "$(manifest_for_image "$APP_IMAGE")"; fi
+  ledger_note rollback "$(cat "$RB_HOME/.current-release" 2>/dev/null || true)" "$APP_IMAGE"
   log "OK: rolled back to $APP_IMAGE${warnings:+ (warnings: ${warnings[*]})}"
   exit 0
 fi
@@ -229,6 +241,11 @@ log "disk: ${free} GB free"
 
 # 2. Manifest + images: checksum of the manifest, every image present with the recorded ID and revision label.
 node "$RELEASE_LIB/manifest.mjs" verify --manifest "$manifest" >/dev/null || die "manifest/images do not verify; nothing changed"
+# 2b. Release proof: the manifest is the one recorded in the ledger at build time, and the ledger chain is intact.
+proof="$(ledger verify --manifest "$manifest")" \
+  || die "release proof does not verify (ledger $RB_LEDGER); nothing changed. Docs: RELEASE-PROCESS.md, Dowód wydania"
+log "ledger: $proof"
+log "proof: $(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const g=m.gates||{};process.stdout.write(m.schema.endsWith("/1")?"schema /1 (built before K06-P5): no artifacts list, builder gate ok="+(m.gate?.ok??"?"):(m.artifacts||[]).length+" artifacts with sha256, builder gate ok="+g.builder?.ok+", local CI "+(g.local_ci?"ok="+g.local_ci.ok+" ("+g.local_ci.results.length+" gates)":"not recorded"))' "$manifest")"
 eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$manifest")"
 [[ -n "${APP_IMAGE:-}" && -n "${MIGRATOR_IMAGE:-}" ]] || die "manifest is not an app release (probe?)"
 summary="$RELEASE_TAG ($RELEASE_REVISION)"
@@ -282,6 +299,7 @@ rc=0; start_optional collector COLLECTOR_IMAGE collector.env "$COLLECTOR_IMAGE" 
 readiness_check
 write_env
 point_release "$manifest"
+ledger_note deploy "$manifest" "$APP_IMAGE"
 
 # 7. Cleanup: keep the last KEEP_RELEASES releases; never touch an image a state file points at.
 protected=" "
