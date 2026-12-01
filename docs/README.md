@@ -4,8 +4,16 @@ Dla agenta AI albo człowieka, który zaczyna **bez żadnego kontekstu**. Dokume
 gdy zmienia się kod, dokument zmienia się (albo znika) w tym samym PR. Historia jest w git. Dokumentacja jest po polsku,
 kod i nazwy techniczne po angielsku.
 
+**Język:** kilka starszych dokumentów jest po angielsku i na razie tak zostaje (stan 2026-12-02):
+[`architecture/auth-better-auth.md`](architecture/auth-better-auth.md) (długi, ściśle związany z kodem),
+[`operations/EMAIL_SETUP.md`](operations/EMAIL_SETUP.md), [`operations/THIRD_PARTY_NOTICES.md`](operations/THIRD_PARTY_NOTICES.md)
+oraz historyczne [`operations/AGENT_ACCESS.md`](operations/AGENT_ACCESS.md), [`operations/GOOGLE_ACCESS.md`](operations/GOOGLE_ACCESS.md),
+[`operations/DNS_BACKUP_mail_2026-10-02.md`](operations/DNS_BACKUP_mail_2026-10-02.md); część raportów w `audit/` też.
+Nowe dokumenty piszemy po polsku; przy większej przeróbce angielskiego dokumentu tłumaczymy go w tym samym PR.
+
 ## Od czego zacząć (kolejność czytania)
 
+0. **Pierwszy raz przy produkcji?** [`operations/START.md`](operations/START.md): jedna strona: dostęp, wydanie od A do Z, rollback, kopie, awaria, stan faktyczny.
 1. [`../CLAUDE.md`](../CLAUDE.md): zasady, których nie wolno łamać (zgody właściciela, sekrety, niezmienniki §4.x). Obowiązkowo w całości.
 2. Ten plik do końca: architektura w jednej stronie, mapa katalogów, słownik.
 3. [`operations/STATUS.md`](operations/STATUS.md): co jest na produkcji, co jest otwarte, co czeka na właściciela.
@@ -16,7 +24,9 @@ Typowe zadania:
 
 | Chcę… | Czytaj |
 |---|---|
+| szybko ogarnąć produkcję (dostęp, wydanie, rollback, kopie, awaria) | [`operations/START.md`](operations/START.md) |
 | uruchomić projekt lokalnie | [Uruchomienie lokalne](#uruchomienie-lokalne) niżej |
+| zrozumieć klucze Stripe (Premium testowe, napiwki live) i przetestować napiwek | [`architecture/payments-and-tips.md`](architecture/payments-and-tips.md) („Klucze Stripe: Premium a napiwek”) |
 | przetestować zmianę przed PR | [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md), [`operations/CI.md`](operations/CI.md) |
 | wydać zmianę na produkcję (bez pytania o zgodę, z backupem i rollbackiem) | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) |
 | cofnąć wydanie | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) („Jak cofnąć”), tryb awaryjny: [`operations/SERWEREK.md`](operations/SERWEREK.md) §7 |
@@ -67,21 +77,37 @@ zewnętrzne: Stripe (płatności Premium, napiwki), Amazon SES (poczta, awaryjni
 
 ## Uruchomienie lokalne
 
+Potrzebne: Node 22 (`.nvmrc`) i Docker (na lokalnego Postgresa). Neon nie jest już używany; baza to zwykły PostgreSQL 17,
+taki sam jak na produkcji.
+
 ```bash
-npm ci                      # Node 22 (.nvmrc)
+npm ci                      # Node 22; postinstall robi też prisma generate
 cp .env.example .env        # wartości lokalne; prawdziwych sekretów nie ma i nie będzie w repo
-npx prisma generate
+
+# lokalny Postgres 17 w kontenerze (dane giną razem z kontenerem; tylko 127.0.0.1)
+docker run -d --name polutek-pg -e POSTGRES_USER=polutek -e POSTGRES_PASSWORD=polutek \
+  -e POSTGRES_DB=polutek -p 127.0.0.1:5432:5432 postgres:17
+# w .env (tak jest już w .env.example):
+#   DATABASE_URL="postgresql://polutek:polutek@localhost:5432/polutek"
+#   DATABASE_URL_UNPOOLED="postgresql://polutek:polutek@localhost:5432/polutek"   (wymagana, ta sama wartość)
+npx prisma migrate deploy   # schemat z prisma/migrations (jak na produkcji); nie używaj db push na wspólnych bazach
+
 npm run dev                 # strona: http://localhost:3000 ; panel: npm run admin:dev (port 3100)
 ```
 
-Pełne działanie (logowanie, wideo, płatności) wymaga lokalnego Postgresa (`DATABASE_URL`) i kluczy testowych; do testów
-nie są potrzebne: `local-ci` podstawia fikcyjne wartości z `ci.yml`, a bramka `postgres` startuje tymczasowy kontener.
+- Przykładowe dane (opcjonalnie): `npx tsx prisma/seed.ts` (kanał i konto ADMIN z `ADMIN_EMAIL`). Skrypt `npm run db:seed`
+  woła `ts-node`, którego nie ma w zależnościach; `tsx` jest. Seed nie był sprawdzany przy tej zmianie dokumentacji.
+- Sprzątanie: `docker rm -f polutek-pg`. Inny port, gdy 5432 jest zajęty: `-p 127.0.0.1:5433:5432` i `localhost:5433` w obu adresach.
+- Logowanie, wideo i płatności wymagają dodatkowo kluczy **testowych** (Google, Turnstile, Stripe `sk_test_`/`pk_test_`,
+  R2); bez nich strona startuje, ale te funkcje odpowiadają błędem. Panel lokalnie: `ADMIN_DEV_BYPASS_ACCESS=1` (opis w `.env.example`).
+- Do testów żadna z tych rzeczy nie jest potrzebna: `local-ci` podstawia fikcyjne wartości z `ci.yml`, a bramka `postgres`
+  sama startuje tymczasowy kontener.
 
 ## Testowanie
 
 - `node scripts/ops/local-ci.mjs` (zmiany względem `origin/main`) albo `--full` (wszystko, jak przed wydaniem): [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md). Raport z tego przebiegu jest **wymagany** do zbudowania wydania.
 - GitHub Actions `ci.yml` sprawdza każdy PR do `main` (bez sekretów, bez wydań): [`operations/CI.md`](operations/CI.md). PR zmieniający tylko `docs/**` i `*.md` nie uruchamia CI.
-- Bramki stałe: typecheck aplikacji i całego repo (`typecheck-all`, z testami) są zielone od 2026-12-01 i mają takie zostać. `audit` (zależności produkcyjne) był zielony po #2161, ale nowe ostrzeżenia pojawiają się same (stan 2026-12-01 wieczór: `ws` < 8.23, high): naprawiaj osobnym PR z zależnościami.
+- Bramki stałe: typecheck aplikacji i całego repo (`typecheck-all`, z testami) są zielone od 2026-12-01 i mają takie zostać. `audit` (zależności produkcyjne) jest zielony od #2165 (`ws` podniesiony do ^8.23); nowe ostrzeżenia pojawiają się same z czasem: naprawiaj je osobnym PR z zależnościami.
 - Dokumentacja: `npm run quality:docs` (ten sam test jest w `npm test`).
 
 ### Kontrola linków
@@ -95,7 +121,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 ## Wydanie, rollback, kopie
 
 - **Wydanie** (bez pytania o zgodę; backup przed, rollback w gotowości): PR scalony do `main` z raportem lokalnego CI → `release-build.sh <sha>` → `release-deploy.sh <manifest> --check` → `release-deploy.sh <manifest>`: [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md).
-- **Rollback:** `release-deploy.sh --rollback` (zawsze dozwolony, cofa kod, nie schemat bazy); tryb awaryjny `./deploy.sh x --rollback`. Po migracji niszczącej cofnięcie to przywrócenie zrzutu `pre-deploy-*`.
+- **Rollback:** `release-deploy.sh --rollback` (zawsze dozwolony, cofa kod, nie schemat bazy); tryb awaryjny `./deploy.sh x --rollback`. Agent cofa **własne** wydanie bez pytania, gdy weryfikacja po wydaniu się nie powiodła. Po migracji niszczącej cofnięcie to przywrócenie zrzutu `pre-deploy-*` (to już decyzja właściciela).
 - **Kopie:** baza produkcyjna co godzinę (RPO do 1 h, 48 h lokalnie, 30 dni w R2), pełna kopia nocna 02:30 (bazy, konfiguracja, sekrety szyfrowane `age`), zrzut przed każdym wydaniem, cotygodniowy test odtworzenia i `restore-drill.sh` na żądanie: [`operations/SERWEREK.md`](operations/SERWEREK.md) §9. Oryginały wideo i HLS w R2 **nie mają kopii**.
 
 ## Reguły pracy (skrót, pełne w CLAUDE.md)
@@ -155,8 +181,10 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 
 | Dokument | Opis |
 |---|---|
+| [`START.md`](operations/START.md) | jedna strona na zimny start: dostęp, wydanie od A do Z, rollback, kopie, pierwsze 5 minut awarii |
 | [`SERWEREK.md`](operations/SERWEREK.md) | runbook serwera: usługi, sieć, wdrożenie awaryjne, crony, kopie, alerty, sekrety (nazwy) |
 | [`RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) | wydania: budowa na maszynie tymczasowej, manifest, ledger, rollback |
+| [`archiwum/`](operations/archiwum/README.md) | historyczne kroki wyjęte z SERWEREK.md i RELEASE-PROCESS.md (wdrożenie K06-P7, próby T1–T14, stany z 2026-10) |
 | [`RUNBOOK-AWARII.md`](operations/RUNBOOK-AWARII.md) | co robić, gdy coś nie działa |
 | [`LOCAL-CI.md`](operations/LOCAL-CI.md) | lokalne CI i scalanie (`mergedeploy.sh`) |
 | [`CI.md`](operations/CI.md) | GitHub Actions dla PR |

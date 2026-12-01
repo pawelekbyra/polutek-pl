@@ -158,8 +158,8 @@ Część konta Cloudflare (2.1). Widżet chroni rejestrację, logowanie i reset 
 
 | Co | Cykl / termin | Źródło | Uwaga |
 |---|---|---|---|
-| Wygasanie kopii w R2 | co 15 dni od utworzenia pliku (blokada usuwania 14 dni) | `SERWEREK.md` rozdz. 9 | gdy serwer stoi, kopie znikają; **zimna kopia bez wygasania jest otwartą pracą** (np. comiesięczne pobranie najnowszego kompletu pięciu plików do pamięci offline) |
-| Kopia klucza `age` offline | jednorazowo, potem przy każdej zmianie klucza | `STATUS.md` („Czeka na właściciela” pkt 1) | do dziś niewykonane wg dokumentów |
+| Wygasanie kopii w R2 | 30 dni od utworzenia pliku (od 2026-11-25; blokada usuwania 14 dni) | `SERWEREK.md` rozdz. 9 | gdy serwer stoi, kopie znikają; **zimna kopia bez wygasania jest otwartą pracą** (np. comiesięczne pobranie najnowszego kompletu pięciu plików do pamięci offline) |
+| Kopia klucza `age` offline (menedżer haseł) | jednorazowo, potem przy każdej zmianie klucza | `STATUS.md` („Czeka na właściciela” pkt 3), `deploy/serwerek/RESTORE.md` | klucz jest dziś w trzech miejscach (serwerek, dwie kopie na komputerze właściciela); kopia offline zalecana |
 | Migawka konfiguracji Cloudflare (DNS, Access, tunel, Email Routing, reguły) | po każdej zmianie | `SERWEREK.md` rozdz. 15 (brak IaC) | do zimnej kopii; dziś tylko ręczne kopie w folderze sekretów |
 | Rotacja tokenów API (Cloudflare, Hetzner, Stripe, Resend, SES) | brak danych w repo o terminach i TTL tokenów | | token konta Cloudflare i klucze R2: sprawdź w konsoli, czy mają datę ważności |
 | Rotacja `BETTER_AUTH_SECRET` | tylko przy kompromitacji | `CLAUDE.md` §4.12 | wylogowuje wszystkich i blokuje konta z 2FA |

@@ -4,11 +4,11 @@ Jedyna lista otwartych prac. Aktualizuj ją w tym samym PR, który coś zamyka a
 trzymamy (są w git i w logu decyzji [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md)). **Przed uznaniem punktu za
 otwarty sprawdź stan faktyczny** (`git log origin/main`, `gh pr list`, serwer, DNS): ten plik bywa o krok za rzeczywistością.
 
-Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #2162).
+Ostatnia aktualizacja: 2026-12-02 (stan z `main` po #2166 i odczyt serwera; poprawki po teście zimnego startu).
 
 ## Jak wznowić pracę
 
-1. Przeczytaj [`../../CLAUDE.md`](../../CLAUDE.md) i [`../README.md`](../README.md) (mapa, słownik, reguły).
+1. Przeczytaj [`../../CLAUDE.md`](../../CLAUDE.md), [`../README.md`](../README.md) (mapa, słownik, reguły) i [`START.md`](START.md) (produkcja na jednej stronie).
 2. Właściciel pisze po polsku; pytaj go tylko o rzeczy z `CLAUDE.md` §0 (produkcja, wydatki, hasła, kasowanie).
 3. Gdy pyta „co słychać?”: skill `odprawa` ([`DAILY-BRIEFING.md`](DAILY-BRIEFING.md)).
 4. Praca: gałąź → PR → CI (GitHub + lokalne) → scalenie z raportem CI → wydanie bez pytania o zgodę, z backupem i rollbackiem ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md)).
@@ -17,33 +17,42 @@ Ostatnia aktualizacja: 2026-12-01 (porządek dokumentacji; stan z `main` po #216
 
 - `www.pawelperfect.com` na serwerku Hetzner **CX33** (4 vCPU, 8 GB RAM, 80 GB; powiększony z CPX22 2026-11-02), Docker za Cloudflare Tunnel, Postgres 17 i Redis lokalnie. Panel `admin.pawelperfect.com` (Cloudflare Access), PP Support, Odoo i eksperymenty na tym samym serwerze ([`../../deploy/serwerek/SERVER-README.md`](../../deploy/serwerek/SERVER-README.md)).
 - **Beta** (`noindex`, pusta mapa strony). **Premium**: tryb `stripe` na kluczach TESTOWYCH, widoczność `all`; napiwki (tylko dla Premium) na kluczach prawdziwych. Sprzedaż, wypłaty: wyłączone. Kanały: na zaproszenie.
-- **Wydania** idą nowym procesem (`deploy/release/`): na serwerze leżą manifesty `8095fe4e-b2611301809`, `330b2eda-b2611301821`, `6a84fc0e-b2612011245` (bieżące wydanie: `cat /opt/serwerek/releases/.current-release`). Narzędzia na serwerze są sprzed K06-P5: ledger, kotwica w R2 i obowiązkowy raport CI czekają na instalację (niżej).
+- **Wydania** idą procesem z `deploy/release/` (blok niżej). Bieżące wydanie: `7b83dce6-b2612012238` (#2166), poprzednie `95941e5d-b2612011654`.
 - **Kopie:** baza produkcyjna co godzinę (od 2026-11-30, RPO do 1 h), kopia nocna 02:30, test odtworzenia co tydzień i `restore-drill.sh`; wszystko szyfrowane `age` do R2 (30 dni). Oryginały wideo i HLS w R2 bez kopii.
 - **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **tylko w dryRun** od 2026-12-01.
 - **Poczta:** Amazon SES (główny), Resend (awaryjny); własny tor (mail-lab, `EMAIL_OWN_*`) wycofany.
-- **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` czerwony od wieczora 2026-12-01 przez nową lukę `ws` < 8.23 (high, poprawka dostępna: otwarta praca nr 0); GitHub Actions `ci.yml` działa na PR-ach do `main`.
+- **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` zielony od #2165 (`ws` ^8.23, GHSA-37g9-w4hg-h9qr); GitHub Actions `ci.yml` działa na PR-ach do `main`.
+- **Porządki 2026-12-01:** martwy kod mail-laba usunięty (#2166); pozostałości Vercela usunięte z repo (#2164), Vercel nie jest potrzebny.
+
+## Stan narzędzi na serwerze (stan faktyczny)
+
+Sprawdzone na serwerze 2026-12-02 (tylko odczyty); przed poleganiem na tym bloku sprawdź sam (polecenia w bloku o tej samej nazwie w [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) i w [`START.md`](START.md)).
+
+- **Narzędzia wydań K06-P5..P7 są zainstalowane** (`/opt/serwerek/releases/tools/deploy/release/`, z commita `95941e5d`): ledger działa (łańcuch zgodny, `chattr +a`), kotwica w R2 zgodna z lokalnym końcem łańcucha.
+- **Raport lokalnego CI jest wymagany** do pełnej budowy (`/opt/serwerek/releases/ci-reports/`); jedyny wyjątek to `RB_ALLOW_NO_CI=1` z powodem, widoczny w manifeście i ledgerze.
+- **Bieżące wydanie:** `7b83dce6-b2612012238` (`cat /opt/serwerek/releases/.current-release`).
+- **Kopie:** godzinowa, nocna, próba odtworzenia i test tygodniowy z wynikiem `ok` (jak sprawdzić: [`SERWEREK.md`](SERWEREK.md) §9).
+- `deploy.sh` na serwerze to tylko tryb awaryjny.
 
 ## Otwarte prace (kolejność proponowana)
 
 | # | Praca | Co dalej | Gdzie |
 |---|---|---|---|
-| 0 | Aktualizacja `ws` do >= 8.23 (luka high, bramka `audit` lokalnego CI blokuje raport do wydania) | osobny PR z `package-lock.json` | [`LOCAL-CI.md`](LOCAL-CI.md) |
-| 1 | Instalacja narzędzi wydań K06-P5..P7 na serwerze (ledger, `adopt` trzech manifestów, kotwica w R2, `chattr +a`) | kroki z „Wdrożenie K06-P7 na serwerze” | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
-| 2 | Crony kasujące z dryRun na żywo | przejrzeć wyniki dryRun, zgoda właściciela, każdy cron osobno | [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md) |
-| 3 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |
-| 4 | Raport flag produktu (K05-P1) | skrypt pokazujący stan przełączników produkcji | j.w. |
-| 5 | Ocena kopii plików wideo (R2 ma jedną kopię) | propozycja z kosztem, decyzja właściciela | [`SERWEREK.md`](SERWEREK.md) §9 |
-| 6 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
-| 7 | Etapy procesu wydań 0, 1, 6 (porządek dysku, osobny projekt Hetzner z własnym tokenem, `deploy.sh` tylko jako tryb awaryjny) | po kilku udanych wydaniach | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
-| 8 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
+| 1 | Crony kasujące z dryRun na żywo | przejrzeć wyniki dryRun, zgoda właściciela, każdy cron osobno | [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md) |
+| 2 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |
+| 3 | Raport flag produktu (K05-P1) | skrypt pokazujący stan przełączników produkcji | j.w. |
+| 4 | Ocena kopii plików wideo (R2 ma jedną kopię) | propozycja z kosztem, decyzja właściciela | [`SERWEREK.md`](SERWEREK.md) §9 |
+| 5 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
+| 6 | Etapy procesu wydań 0 i 1 (porządek dysku; osobny projekt Hetzner z własnym tokenem) | etap 1 wymaga decyzji właściciela | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
+| 7 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
 
 ## Czeka na właściciela
 
 1. **Prawnik:** regulamin, polityka prywatności i `/regulamin-premium` zgodne z płatnym Premium (szkice: `docs/legal/`), analityka bez zgody (EDPB 2/2023, art. 399 PKE). Warunek sprzedaży Premium na żywo.
 2. **Sprzedaż Premium na prawdziwych kluczach:** nie przed 1.01.2027, po warunkach z [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md); osobna zgoda.
-3. **2FA i klucze:** TOTP/passkey na kontach (strona, Cloudflare, GitHub, Google, Stripe, PP Support); druga, offline kopia klucza `age` do kopii zapasowych.
+3. **2FA i klucze:** TOTP/passkey na kontach (strona, Cloudflare, GitHub, Google, Stripe, PP Support). Klucz prywatny `age` leży dziś na serwerze (`/root/.ai-secrets/age/`) i w dwóch kopiach na komputerze właściciela; zalecana dodatkowa kopia **offline** w menedżerze haseł ([`RESTORE.md`](../../deploy/serwerek/RESTORE.md)).
 4. **Rotacja sekretów** (część kluczy przechodziła przez wiele sesji agentów): plan i okno do ustalenia.
-5. **Vercel:** usunięcie pozostałych zasobów w panelu Vercel (Storage, projekt `polutek.pl`, tokeny) i martwego `BLOB_READ_WRITE_TOKEN` z `app.env`. Uwaga (2026-12-01): w projekcie `polutek-pl` podglądy wyłączone, właściciel odpina repozytorium (GitHub > Settings > Applications > Vercel > Configure); wcześniej PR-y dostawały podglądy Vercela (komentarze bota): do decyzji, czy je wyłączyć.
+5. **Vercel:** niepotrzebny, z repo usunięty (#2164). Projekt `polutek-pl` w panelu Vercel (i pozostałe zasoby: Storage, tokeny) właściciel kasuje sam; agent tego nie robi. Martwy `BLOB_READ_WRITE_TOKEN` w `app.env` do usunięcia przy najbliższej zmianie `app.env` (za zgodą).
 6. **Start publiczny** (zdjęcie `noindex`): wtedy Workers Paid (5 USD/mies.) i ewentualnie większy serwer ([`LOAD-TEST.md`](LOAD-TEST.md)).
 7. **Stare gałęzie i workflow:** ok. 70 starych gałęzi bez PR-ów oraz tymczasowe workflow GitHub („Security … (temporary)”, „Next 15 codemod audit”): do przejrzenia i usunięcia.
 

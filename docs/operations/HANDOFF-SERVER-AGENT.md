@@ -73,8 +73,8 @@ Własny zdalny serwer (opcjonalnie, decyzja właściciela): na innym serwerze `g
 | `pp-support.env`, `google-ai-agent.json`, `ops-actions.log` | dostęp do PP Support, klucz konta usługi Google (Workspace anulowany: nieaktualny), dziennik akcji operatora |
 
 Zasady: sekretów **nigdy nie wypisuj** (maskuj, pokazuj najwyżej długość), nie kopiuj do repo ani dokumentacji, nie wysyłaj poza serwer. Sekrety **aplikacji** (Better Auth, Google, Turnstile, HLS, baza)
-są w `/opt/serwerek/apps/polutek/app.env` i `admin.env`. **Uwaga o kluczu `age`:** jego obecność tu oznacza, że szyfrowanie kopii w R2 nie chroni przed przejęciem serwera; **zadbaj, żeby właściciel miał
-drugą kopię offline** (menedżer haseł), bo przy utracie serwera bez tego klucza kopie z R2 są nieczytelne.
+są w `/opt/serwerek/apps/polutek/app.env` i `admin.env`. **Klucz prywatny `age` (stan 2026-12-02):** leży w trzech miejscach: tu (`/root/.ai-secrets/age/`) oraz w dwóch kopiach na komputerze właściciela.
+Obecność na serwerze oznacza, że szyfrowanie kopii w R2 nie chroni przed przejęciem serwera. Zalecenie: właściciel trzyma dodatkowo kopię **offline** w menedżerze haseł. Ten sam opis: [`../../deploy/serwerek/RESTORE.md`](../../deploy/serwerek/RESTORE.md), [`SERWEREK.md`](SERWEREK.md) §9.
 
 **Nadal brakuje:** `GITHUB_TOKEN` (właściciel nie dostarczył; repo jest lokalne w `/opt/serwerek/repo`), prywatnego klucza SSH do serwera (jest tylko u właściciela, na serwerze niepotrzebny), Claude Code
 (uruchamia go właściciel), przeglądarki do kontroli wyglądu. Rejestrację administratora panelu robi właściciel ([`ADMIN-PANEL.md`](ADMIN-PANEL.md) rozdz. 2); link jednorazowy nie idzie na czat.

@@ -1,6 +1,6 @@
 # Napiwki i płatności (Stripe)
 
-Stan 2026-10-05, profil produktu zaktualizowany 2026-11-30 ([`../operations/DECYZJE-PRODUKTOWE.md`](../operations/DECYZJE-PRODUKTOWE.md)). Premium jest płatnym produktem (sekcja „Płatności strefy patrona” niżej); napiwek jest dobrowolny, **tylko dla posiadaczy aktywnego Premium** (docelowo sprawdzane także po stronie serwera: prace K05-P2), niczego nie odblokowuje, a ewidencja wspierających jest prywatna. Bez sprzedaży cudzych treści i bez wypłat.
+Stan 2026-10-05, profil produktu zaktualizowany 2026-11-30 ([`../operations/DECYZJE-PRODUKTOWE.md`](../operations/DECYZJE-PRODUKTOWE.md)). Premium jest płatnym produktem (sekcja „Płatności strefy patrona” niżej); napiwek jest dobrowolny, **tylko dla posiadaczy aktywnego Premium** (sprawdzane także po stronie serwera od #2144: 403 `PREMIUM_REQUIRED`), niczego nie odblokowuje, a ewidencja wspierających jest prywatna. Bez sprzedaży cudzych treści i bez wypłat.
 Źródło prawdy o nazwach: kod (`lib/modules/payments/`, `lib/modules/patron/`, `app/components/support/`). Audyt płatności: `../audit/2026-10-05/audit-payments.md`.
 
 ## Ewidencja wspierających (`PatronGrant`)
@@ -70,6 +70,41 @@ Kolumny `patronThresholdMinor` (martwa) i `patronBoxMinMinor` (liczy się jako m
 ## Pasek zbiórki
 
 Opis i źródło danych (liczy wszystkie udane napiwki kanału): `premieres-and-fundraising.md`.
+
+## Klucze Stripe: Premium a napiwek (stan faktyczny 2026-12-02)
+
+Na produkcji działają **dwa zestawy kluczy naraz** (wybór w `lib/payments/stripe-key-sets.ts`; opis zestawu premium:
+[`patron-zone.md`](patron-zone.md), „Osobne klucze Stripe dla kasy premium”):
+
+| Co | Zestaw | Tryb na produkcji | Pieniądze |
+|---|---|---|---|
+| Napiwek (`SupportModal`, `POST /api/checkout/create-intent`) | `STRIPE_*` | **live** (`sk_live_`) | prawdziwe |
+| Premium (kasa strefy patrona) | `PREMIUM_PASS_STRIPE_*` (kompletny zestaw ma pierwszeństwo przed `STRIPE_*`) | **testowy** (`sk_test_`), `PREMIUM_PASS_PAYMENTS=stripe`, widoczność `all` | żadne (karty testowe Stripe) |
+
+Jak to się łączy:
+
+- **Napiwek wymaga aktywnego Premium** (UI i serwer: `viewerPassState` w `create-intent`, 403 `PREMIUM_REQUIRED`).
+- **Premium kupiony kartą testową jest „aktywny” tak samo jak opłacony naprawdę.** `viewerPassState` patrzy na zapis
+  `xp.premium_pass:<userId>` i status płatności, nie na tryb klucza. Skutek: na produkcji każdy, kto przejdzie testową kasę
+  Premium, widzi „Napiwkuj”, a napiwek idzie już na kluczach **live**, czyli pobiera prawdziwe pieniądze z prawdziwej karty.
+  To świadomy stan przed startem (DECYZJE-PRODUKTOWE.md, profil produktu); zmiana reguły to decyzja właściciela.
+- Webhook rozróżnia zestawy (dwa sekrety, kontrola `livemode`), więc zdarzenie testowe nigdy nie domknie napiwku i odwrotnie.
+- Przejście Premium na klucze live: nie przed 1.01.2027 i tylko na zgodę właściciela (warunki: `DECYZJE-PRODUKTOWE.md`).
+  Wtedy zestaw `PREMIUM_PASS_STRIPE_*` usuwa się albo ustawia na live i oba produkty idą na prawdziwych kluczach.
+
+**Jak przetestować napiwek bez prawdziwych pieniędzy.** Na produkcji się nie da: napiwek zawsze idzie na `STRIPE_*` (live),
+a osobnego testowego zestawu dla napiwków nie ma. Drogi:
+
+1. **Automatycznie:** `tests/unit/modules/payments/checkout-route.test.ts` i `tests/postgres/tip-premium-gate.pg.test.ts`
+   (403 `PREMIUM_REQUIRED` bez aktywnego Premium), `tests/postgres/payments.pg.test.ts` (cykl płatności); uruchamia je
+   lokalne CI ([`../operations/LOCAL-CI.md`](../operations/LOCAL-CI.md)).
+2. **Ręcznie, lokalnie** ([Uruchomienie lokalne](../README.md#uruchomienie-lokalne)): w `.env` **testowe** `STRIPE_SECRET_KEY`,
+   `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` (np. z `stripe listen --forward-to localhost:3000/api/webhooks/stripe`),
+   `PREMIUM_PASS_EXPERIMENT=all`, `PREMIUM_PASS_VIDEO_SLUGS=<slug filmu z lokalnej bazy>` i `PREMIUM_PASS_PAYMENTS=stripe`,
+   bez zestawu `PREMIUM_PASS_STRIPE_*` (wtedy oba produkty idą na tych samych kluczach testowych).
+   Kup Premium kartą testową, potem „Napiwkuj” i zapłać kartą testową; sprawdź wiersz `Payment` (`SUCCEEDED`) i `PatronGrant`.
+3. **Na produkcji** tylko obserwacja: pierwszy żywy napiwek (prawdziwa, mała kwota, na zgodę właściciela, bo rusza pieniądze)
+   i jego webhook z kodem 200; zwrot z panelu (DP03: logowanie z ostatnich 10 minut).
 
 ## Płatności strefy patrona
 

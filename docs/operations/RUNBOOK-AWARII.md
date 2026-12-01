@@ -1,10 +1,10 @@
 # Runbook awarii: co robić, gdy coś nie działa
 
-Krótka ściąga dla agenta na dyżurze. Szczegóły są w dokumentach, do których prowadzą linki. Bez sekretów.
+Krótka ściąga dla agenta na dyżurze. Szczegóły są w dokumentach, do których prowadzą linki. Bez sekretów. Skrót całej obsługi (dostęp, wydanie, kopie): [`START.md`](START.md).
 
 ## Zasady na czas awarii
 
-1. **Najpierw odczyty, potem działanie.** Diagnoza (logi, `docker ps`, `curl`, `systemctl`) jest zawsze dozwolona. Każde działanie zmieniające produkcję (restart, rollback, baza, DNS, Access, tunel, Stripe) wymaga **wyraźnej zgody właściciela w czacie** ([`../../CLAUDE.md`](../../CLAUDE.md) §0). Wyjątek robią same skrypty: `release-deploy.sh`/`deploy.sh` cofają się automatycznie przy nieudanym health.
+1. **Najpierw odczyty, potem działanie.** Diagnoza (logi, `docker ps`, `curl`, `systemctl`) jest zawsze dozwolona. Każde działanie zmieniające produkcję (restart, baza, DNS, Access, tunel, Stripe, cofnięcie cudzego wydania) wymaga **wyraźnej zgody właściciela w czacie** ([`../../CLAUDE.md`](../../CLAUDE.md) §0). Wyjątki: skrypty `release-deploy.sh`/`deploy.sh` cofają się same przy nieudanym health, a **agent cofa własne wydanie bez pytania** (`release-deploy.sh --rollback`), gdy weryfikacja po tym wydaniu się nie powiodła; potem `ai-log` i informacja dla właściciela ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), „Jak cofnąć”). Przywrócenie bazy ze zrzutu zawsze za zgodą.
 2. Nic destrukcyjnego bez kopii: przed zmianą bazy `/opt/serwerek/scripts/backup.sh` (sprawdź `fail=0`), przed edycją pliku `cp -a plik plik.bak-<data>`.
 3. Każda zmiana na serwerze: `AI_AGENT=<nazwa> ai-log "co i dlaczego"`.
 4. Po awarii: krótki wpis w [`STATUS.md`](STATUS.md) (co się stało, co zostało otwarte), bez raportów sesji w repo.
@@ -32,7 +32,7 @@ tail -n 20 /var/log/serwerek/changes.log                       # kto i co ostatn
 
 | Objaw | Prawdopodobna przyczyna | Co zrobić (zmiany tylko za zgodą) |
 |---|---|---|
-| Strona nie działa po wydaniu | nowy obraz nie przechodzi health | skrypt sam wraca do ostatniego zdrowego obrazu; jeśli nie: `release-deploy.sh --rollback` ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) „Jak cofnąć”), tryb awaryjny `./deploy.sh x --rollback` ([`SERWEREK.md`](SERWEREK.md) §7) |
+| Strona nie działa po wydaniu | nowy obraz nie przechodzi health | skrypt sam wraca do ostatniego zdrowego obrazu; jeśli nie, a to Twoje wydanie: `release-deploy.sh --rollback` bez pytania ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) „Jak cofnąć”), tryb awaryjny `./deploy.sh x --rollback` ([`SERWEREK.md`](SERWEREK.md) §7) |
 | Stary obraz pada po rollbacku | migracja niszcząca usunęła kolumny | przywrócenie zrzutu `pre-deploy-<tag>-*.sql.gz` (decyduje właściciel: tracone są dane z okna wdrożenia), [`../architecture/db-cleanup-2026-10-05.md`](../architecture/db-cleanup-2026-10-05.md) |
 | `SITE DOWN` w logu wydania | żaden obraz nie wstał | `./deploy.sh <tag>` z `src/` znanego dobrego commita; sprawdź bazę (`docker compose logs db`) |
 | `www` 502/530 z Cloudflare, lokalnie 200 | tunel | `systemctl status cloudflared-serwerek`, `journalctl -u cloudflared-serwerek -n 50`; restart usługi za zgodą |
@@ -45,7 +45,7 @@ tail -n 20 /var/log/serwerek/changes.log                       # kto i co ostatn
 | Dysk > 80% | obrazy, cache budowania, logi | `docker image prune`, `docker builder prune` (za zgodą), stare `deploy-*.log` |
 | Timer `polutek-cron@*` failed | trasa cron zwróciła błąd | `journalctl -u 'polutek-cron@<nazwa>' -n 20`; crony kasujące działają w dryRun ([`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md)) |
 | Maszyna budująca wydanie została | przerwana budowa | `deploy/release/release-gc.sh --list`, potem `--all` (usuwa tylko zasoby `polutek-rb-*`) |
-| Cały serwer stracony | awaria Hetzner | [`SNAPSHOT-RESTORE.md`](SNAPSHOT-RESTORE.md) albo od zera z kopii R2: [`WAKE-UP.md`](WAKE-UP.md) (kopie w R2 żyją 30 dni; klucz `age` ma właściciel) |
+| Cały serwer stracony | awaria Hetzner | [`SNAPSHOT-RESTORE.md`](SNAPSHOT-RESTORE.md) albo od zera z kopii R2: [`WAKE-UP.md`](WAKE-UP.md) (kopie w R2 żyją 30 dni; klucz prywatny `age`: na serwerze w `/root/.ai-secrets/age/` i w dwóch kopiach na komputerze właściciela, [`../../deploy/serwerek/RESTORE.md`](../../deploy/serwerek/RESTORE.md)) |
 | Wyciek sekretu | sekret w repo, logu, czacie | natychmiast powiadom właściciela; rotacja wg dokumentu usługi (np. `BETTER_AUTH_SECRET`: [`../architecture/auth-better-auth.md`](../architecture/auth-better-auth.md)); nie usuwaj historii git bez decyzji |
 
 ## Po awarii

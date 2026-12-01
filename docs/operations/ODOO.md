@@ -67,7 +67,7 @@ Odtworzenie bazy z kopii `pre-*` / `manual-*` (jedna baza, bez CREATE DATABASE):
 
 Odtworzenie z nocnej kopii `pg-odoo-db-1-<ts>.sql.gz` (to `pg_dumpall`, zawiera `CREATE DATABASE`): ten sam początek (stop Odoo, `DROP DATABASE pawelperfect`), potem
 `gunzip -c pg-odoo-db-1-<ts>.sql.gz | docker exec -i odoo-db-1 psql -U odoo -d postgres` (komunikaty „role odoo already exists” są nieszkodliwe). Filestore: zatrzymaj Odoo, rozpakuj
-`tar xzf odoo-filestore-<ts>.tar.gz -C /opt/serwerek/data/odoo/odoo-data` i uruchom Odoo. Kopie offsite najpierw odszyfruj (procedura w `RESTORE.md`, klucz prywatny age jest tylko u właściciela).
+`tar xzf odoo-filestore-<ts>.tar.gz -C /opt/serwerek/data/odoo/odoo-data` i uruchom Odoo. Kopie offsite najpierw odszyfruj (procedura w `RESTORE.md`; klucz prywatny age leży na serwerze w `/root/.ai-secrets/age/` i w dwóch kopiach na komputerze właściciela (stan 2026-12-02)).
 
 **Nie zweryfikowano:** pełnego odtworzenia Odoo z nocnej kopii na świeżym kontenerze (cotygodniowy `serwerek-restore-test` dotyczy innych baz). Kroki wyżej wynikają ze skryptów i zachowania `pg_dump/pg_dumpall`; przed poleganiem na nich zrób próbę na kopii.
 
