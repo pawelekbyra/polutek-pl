@@ -90,7 +90,7 @@ Kod faz 2 (Treści, Społeczność, tłumaczenia, zapas serwera), 3 i A jest w `
 `architecture/admin-phase2-community.md` §6, `admin-phaseA.md` §11, `admin-phase3.md` §7. Wszystkie migracje przeszły czysto na PostgreSQL 16
 (testy integracyjne: 7 plików OK); Postgres 17 z produkcji nie był używany do testów, różnice składni dla tych migracji nie są oczekiwane, ale pierwsze `migrate deploy` na produkcji nadal jest sprawdzianem.
 
-1. **Przed wszystkim:** udane logowanie do nowego panelu przez Access (rozdz. 1b; rejestracja nie jest już potrzebna) i potwierdzone działanie faz 1 (Dzisiaj, System). Zrób `./scripts/backup.sh` i sprawdź, że kopia trafiła do R2.
+1. **Przed wszystkim:** udane logowanie do nowego panelu przez Access (rozdz. 1b; rejestracja nie jest już potrzebna) i potwierdzone działanie faz 1 (Dzisiaj, System). Zrób `/opt/serwerek/scripts/backup.sh` i sprawdź, że kopia trafiła do R2.
 2. **Migracje (jednym `deploy.sh` strony):** `20261005100000_add_video_translations`, `20261005120000_add_user_comment_mute`, `20261005120000_analytics_rollups` (opakowuje `telemetry.rollup_day`, uzupełnia dane wstecz), `20261005200000_admin_phase3_roles_and_audit_immutable`
    (niezmienny `AuditLog`: od niej wiersze młodsze niż 400 dni nie dadzą się skasować; po migracji sprawdź, że zapis audytu działa).
    Kolejność: migracja → obraz `www` → obraz panelu. `www` bez migracji `..._add_user_comment_mute` zwróci błąd przy dodawaniu komentarza.

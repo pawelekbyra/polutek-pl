@@ -49,7 +49,7 @@ Rotacja hasła bazy lub master: zmień wartość w `odoo.env`, `./render-config.
 Nocny `backup.sh` (timer `serwerek-backup.timer`, 02:30) robi dla Odoo:
 * `pg-odoo-db-1-<ts>.sql.gz`: `pg_dumpall` bazy Odoo (kontener wykrywany automatycznie jako „oportunistyczny”; **nie jest w `BACKUP_REQUIRED_DBS`**, więc brak tej kopii nie oznacza statusu `fail`),
 * `odoo-filestore-<ts>.tar.gz`: katalog `filestore` z `odoo-data`,
-* konfigurację (`apps/odoo` bez plików env) w `configs-<ts>.tar.gz`; wszystko szyfrowane do R2, lokalnie 7 dni (zasady ogólne: `/opt/serwerek/backups/RESTORE.md`, [`SERWEREK.md`](SERWEREK.md) rozdz. 23).
+* konfigurację (`/opt/serwerek/apps/odoo` bez plików env) w `configs-<ts>.tar.gz`; wszystko szyfrowane do R2, lokalnie 7 dni (zasady ogólne: `/opt/serwerek/backups/RESTORE.md`, [`SERWEREK.md`](SERWEREK.md) rozdz. 23).
 * Przed każdą aktualizacją modułu `odoo/deploy/deploy-odoo-addon.sh` robi `pg_dump` do `/opt/serwerek/backups/odoo/pre-l10n_pl_jdg_ryczalt-<ts>.sql.gz` (i tarball poprzedniego modułu).
 
 Ręczna kopia przed ryzykowną zmianą:

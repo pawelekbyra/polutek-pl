@@ -1,5 +1,7 @@
 # Czyszczenie martwego schematu bazy (2026-10-05)
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Migracja `prisma/migrations/20261005210000_cleanup_dead_schema/migration.sql`, gałąź `chore/db-cleanup-dead-schema`.
 Podstawa: `docs/audit/2026-10-03/audit-database.md` (znaleziska DB-09, DB-10, DB-17 i część DB-02/DB-27 zniknęły z audytu, bo są naprawione) oraz decyzja właściciela: martwe tabele, kolumny i wartości enumów wolno usuwać migracją po backupie, kod przestaje ich używać, usunięcie w tym samym lub kolejnym wdrożeniu.
 

@@ -1,4 +1,4 @@
-nevermind
+# Licencje oprogramowania i materiałów obcych
 
 ## Flagi w przełączniku języka (`public/flags/`, kopia w `apps/admin/public/flags/` dla ekranu Tłumaczenia panelu)
 

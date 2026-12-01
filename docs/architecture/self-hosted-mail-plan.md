@@ -1,6 +1,6 @@
 # Własna wysyłka e-mail (Mailcow + Listmonk): notatka właściciela i uwagi techniczne
 
-Stan: **2026-10-03**. Notatka właściciela z 2026-10-02 (plan: własny serwer pocztowy zamiast Resend), poniżej wiernie, a po niej poprawki i warunki wstępne po sprawdzeniu z tym, co faktycznie mamy na serwerku. **To jest plan na później, nie zadanie do wykonania teraz**: Resend zostaje, dopóki wolumen jest mały (patrz `06-email-providers-pricing.md`).
+Stan: **2026-10-03**. Notatka właściciela z 2026-10-02 (plan: własny serwer pocztowy zamiast Resend), poniżej wiernie, a po niej poprawki i warunki wstępne po sprawdzeniu z tym, co faktycznie mamy na serwerku. **To jest plan na później, nie zadanie do wykonania teraz**: Resend zostaje, dopóki wolumen jest mały (porównanie cen dostawców: dawny `docs/research/serwerek/06-email-providers-pricing.md`, usunięty 2026-10-04, w historii git) <!-- docs-check:ignore -->.
 
 ## 1. Notatka właściciela (treść)
 

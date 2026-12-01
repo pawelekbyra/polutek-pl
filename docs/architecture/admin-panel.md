@@ -1,5 +1,7 @@
 # Panel administratora `admin.pawelperfect.com`: wizja i plan
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Stan: 2026-10-04. Status: **faza 0 w budowie** (telemetria: [`admin-telemetry.md`](admin-telemetry.md), stan
 faktyczny ma tam pierwszeństwo); **faza 1 zbudowana w kodzie (`apps/admin`), jeszcze niewdrożona**. Jak faza 1 jest
 zbudowana i czym różni się od planu: sekcja 9. Wdrożenie, rejestracja, reset, rollback:

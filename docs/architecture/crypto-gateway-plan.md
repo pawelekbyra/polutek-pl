@@ -1,5 +1,7 @@
 # Własna bramka płatności krypto (BTCPay Server): plan, system NIEAKTYWNY
 
+<!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
+
 Status: **plan do decyzji właściciela (2026-10-19); nic z tego nie jest wdrażane.** Dokument nie zmienia zasad z CLAUDE.md §4.2, §4.10, §4.14, ani wyłączników `sales`/`payouts` (zostają `off`). Pytanie właściciela: "co potrzebujemy, żeby wdrożyć porządną bramkę płatności krypto na własnym serwerze". Kontekst: `payments-resilience.md` (warstwa 3, czyste krypto) oraz `payments-and-tips.md` (okno napiwku, makieta "Crypto").
 
 Oznaczenia: **[zweryfikowano]** = potwierdzone na stronie źródłowej w dniu pisania; **[niezweryfikowano]** = z wyszukiwarki, źródeł wtórnych albo z pamięci, sprawdzić przed decyzją.
