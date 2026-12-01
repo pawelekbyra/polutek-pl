@@ -5,6 +5,7 @@
 #
 # Usage (on the production server, as root):
 #   deploy/release/release-build.sh <git-sha|ref>            full build: npm ci gate + app, migrator, worker, collector
+#                                                            and the admin panel (polutek-admin, Dockerfile.admin; RB_ADMIN=0 skips it)
 #   deploy/release/release-build.sh <git-sha|ref> --probe    small test: tiny alpine image -> release-probe:test, no app build
 # Result: $RB_HOME/<tag>/manifest.json (+ .sha256) and the images polutek-*:<tag> loaded locally (not started).
 #   Next step: deploy/release/release-deploy.sh $RB_HOME/<tag>/manifest.json
@@ -142,10 +143,14 @@ if [[ "${RB_ALLOW_NOT_MAIN:-0}" != "1" ]]; then
   [[ -n "$main_ref" ]] && git -C "$RB_REPO" merge-base --is-ancestor "$sha" "$main_ref" || die "$sha is not on main (RB_ALLOW_NOT_MAIN=1 to override)"
 fi
 tag="${sha:0:8}-b$(date -u +%y%m%d%H%M)"
+admin_ref=""
 if [[ "$mode" == probe ]]; then
   refs_json='{"probe":"release-probe:test"}'
 else
-  refs_json="{\"app\":\"polutek-app:$tag\",\"migrator\":\"polutek-migrator:$tag\",\"worker\":\"polutek-worker:$tag\",\"collector\":\"polutek-collector:$tag\"}"
+  # The admin panel (K06-P6) is part of every full release unless RB_ADMIN=0 (then the manifest has no panel image and
+  # release-deploy.sh leaves the running panel alone).
+  [[ "${RB_ADMIN:-1}" != "0" ]] && admin_ref=",\"admin\":\"polutek-admin:$tag\""
+  refs_json="{\"app\":\"polutek-app:$tag\",\"migrator\":\"polutek-migrator:$tag\",\"worker\":\"polutek-worker:$tag\",\"collector\":\"polutek-collector:$tag\"$admin_ref}"
 fi
 mapfile -t refs < <(jget "$refs_json" 'Object.values(d).join("\n")')
 log "commit $sha, tag $tag"
@@ -272,16 +277,20 @@ else
   fi
   [[ "$(jget "$(cat "$facts/gate.json")" 'd.typecheck')" == "true" ]] || log "WARN: RB_GATE has no TypeScript check (tsc / npm run typecheck): types are only checked by the image build"
   log "gate ok in $(( t_gate - t_g0 )) s ($(jget "$(cat "$facts/gate.json")" 'd.versions.typescript ? "tsc "+d.versions.typescript : "no tsc"'), log sha256 $(jget "$(cat "$facts/gate.json")" 'd.log_sha256.slice(0,12)'))"
-  # 8. Images: same Dockerfile and targets as deploy.sh; public args only for the app (runner), as deploy.sh does.
+  # 8. Images: same Dockerfiles and targets as deploy.sh / deploy-admin.sh; public args only for the app (runner), as
+  #    deploy.sh does. The panel (Dockerfile.admin, target admin) has no build args, as in deploy-admin.sh.
+  admin_build=""
+  [[ -n "$admin_ref" ]] && admin_build="b admin Dockerfile.admin --target admin --label pl.pawelperfect.release.kind=admin -t polutek-admin:$tag"
   vm "set -e; cd /build; args=(); while IFS= read -r l; do args+=(--build-arg \"\$l\"); done < build-args
-    b() { local k=\"\$1\" t0=\$(date +%s); shift
-      if ! timeout 45m docker build --progress=plain -f src/deploy/serwerek/Dockerfile ${lbl[*]} \"\$@\" src > /root/build-\$k.log 2>&1; then
+    b() { local k=\"\$1\" df=\"\$2\" t0=\$(date +%s); shift 2
+      if ! timeout 45m docker build --progress=plain -f src/deploy/serwerek/\$df ${lbl[*]} \"\$@\" src > /root/build-\$k.log 2>&1; then
         tail -n 30 /root/build-\$k.log; return 1; fi
       echo \"\$k \$(( \$(date +%s) - t0 )) s\"; }
-    b app --target runner \"\${args[@]}\" --label pl.pawelperfect.release.kind=app -t polutek-app:$tag
-    b migrator --target migrator --label pl.pawelperfect.release.kind=migrator -t polutek-migrator:$tag
-    b worker --target worker --label pl.pawelperfect.release.kind=worker -t polutek-worker:$tag
-    b collector --target collector --label pl.pawelperfect.release.kind=collector -t polutek-collector:$tag" 2>&1 | tail -n 40 | sed 's/^/  build: /'     || die "image build failed"
+    b app Dockerfile --target runner \"\${args[@]}\" --label pl.pawelperfect.release.kind=app -t polutek-app:$tag
+    b migrator Dockerfile --target migrator --label pl.pawelperfect.release.kind=migrator -t polutek-migrator:$tag
+    b worker Dockerfile --target worker --label pl.pawelperfect.release.kind=worker -t polutek-worker:$tag
+    b collector Dockerfile --target collector --label pl.pawelperfect.release.kind=collector -t polutek-collector:$tag
+    $admin_build" 2>&1 | tail -n 40 | sed 's/^/  build: /'     || die "image build failed"
   t_built=$(date +%s)
   log "images built in $(( t_built - t_gate )) s"
   # Long steps of the app build (BuildKit step number -> duration), for the record.

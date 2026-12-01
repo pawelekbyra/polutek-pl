@@ -27,13 +27,17 @@ case "$1" in
     for r in "$@"; do grep -qxF -- "$r" "$F/images" || { [ -f "$F/inspect.json" ] && cat "$F/inspect.json"; exit 1; }; done
     if [ -f "$F/inspect.json" ]; then cat "$F/inspect.json"; else echo '[]'; fi; exit 0 ;;
   inspect)
-    img="$(cat "$F/running" 2>/dev/null)"
+    if [ "$4" = cid-admin ]; then img="$(cat "$F/admin-running" 2>/dev/null)"; else img="$(cat "$F/running" 2>/dev/null)"; fi
     case "$3" in *Health*) grep -qxF -- "$img" "$F/healthy" && echo healthy || echo unhealthy ;; *) echo running ;; esac
     exit 0 ;;
+  build) echo "$*" >> "$F/builds"; exit 0 ;;
+  images) grep "^$2:" "$F/images" | cut -d: -f2; exit 0 ;;   # docker images <repo> --format {{.Tag}}
   compose)
     shift; a="$*"
     case "$a" in
       *"up -d --no-deps app"*) echo "$APP_IMAGE" > "$F/running"; echo "$APP_IMAGE" >> "$F/starts" ;;
+      *"up -d --no-deps admin"*) echo "$ADMIN_IMAGE" > "$F/admin-running"; echo "$ADMIN_IMAGE" >> "$F/admin-starts" ;;
+      *"ps -q admin"*) echo cid-admin ;;
       *"ps -q"*) echo cid1 ;;
       *logs*) echo "fake app logs" ;;
       *) echo "$a" >> "$F/compose-other" ;;
@@ -157,8 +161,8 @@ test('relative manifest path is resolved against the current directory, not APP_
 
 // A release as release-build.sh leaves it: manifest (schema /2, with proof) + sidecar, recorded in the ledger
 // ($RB_HOME/ledger.jsonl) unless { record: false }.
-function makeManifest(sb, tag, appRef, { record = true } = {}) {
-  const refs = { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1' };
+function makeManifest(sb, tag, appRef, { record = true, admin = '' } = {}) {
+  const refs = { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1', ...(admin ? { admin } : {}) };
   const inspect = Object.values(refs).map((ref, i) => ({ Id: `sha256:${String(i + 1).repeat(64)}`, RepoTags: [ref],
     Config: { Labels: { 'org.opencontainers.image.revision': REV } }, RootFS: { Layers: [] } }));
   const facts = path.join(sb.dir, `facts-${tag}`); mkdirSync(facts);
@@ -482,5 +486,116 @@ test('a /1 manifest (built before the ledger) deploys after an explicit adopt li
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /"type":"adopt"/);
     assert.match(r.out, /proof: schema \/1 \(built before K06-P5\)/);
+  } finally { done(sb); }
+});
+
+// ---------- admin panel in the release process (K06-P6) ----------
+// The REAL deploy/serwerek/deploy-admin.sh runs next to the fake docker (copied into the sandbox APP_DIR, as on the
+// server), so the test covers the hand-off: inherited lock, no build, health, its own rollback, state files, .env.
+
+const adminScript = path.resolve(releaseDir, '..', 'serwerek', 'deploy-admin.sh');
+function panelSandbox({ healthy = ['app:new', 'app:old', 'polutek-admin:old', 'polutek-admin:relp'], images = [], state = {} } = {}) {
+  const sb = sandbox({ images: ['app:new', 'app:old', 'mig:1', 'wrk:1', 'col:1', 'polutek-admin:old', 'polutek-admin:relp', ...images],
+    healthy, running: 'app:old', state: { '.current-image': 'app:old', ...state } });
+  writeFileSync(path.join(sb.app, 'deploy-admin.sh'), readFileSync(adminScript)); chmodSync(path.join(sb.app, 'deploy-admin.sh'), 0o755);
+  writeFileSync(path.join(sb.app, 'admin.env'), 'X=1\n'); chmodSync(path.join(sb.app, 'admin.env'), 0o600);
+  writeFileSync(path.join(sb.fake, 'admin-running'), `${state['.current-admin-image'] || ''}\n`);
+  return sb;
+}
+const panelEnv = (sb, extra = {}) => ({ env: { HOST_STATUS_DIR: path.join(sb.dir, 'host-status'), ...extra } });
+
+test('panel: a release with a panel image updates the deployed panel through deploy-admin.sh (no build)', { skip }, () => {
+  const sb = panelSandbox({ state: { '.current-admin-image': 'polutek-admin:old' } });
+  try {
+    const m = makeManifest(sb, 'relp', 'app:new', { admin: 'polutek-admin:relp' });
+    const r = run(sb, [m], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /panel: polutek-admin:relp is live/);
+    assert.match(r.out, /OK: app:new is live/);
+    assert.doesNotMatch(r.out, /WITH WARNINGS/);
+    assert.equal(r.fk('admin-running').trim(), 'polutek-admin:relp');
+    assert.equal(r.rd('.current-admin-image'), 'polutek-admin:relp');
+    assert.equal(r.rd('.previous-admin-image'), 'polutek-admin:old');
+    assert.match(r.rd('.env'), /^ADMIN_IMAGE=polutek-admin:relp$/m);
+    assert.equal(r.fk('builds'), '', 'nothing is built on the server');
+  } finally { done(sb); }
+});
+
+test('panel: an unhealthy new panel goes back to the old one; the release stays OK with a warning', { skip }, () => {
+  const sb = panelSandbox({ healthy: ['app:new', 'app:old', 'polutek-admin:old'], state: { '.current-admin-image': 'polutek-admin:old' } });
+  try {
+    const m = makeManifest(sb, 'relp', 'app:new', { admin: 'polutek-admin:relp' });
+    const r = run(sb, [m], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OK \(WITH WARNINGS\): app:new is live: panel not updated/);
+    assert.equal(r.rd('.current-image'), 'app:new', 'the site release is not undone by the panel');
+    assert.equal(r.fk('admin-starts'), 'polutek-admin:relp\npolutek-admin:old\n');
+    assert.equal(r.fk('admin-running').trim(), 'polutek-admin:old');
+    assert.equal(r.rd('.current-admin-image'), 'polutek-admin:old');
+    assert.match(r.rd('.env'), /^ADMIN_IMAGE=polutek-admin:old$/m);
+  } finally { done(sb); }
+});
+
+test('panel: not deployed here (auto) or RD_ADMIN=0 -> untouched; RD_ADMIN=1 starts it', { skip }, () => {
+  const sb = panelSandbox();
+  try {
+    const m = makeManifest(sb, 'relp', 'app:new', { admin: 'polutek-admin:relp' });
+    let r = run(sb, [m], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /panel: not deployed on this server/);
+    assert.equal(r.fk('admin-starts'), '');
+    r = run(sb, ['--rollback'], panelEnv(sb));   // back to app:old, then deploy again with RD_ADMIN=0 / 1
+    assert.equal(r.status, 0, r.out);
+    r = run(sb, [m], panelEnv(sb, { RD_ADMIN: '0' }));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /panel: RD_ADMIN=0, not touched/);
+    assert.equal(r.fk('admin-starts'), '');
+    r = run(sb, ['--rollback'], panelEnv(sb));
+    r = run(sb, [m], panelEnv(sb, { RD_ADMIN: '1' }));
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-admin-image'), 'polutek-admin:relp');
+  } finally { done(sb); }
+});
+
+test('panel: a release without a panel image (built before K06-P6 or RB_ADMIN=0) leaves the panel alone', { skip }, () => {
+  const sb = panelSandbox({ state: { '.current-admin-image': 'polutek-admin:old' } });
+  try {
+    const m = makeManifest(sb, 'relq', 'app:new');
+    const r = run(sb, [m], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /panel: not part of this release/);
+    assert.equal(r.fk('admin-starts'), '');
+    assert.match(r.rd('.env'), /^ADMIN_IMAGE=polutek-admin:old$/m);
+  } finally { done(sb); }
+});
+
+test('panel: --rollback <manifest> takes the panel back to its image; --rollback without one does not touch it', { skip }, () => {
+  const sb = panelSandbox({ state: { '.current-admin-image': 'polutek-admin:relp', '.previous-image': 'app:old' } });
+  try {
+    writeFileSync(path.join(sb.fake, 'running'), 'app:new\n');
+    writeFileSync(path.join(sb.app, '.current-image'), 'app:new');
+    const mOld = makeManifest(sb, 'relold', 'app:old', { admin: 'polutek-admin:old' });
+    let r = run(sb, ['--rollback'], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /panel: not touched \(rollback without a manifest/);
+    assert.equal(r.fk('admin-starts'), '');
+    r = run(sb, ['--rollback', mOld], panelEnv(sb));
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-admin-image'), 'polutek-admin:old');
+    assert.equal(r.fk('admin-running').trim(), 'polutek-admin:old');
+  } finally { done(sb); }
+});
+
+test('deploy-admin.sh ADMIN_NO_BUILD=1: a missing image is an error, nothing is built or started', { skip }, () => {
+  const sb = panelSandbox({ state: { '.current-admin-image': 'polutek-admin:old' } });
+  try {
+    mkdirSync(path.join(sb.app, 'src'));
+    const r = spawnSync('bash', [path.join(sb.app, 'deploy-admin.sh'), 'missing'], { encoding: 'utf8',
+      env: { ...process.env, PATH: `${sb.bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: sb.fake, ADMIN_NO_BUILD: '1',
+        HOST_STATUS_DIR: path.join(sb.dir, 'host-status') } });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stderr, /not on this server and ADMIN_NO_BUILD=1/);
+    assert.equal(existsSync(path.join(sb.fake, 'builds')), false);
+    assert.equal(existsSync(path.join(sb.fake, 'admin-starts')), false);
   } finally { done(sb); }
 });

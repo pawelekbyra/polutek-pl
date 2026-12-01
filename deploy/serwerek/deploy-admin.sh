@@ -12,6 +12,9 @@
 # Needs admin.env (root, 600): DATABASE_URL, ADMIN_AUTH_SECRET, ADMIN_APP_URL, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD ...
 # Sign-in: ADMIN_AUTH_MODE=access (default; Cloudflare Access e-mail code, no enrollment) or passkey (legacy, needs admin-enroll).
 # Lock: .deploy.lock (flock), shared with deploy.sh; a second deploy exits 75 at once (DEPLOY_LOCK_HELD=1: lock inherited on fd 9).
+# Release process (K06-P6): deploy/release/release-deploy.sh calls this script with the panel image of the release
+# already loaded (DEPLOY_LOCK_HELD=1, ADMIN_NO_BUILD=1: a missing image is an error, never a build on this server).
+# Env: ADMIN_NO_BUILD=1, HOST_STATUS_DIR (default /var/lib/serwerek/host-status), HEALTH_TIMEOUT=120, KEEP_IMAGES=3.
 # State: .current-admin-image / .previous-admin-image; after every change of the running panel image the ADMIN_IMAGE line
 # of .env follows (sync_env_admin_image), so a manual `docker compose --profile admin up -d` starts the same panel.
 set -euo pipefail
@@ -41,7 +44,7 @@ fi
 
 [[ -f admin.env ]] || die "missing admin.env (see docs/operations/ADMIN-PANEL.md)"
 [[ "$(stat -c %a admin.env)" == "600" ]] || die "admin.env must be chmod 600"
-mkdir -p /var/lib/serwerek/host-status
+mkdir -p "${HOST_STATUS_DIR:-/var/lib/serwerek/host-status}"
 
 new_image="polutek-admin:$tag"
 prev_image="$(cat .current-admin-image 2>/dev/null || true)"
@@ -89,6 +92,7 @@ fi
 if docker image inspect "$new_image" >/dev/null 2>&1; then
   log "image $new_image already built"
 else
+  [[ "${ADMIN_NO_BUILD:-0}" != "1" ]] || die "image $new_image is not on this server and ADMIN_NO_BUILD=1: not building here (panel unchanged)"
   [[ -d src ]] || die "missing ./src (git archive of the commit to deploy)"
   log "building $new_image"
   # nice: a second Next.js build on a 2-vCPU server must not starve the running site.
