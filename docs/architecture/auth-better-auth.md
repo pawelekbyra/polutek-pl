@@ -1,8 +1,7 @@
 # Authentication: Better Auth (self-hosted)
 
-Status: live from 2026-10-02 (replaces Clerk). The service was not public when it switched, so no user
-migration was done; existing `User` rows keep their ids, e-mails, comments and payments and are linked
-by e-mail on first Google sign-in.
+Status: live since 2026-10-02; the only identity system of the site (no external identity service). Accounts that
+existed before keep their `User` ids, e-mails, comments and payments and are linked by e-mail on first Google sign-in.
 
 Durable rules for agents live in `CLAUDE.md` (section 4.12). This file explains the decisions, the flows
 and the operations.
@@ -17,7 +16,6 @@ and the operations.
 - New tables: `Session`, `Account` (credential password hash, Google link), `Verification` (one-time
   tokens), `TwoFactor` (TOTP secret and backup codes), `Passkey` (WebAuthn public key, credential id, device
   name; migration `20261004180000_add_passkey`, `credentialID` unique across users).
-  The dead `ClerkEvent` table was dropped by `20261005210000_cleanup_dead_schema`.
 - Roles are ours: `User.role` (`USER` | `ADMIN`). The Better Auth `admin` plugin is **not** used (its string
   role and ban fields clash with `SystemRole` and with our soft delete). Disabled accounts are blocked in
   `databaseHooks.session.create.before` (`isDeleted`).
@@ -75,7 +73,7 @@ Unverified accounts get a new verification link and a 403 `EMAIL_NOT_VERIFIED`. 
 "Remember this device" is an unticked checkbox on that step (`trustDevice`, cookie `trustDeviceMaxAge` 7 days).
 **Decision (F-07): 2FA applies to e-mail + password sign-in only.** Google and One Tap sign-in are trusted as
 strong on their own (Google's own 2-step verification), as in Better Auth's defaults; the app never adds a TOTP
-step on top. A wrong password shows a hint at Google / "Forgot password" for Clerk-era accounts without a password.
+step on top. A wrong password shows a hint at Google / "Forgot password" for older accounts that never set a password.
 
 **Passkeys (2026-10-04).** `@better-auth/passkey` (same version as `better-auth`; see "Dependency note" below).
 - Relying party: `getPasskeyRelyingParty()` in `lib/auth/config.ts`. RP ID = host of `BETTER_AUTH_URL` /
@@ -289,8 +287,9 @@ Environment (names only; never commit values): `BETTER_AUTH_SECRET`, `GOOGLE_CLI
 `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, optional `BETTER_AUTH_URL`,
 `BETTER_AUTH_TRUSTED_ORIGINS`. Google redirect URI: `https://<host>/api/auth/callback/google` for each host in use.
 
-Deploy: run the migration (`prisma migrate deploy` runs in `deploy.sh`), set the variables in `app.env`, restart.
-Existing Clerk sessions stop working; everybody signs in again.
+Deploy: migrations run inside every release (`release-deploy.sh`, migrator image; `docs/operations/RELEASE-PROCESS.md`).
+A new or changed variable goes into `app.env` on the server and takes effect with the next release or app restart;
+`NEXT_PUBLIC_*` values are baked into the image (`build.env`), so they need a new release.
 
 Rotating `BETTER_AUTH_SECRET` (AUTH-07):
 - signs everybody out (session cookies are signed with it) and breaks pending e-mail verification and e-mail-change
@@ -316,7 +315,7 @@ trustworthy) to `account.accountLinking.trustedProviders`.
 - `lib/auth/react.ts` still returns a Clerk-shaped user (`fullName`, `primaryEmailAddress`); a plain
   `{ id, nickname, email, ... }` shape touches the checkout/tip components and their tests, so it is left for a change
   coordinated with the payments work.
-- Apple sign-in was dropped with Clerk (needs Apple credentials).
+- Apple sign-in is not available (needs Apple credentials; decision: only with more traffic).
 - Google-only accounts cannot enable TOTP until they set a password (explained in the UI).
 - haveIBeenPwned is fail-closed: if its API is unreachable, sign-up and password changes return an error.
 - Unauthenticated `/api/admin/*` and `/api/user/*` calls now get JSON 401 from the proxy.

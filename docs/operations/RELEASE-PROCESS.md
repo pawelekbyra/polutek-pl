@@ -1,8 +1,26 @@
 # Proces wydań: budowa na tymczasowej maszynie Hetzner
 
-Stan 2026-12-01: **standardowa droga wydań.** Wydania z 2026-11-30 i 2026-12-01 mają manifesty zbudowane tym procesem (`/opt/serwerek/releases/<tag>/manifest.json`); narzędzia K06-P5..P7 (ledger, kotwica, obowiązkowy raport CI) są w `main`, a na serwerze czekają na instalację (rozdział „Wdrożenie K06-P7 na serwerze”). Stary
-`/opt/serwerek/apps/polutek/deploy.sh` zostaje na zawsze jako **tryb awaryjny**. Podstawa:
-audyt wydań AUDYT-1-WYDANIA (plik roboczy poza repo) (wariant A: maszyna tymczasowa, bez rejestru, bez GHCR, bez GitHub Actions).
+**Standardowa droga wydań** (od 2026-11-30). Obrazy buduje maszyna wynajęta na godzinę, serwer tylko je ładuje i uruchamia;
+każde wydanie ma manifest z sumami, wiersz w ledgerze z kotwicą w R2 i wymaga raportu lokalnego CI. Stary
+`/opt/serwerek/apps/polutek/deploy.sh` zostaje na zawsze jako **tryb awaryjny** ([`SERWEREK.md`](SERWEREK.md) §7).
+Skrót od A do Z: [`START.md`](START.md). Historia wdrożenia procesu (instalacja K06-P7, etapy, próby T1–T14):
+[`archiwum/RELEASE-PROCESS-historia.md`](archiwum/RELEASE-PROCESS-historia.md).
+
+## Stan narzędzi na serwerze (stan faktyczny)
+
+Sprawdzone 2026-12-02 na serwerze (tylko odczyty). Przed poleganiem na tym bloku sprawdź sam poleceniami z prawej kolumny.
+
+| Co | Stan | Jak sprawdzić |
+|---|---|---|
+| Narzędzia K06-P5..P7 (`ledger.mjs`, `release-ledger.sh`, `release-install.sh`, kotwica, obowiązkowy raport CI) | **zainstalowane** w `/opt/serwerek/releases/tools/deploy/release/` (z commita `95941e5d`, #2162); stara kopia `release.bak-<czas>` obok | `cat /opt/serwerek/releases/tools/SOURCE-COMMIT; ls /opt/serwerek/releases/tools/deploy/release` |
+| Ledger | działa: 7 wpisów, łańcuch zgodny, `chattr +a` ustawiony | `T=/opt/serwerek/releases/tools/deploy/release; $T/release-ledger.sh status` (dobrze: `"ok":true`), `lsattr /opt/serwerek/releases/ledger.jsonl` (litera `a`) |
+| Kotwica w R2 | zgodna z lokalnym końcem łańcucha | `$T/release-ledger.sh anchor-check` (dobrze: `anchor: local head = R2 anchor`) |
+| Raport lokalnego CI | **wymagany** do pełnej budowy; raporty w `/opt/serwerek/releases/ci-reports/<drzewo>.json`; wyjątek awaryjny tylko `RB_ALLOW_NO_CI=1` + `RB_NO_CI_REASON` (zapisany w manifeście i ledgerze) | `ls -t /opt/serwerek/releases/ci-reports \| head` |
+| Bieżące wydanie | `7b83dce6-b2612012238` (poprzednie: `95941e5d-b2612011654`) | `cat /opt/serwerek/releases/.current-release /opt/serwerek/releases/.previous-release` |
+| Tryb awaryjny | `deploy.sh` na serwerze, używany tylko gdy proces wydań nie działa | [`SERWEREK.md`](SERWEREK.md) §7 |
+
+Po zmianie `deploy/release/` w `main` narzędzia na serwerze aktualizuje się `release-install.sh` (rozdział „Bramka typów
+na maszynie budującej”, ostatni akapit); wtedy popraw ten blok.
 
 ## Po co to jest
 
@@ -129,7 +147,7 @@ lub przestawienie dowolnego wiersza psuje łańcuch od tego miejsca.
 **Manifesty sprzed ledgera** nie mają wiersza, więc `release-deploy.sh` ich nie wyda (rollback do nich działa). Żeby je
 wydać, człowiek dopisuje świadomie wiersz `adopt` (widać w ledgerze, że to nie zapis z budowy):
 `deploy/release/release-ledger.sh adopt <manifest> "<notatka>"` (blokada, kontrola `.sha256`, bez duplikatów, kotwica w R2).
-Kroki po scaleniu K06-P7: niżej, „Wdrożenie K06-P7 na serwerze”.
+Jednorazowe kroki instalacji z 2026-12-01 (adopt trzech starszych manifestów): [`archiwum/RELEASE-PROCESS-historia.md`](archiwum/RELEASE-PROCESS-historia.md).
 
 **Zepsuty łańcuch** (np. ręczna edycja): wydania stoją, rollback działa. Nie poprawiać wierszy. Rotacja (świadoma,
 człowiek):
@@ -173,29 +191,6 @@ Ograniczenie: root nadal może zdjąć `+a` i przepisać plik, ale wtedy kotwice
 14 dni) pokażą niezgodność przy najbliższym `--check`. Po 30 dniach bez żadnego wpisu kotwica znika (cykl życia):
 `release-ledger.sh anchor` zapisuje ją ponownie.
 
-### Wdrożenie K06-P7 na serwerze (po scaleniu; nie robi tego skrypt)
-
-Stan 1.12.2026: na serwerze są narzędzia sprzed K06-P5 (bez `ledger.mjs`), ledgera jeszcze nie ma, manifesty:
-`8095fe4e-b2611301809`, `330b2eda-b2611301821`, `6a84fc0e-b2612011245` (`6511781c-b2611301755` usunięty przy sprzątaniu).
-Kroki (root, nic nie restartuje kontenerów i nie rusza bazy):
-
-```bash
-rm -rf /tmp/k06p7 && mkdir /tmp/k06p7 \
-  && git -C /opt/serwerek/releases/repo.git fetch -q origin && git -C /opt/serwerek/releases/repo.git archive origin/main deploy/release | tar -x -C /tmp/k06p7
-/tmp/k06p7/deploy/release/release-install.sh          # kopia starych narzędzi, nowe narzędzia, pusty ledger, chattr +a
-T=/opt/serwerek/releases/tools/deploy/release
-for tag in 8095fe4e-b2611301809 330b2eda-b2611301821 6a84fc0e-b2612011245; do   # od najstarszego
-  $T/release-ledger.sh adopt /opt/serwerek/releases/$tag/manifest.json "sprzed ledgera (K06-P5/P7)"
-done
-$T/release-ledger.sh status && $T/release-ledger.sh anchor-check
-$T/release-deploy.sh /opt/serwerek/releases/6a84fc0e-b2612011245/manifest.json --check   # tylko podgląd
-rm -rf /tmp/k06p7
-```
-
-Oczekiwane: trzy wiersze `adopt` (seq 1-3), `anchor: e0001-0000000N-... stored in R2` po każdym, `lsattr` z `a`,
-`--check` z `"type":"adopt"` i `anchor: local head = R2 anchor`. Manifest, który nie przejdzie kontroli `.sha256`, nie
-zostanie dopisany (komunikat `does not match its .sha256 sidecar`): zostaje tylko do rollbacku.
-
 ## Co kosztuje
 
 Ceny z API Hetzner (24.11.2026, brutto, lokalizacja nbg1, tam gdzie serwer):
@@ -213,6 +208,7 @@ Każde uruchomienie zapisuje koszt w logu i w `/opt/serwerek/releases/costs.log`
 
 ## Jak cofnąć
 
+- **Kto może cofnąć:** agent cofa **własne** wydanie sam, bez pytania właściciela, gdy weryfikacja po wydaniu (health, logi, smoke z „Jak sprawdzić po wydaniu”) się nie powiodła; potem wpis `ai-log` i krótka informacja dla właściciela. Cofnięcie cudzego wydania albo przywrócenie bazy ze zrzutu to już decyzja właściciela (spójnie z `CLAUDE.md` §0).
 - **Kod, od razu:** `deploy/release/release-deploy.sh --rollback`. Wraca do poprzedniego wydania z
   `/opt/serwerek/releases/.previous-release`, a gdy go nie ma, do `.previous-image`. Rollback **jest zawsze dozwolony**:
   wystarczą obrazy na dysku, nie trzeba żadnego dowodu. Można też wskazać konkretny manifest:
@@ -274,42 +270,6 @@ Wydanie: `RD_MIN_FREE_GB=5`, `RD_BACKUP=full|dump`, `RD_DRAIN_ENCODER=1`, `HEALT
 rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`, dowód wydania i ledger, od K06-P7 kotwica w R2 z udawanym `rclone`, odmowa `release-build.sh` bez raportu CI i wyjątek `RB_ALLOW_NO_CI`, `release-ledger.sh`, `release-install.sh`; testy bash działają tylko na Linuksie, na Windows są pomijane). `RB_WORK_ROOT` (domyślnie `/run`).
 Dowód: `RB_CI_REPORT` (raport lokalnego CI, **obowiązkowy** przy pełnej budowie; domyślnie `$RB_CI_DIR/<drzewo>.json`, `RB_CI_DIR=$RB_HOME/ci-reports`), `RB_CI_STRICT=1` (każda bramka PASS), wyjątek `RB_ALLOW_NO_CI=1` + `RB_NO_CI_REASON`, `RB_LEDGER` (domyślnie `$RB_HOME/ledger.jsonl`), kotwica: `RB_ANCHOR=1`, `RB_ANCHOR_REMOTE=R2:serwerek-backups/ledger-anchor`, `RB_ANCHOR_ENV=/etc/serwerek/backup.env`, `RB_ANCHOR_TIMEOUT=30`.
 
-## Plan wdrożenia procesu (6 etapów z audytu)
+## Plan wdrożenia procesu (etapy z audytu)
 
-| Etap | Co | Stan |
-|---|---|---|
-| 0. Porządek dysku | `src-before-*`, build cache, wykluczenia w `backup.sh` | do zrobienia |
-| 1. Infrastruktura | osobny projekt Hetzner + token tylko do niego, timer `release-gc.sh` co 30 min | do decyzji (dziś token widzi też serwer produkcyjny) |
-| 2. Kod | `deploy/release/*` w `main` (K06-P1..P7), stary `deploy.sh` bez zmian | **zrobione** |
-| 3. Próby bez produkcji | pełna budowa `main` na maszynie, próbne wdrożenie na tej maszynie (kopia compose i bazy), rollback, zerwanie SSH, brak miejsca | częściowo (T3, tabela niżej) |
-| 4. Wydanie bazowe | ten sam commit, który już działa, przez `release-deploy.sh` (bez migracji), w nocy | za nami (manifesty z 2026-11-30; szczegóły w `ai-log` na serwerze) |
-| 5. Pierwsze prawdziwe wydanie | najmniejszy pakiet; migracje wideo z `RD_DRAIN_ENCODER=1` | za nami (2026-11-30 / 2026-12-01) |
-| 6. Wygaszenie starego | po ok. 4 tyg. i ≥ 5 udanych wydaniach `deploy.sh` zostaje tylko jako tryb awaryjny | później |
-
-## Testy T1–T14 (z audytu) i wyniki
-
-Próba 24.11.2026: dwa uruchomienia `release-build.sh HEAD --probe` (maszyna cpx22, mały obraz alpine).
-
-| # | Test | Wynik |
-|---|---|---|
-| T1 | `docker save` na maszynie → `docker load` na serwerze: ID i etykiety identyczne (containerd, Docker 29.8.2) | **częściowo OK**: mały obraz `release-probe:test` (3,6 MB po kompresji) ma identyczne ID i etykietę revision. Obie strony: Docker 29.8.2, magazyn containerd. Duże obrazy jeszcze nie testowane. |
-| T2 | Weryfikacja dowodu bez atrap | **częściowo OK**: `manifest.mjs create` porównał prawdziwe `docker image inspect` z obu stron. `verify` na pełnym wydaniu jeszcze nie testowany. |
-| T3 | Pełna budowa `main` na maszynie: czas, koszt | **OK z poprawką** (24.11.2026, gałąź wideo `ef637d9b`, cpx32, `RB_NO_LOAD=1`): budowa 4 obrazów przechodzi. cloud-init 84 s, npm ci 49 s, obrazy 356 s (app 144 s, w tym `next build` 57 s; worker 157 s), zapis+zstd 19 s, 844 MB do przesłania; szczyt RAM 3,5 GB z 7,7 GB, bez swapu; maszyna żyła 671 s, 0,013 € proporcjonalnie, 0,071 € rozliczone. Znaleziony błąd: `stop_watchdog` pod `set -e` kończył każdą udaną budowę kodem 143 bez manifestu (poprawione w `fix/release-process-t3`). |
-| T4 | Próbne wdrożenie na maszynie, zepsuty obraz → rollback, pierwsze wdrożenie bez poprzedniego dowodu | nie testowano |
-| T5 | Zerwanie SSH w trakcie | **częściowo**: obie próby szły w tle (`setsid nohup` + log). Samego zerwania SSH nie symulowano. |
-| T6 | Brak miejsca | nie testowano (kontrola `df` jest w obu skryptach) |
-| T7 | Migracje K16/K19/K24 na kopii bazy | nie testowano |
-| T8 | Odsączenie encodera | nie testowano (`RD_DRAIN_ENCODER=1`) |
-| T9 | Worker `hls-edge`: stary i nowy format adresu | poza zakresem tego etapu |
-| T10 | Sprzątanie po 4 wydaniach | nie testowano |
-| T11 | Ręczne `docker compose up -d` z `.env` | nie testowano |
-| T12 | Odtworzenie bez GitHuba | nie testowano |
-| T13 | Obciążenie produkcji przy `docker load` workera 2,5 GB | nie testowano. Uwaga: `ionice`/`nice` działa tylko na kliencie, nie na demonie Dockera |
-| T14 | Wydanie bazowe i rollback na produkcji | nie testowano |
-| dod. | Sprzątanie przy awarii: watchdog TTL=1 min w trakcie startu maszyny | **OK**: maszyna, firewall i klucz skasowane, skrypt zakończony kodem 143, blokada zwolniona |
-
-Zmierzone (pierwsza próba): utworzenie maszyny 10 s, SSH i cloud-init z Dockerem 54 s, budowa obrazu i przesył 5 s,
-skasowanie 12 s. Maszyna żyła 82 s, cały skrypt 87 s. Koszt: 0,0009 € proporcjonalnie, rozliczone 0,039 €
-(1 rozpoczęta godzina cpx22). Druga próba (awaryjna): 90 s, 0,039 €. Po obu próbach w API Hetzner jest dokładnie to
-samo co przed nimi: 1 serwer (produkcja), 2 klucze SSH, 0 firewalli, wolumenów, floating IP i snapshotów,
-2 przypisane primary IP.
+Etapy 2–5 są za nami (kod w `main`, wydanie bazowe, pierwsze prawdziwe wydania, narzędzia K06-P7 na serwerze), `deploy.sh` jest już tylko trybem awaryjnym. Otwarte: **etap 0** (porządek dysku: `src-before-*`, cache budowania, wykluczenia w `backup.sh`) i **etap 1** (osobny projekt Hetzner z tokenem tylko do maszyn budujących; dziś token widzi też serwer produkcyjny), oba w [`STATUS.md`](STATUS.md). Pełna tabela i wyniki prób T1–T14: [`archiwum/RELEASE-PROCESS-historia.md`](archiwum/RELEASE-PROCESS-historia.md).

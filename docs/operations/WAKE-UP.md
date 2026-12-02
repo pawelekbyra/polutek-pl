@@ -36,7 +36,7 @@ bazy z R2 (rozdz. 2.5). Zwykła ścieżka z rozdz. 1 jest pewniejsza, bo nie zal
 
 | Wejście | Do czego | Gdzie normalnie leży |
 |---|---|---|
-| Klucz prywatny `age` (`serwerek-backups.agekey`) | odszyfrowanie kopii z R2; bez niego kopie są nieczytelne | `%USERPROFILE%\.ai-secrets\age\` na komputerze właściciela wg `RESTORE.md`, wg `HANDOFF-SERVER-AGENT.md` §4 także `/root/.ai-secrets/age/` na serwerku. **Gdzie leży jedyna kopia: DO POTWIERDZENIA.** Druga kopia offline jest otwartą pracą. |
+| Klucz prywatny `age` (`serwerek-backups.agekey`) | odszyfrowanie kopii z R2; bez niego kopie są nieczytelne | Trzy miejsca (potwierdzone 2026-12-02): `/root/.ai-secrets/age/` na serwerku i dwie kopie na komputerze właściciela (`deploy/serwerek/RESTORE.md`). Zalecana dodatkowa kopia offline w menedżerze haseł. |
 | Folder sekretów agenta (`secrets.env`, `load-secrets.sh`, `age/`, `cloudflare-backup/`, `dns-backup/`, `pp-support.env`) | tokeny Cloudflare/Hetzner/Stripe/Resend, klucze R2, kopie konfiguracji Cloudflare | `/root/.ai-secrets/` (kopia właściciela poza serwerem). **Nie jest objęty nocną kopią R2.** |
 | Dostęp do konsoli Cloudflare (logowanie, 2FA, odzyskiwanie) | zgoda na zmiany DNS/Access/Workery, nowy token R2 do odczytu kopii | konto właściciela |
 | Dostęp do konsoli Hetzner albo `HETZNER_API_TOKEN` plus zgoda na koszt | nowy serwer, zapora, rDNS | konto właściciela |
@@ -494,7 +494,7 @@ Zapytanie do testu 10 (sekret idzie przez konfigurację `curl` na stdin, tak jak
 | Rzecz | Dlaczego | Co dalej |
 |---|---|---|
 | Wartości sekretów | nie ma ich w repo; są tylko w zaszyfrowanej paczce `secrets-<TS>.tar.gz.age` i u właściciela | bez klucza `age` i folderu sekretów: rotacja wszystkiego (rozdz. 6, `ACCOUNTS.md`); rotacja `BETTER_AUTH_SECRET` wylogowuje wszystkich i blokuje konta z 2FA (`CLAUDE.md` §4.12) |
-| Klucz prywatny `age` | tylko u właściciela (i na serwerku) | utrata = kopie nieczytelne; pilna druga kopia offline |
+| Klucz prywatny `age` | serwerek i dwie kopie na komputerze właściciela | utrata wszystkich trzech = kopie nieczytelne; zalecana kopia offline w menedżerze haseł |
 | Oryginały wideo (`polutek`) i HLS (`polutek-hls`) w R2 | bez kopii i bez blokady usuwania (`SERWEREK.md` rozdz. 9, 15) | jeśli bucket/konto przepadło, filmy są utracone; HLS da się przekodować tylko z plików źródłowych właściciela (`VIDEO-PIPELINE.md`) |
 | Miniatury (`polutek-thumbnails*`) | bez kopii; baza trzyma pełne adresy S3 konta R2 | po utracie konta R2 adresy trzeba przepisać (rozdz. 3.5) |
 | Dane po ostatniej nocnej kopii | RPO do 24 h, bez WAL | konta, komentarze, wpłaty z ostatniej doby: z Stripe (wpłaty), reszta utracona |
@@ -509,7 +509,7 @@ Zapytanie do testu 10 (sekret idzie przez konfigurację `curl` na stdin, tak jak
 
 ## 11. Zbiorcza lista DO POTWIERDZENIA
 
-1. Gdzie leży jedyna kopia klucza prywatnego `age` (komputer właściciela / `/root/.ai-secrets/age/`), rozdz. 0.3.
+1. Klucz prywatny `age`: potwierdzone 2026-12-02 (serwerek i dwie kopie na komputerze właściciela), rozdz. 0.3; zostaje zalecenie kopii offline.
 2. Czy snapshot Hetznera 439648964 jeszcze istnieje, rozdz. 0.2.
 3. Nazwy `image`/`location`/`server_type` w API Hetznera i firewall 11716867, rozdz. 1.1.
 4. Zawartość `/etc/ssh/sshd_config.d/10-hardening.conf`, format `ai-log`, repo apt Dockera i cloudflared, adres i numer wersji `rclone`, rozdz. 1.2-1.5.

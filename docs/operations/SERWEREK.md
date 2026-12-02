@@ -1,14 +1,12 @@
 # serwerek: runbook serwera produkcyjnego
 
-Stan na 2026-10-05 (sprawdzenia ok. 02:00-02:30 i ponownie ok. 10:00-10:10 czasu serwera, po wdrożeniu obrazu `d47e3861`). Opis przepisany od zera z rzeczywistego stanu: skrypty i jednostki z repo
-(`deploy/serwerek/`, `scripts/serwerek/`), pliki serwera odczytane przez `ssh serwerek` tylko do odczytu (porównane z repo poleceniem `diff`),
-publiczne sprawdzenia `curl`. Nie czytano plików z sekretami ani bazy danych. Czego nie dało się sprawdzić, oznaczono słowem
-**niezweryfikowane**. Dokument opisuje stan obecny; historia jest w git (`git log -- docs/operations/SERWEREK.md`).
+Opis serwera z rzeczywistego stanu (pierwsze pełne sprawdzenie 2026-10-05, przeglądy 2026-12-01 i 2026-12-02). Czego nie
+dało się sprawdzić, oznaczono słowem **niezweryfikowane**. Pomiary z datą 2026-10-05 pochodzą z poprzedniego serwera (CPX22).
+Historyczne kroki i stany wyjęte z tego pliku: [`archiwum/SERWEREK-historia.md`](archiwum/SERWEREK-historia.md) (tam też
+„Mapa starych numerów sekcji” dla odwołań typu „SERWEREK.md §23”). Skrót na zimny start: [`START.md`](START.md); awarie:
+[`RUNBOOK-AWARII.md`](RUNBOOK-AWARII.md); wydania: [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) (`deploy.sh` z §7 to tryb awaryjny).
 
-**Przegląd 2026-12-01:** poprawione typ serwera (CX33 od 2026-11-02), proces wydań (standardowa droga to [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), `deploy.sh` jest trybem awaryjnym), GitHub Actions (działa dla PR), crony w dryRun, kopie co godzinę i wycofana poczta własna. Pomiary oznaczone datą 2026-10-05 pochodzą z poprzedniego serwera i mogą być nieaktualne. Co robić przy awarii: [`RUNBOOK-AWARII.md`](RUNBOOK-AWARII.md).
-
-Kopia tego pliku leży na serwerze w `/opt/serwerek/docs/operations/SERWEREK.md` i odświeża się przy każdym `deploy.sh` (patrz „Wdrożenie”).
-Starsze odwołania typu „SERWEREK.md §15” tłumaczy tabela „Mapa starych numerów sekcji” na końcu.
+Kopia dokumentacji leży na serwerze w `/opt/serwerek/docs/` (odświeżana przez `deploy.sh`; może być starsza niż repo).
 
 ## 1. Czym jest serwerek
 
@@ -91,13 +89,13 @@ Wszystko nasłuchuje tylko na `127.0.0.1`; jedyna droga z internetu to Cloudflar
 
 | Kontener | Obraz | Port hosta | Limit RAM | Uwagi |
 |---|---|---|---|---|
-| `polutek-app-1` | `polutek-app:<tag>` (dziś `d47e3861`) | `127.0.0.1:3000` | 1 GiB | Next.js standalone, użytkownik `node`, healthcheck `/api/health`; logi bez limitu rozmiaru |
+| `polutek-app-1` | `polutek-app:<tag>` (bieżący: `cat /opt/serwerek/releases/.current-release`) | `127.0.0.1:3000` | 1 GiB | Next.js standalone, użytkownik `node`, healthcheck `/api/health`; logi bez limitu rozmiaru |
 | `polutek-db-1` | `postgres:17-alpine` | `127.0.0.1:5432` | 512 MiB | dane `/opt/serwerek/data/polutek/pg`, `shared_buffers=128MB`, `max_connections=60` |
 | `polutek-redis-1` | `redis:7-alpine` | brak | 192 MiB | AOF, 128 MB, `allkeys-lru`; limity zapytań i liczniki logowania |
 | `polutek-srh-1` | `hiett/serverless-redis-http:latest` | brak | 128 MiB | bramka REST do Redisa (`KV_REST_API_URL=http://srh:80`); obraz bez przypiętej wersji |
 | `polutek-encoder-1` | `polutek-worker:<tag>` | brak | 1500 MiB, `cpu_shares 256` | kodowanie HLS (ffmpeg w obrazie, `nice 10`), `stop_grace_period 60s`, wolumen `data/video-work`, logi 20 MB x 3 |
 | `polutek-collector-1` | `polutek-collector:<tag>` | brak (tylko `http://collector:3200` w sieci compose) | 96 MiB | kolektor telemetrii, `read_only`, `cap_drop: ALL`, `pids_limit 64` |
-| `polutek-admin-1` | `polutek-admin:<tag>` (dziś `d47e3861`) | `127.0.0.1:3100` | 384 MiB | panel administratora, profil compose `admin` (nie startuje z `deploy.sh`), `read_only`, `cap_drop: ALL`, `no-new-privileges` |
+| `polutek-admin-1` | `polutek-admin:<tag>` (`cat /opt/serwerek/apps/polutek/.current-admin-image`) | `127.0.0.1:3100` | 384 MiB | panel administratora, profil compose `admin` (nie startuje z `deploy.sh`), `read_only`, `cap_drop: ALL`, `no-new-privileges` |
 
 Kontener `migrate` (profil `tools`) istnieje tylko na czas `prisma migrate deploy` wywołanego przez `deploy.sh`.
 `encoder` i `collector` startują tylko, gdy obok leżą `worker.env` / `collector.env`; błąd któregokolwiek nie cofa wdrożenia strony.
@@ -190,16 +188,16 @@ Zmiany w Cloudflare (DNS, Access, tunel, Workery) wykonuje agent tylko na wyraź
 ## 7. Wdrożenie
 
 **Standardowa droga wydania to [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md)** (obrazy z tymczasowej maszyny, manifest, ledger, raport CI). Ten rozdział opisuje `deploy.sh`, który zostaje **trybem awaryjnym** (np. gdy API Hetzner nie działa): buduje obrazy NA serwerze, więc poza godzinami ruchu. Skrypt jest w repo
-(`deploy/serwerek/deploy.sh`) i na serwerze jest z nim identyczny (sprawdzone `diff` 2026-10-05). `docker-compose.yml` i `deploy.sh` NIE synchronizują się same:
+(`deploy/serwerek/deploy.sh`); kopia na serwerze może być starsza (porównaj `diff`). `docker-compose.yml` i `deploy.sh` NIE synchronizują się same:
 po zmianie w repo kopiuje się je ręcznie (z kopią poprzedniego pliku: `cp -a plik plik.bak-<data>`).
 
-### Procedura (z TAKT lub z klonu na serwerku)
+### Procedura awaryjna (z maszyny roboczej albo z serwera)
 
 Wdrożenie idzie bez pytania o zgodę: po zielonym CI scal PR, zrób backup (`backup.sh`), wdróż, zweryfikuj. Backup przed wdrożeniem, rollback (`--rollback`) w gotowości, nic destrukcyjnego na bazie bez kopii. Płatności live zostają wyłączone do czasu spraw prawnych (nie przed 2027-01-01).
 
 Wdrożenia (`deploy.sh`, `deploy-admin.sh`, a w `mergedeploy.sh` także podmiana `src/`) biorą wspólną blokadę `flock` na `/opt/serwerek/apps/polutek/.deploy.lock`; drugie wdrożenie kończy się od razu kodem 75. Wynik `OK (WITH WARNINGS): ... is live` oznacza: strona działa, ale encoder lub kolektor nie wstał albo kontrola gotowości (baza przez `/api/health` z `HEALTHCHECK_TOKEN` z `app.env`, kontenery `redis` i `srh`) coś zgłosiła; ostrzeżenie trafia też do `telemetry.job_run` (status `ok`, szczegół `WITH WARNINGS`), a obraz, którego start się nie udał, nie jest zapisywany jako bieżący. Czyszczenie obrazów nie usuwa żadnego obrazu wskazywanego przez pliki `.current-*` i `.previous-*`.
 
-Przed wdrożeniem z migracjami uruchom `/opt/serwerek/scripts/backup.sh` i sprawdź `fail=0` w `/var/log/serwerek/backup.log` (tak zrobiono 2026-10-05 przed `d47e3861`; poprzednie `src/` zachowano w `/root/src-before-d47e3861-*`). Kolejność przy zmianach schematu: migracja (`deploy.sh`) → obraz strony → obraz panelu (`deploy-admin.sh`).
+Przed wdrożeniem z migracjami uruchom `/opt/serwerek/scripts/backup.sh` i sprawdź `fail=0` w `/var/log/serwerek/backup.log`. Kolejność przy zmianach schematu: migracja (`deploy.sh`) → obraz strony → obraz panelu (`deploy-admin.sh`).
 
 ```bash
 # 1. Kod wybranego commita na serwerek (z maszyny roboczej, w katalogu repo):
@@ -210,7 +208,7 @@ scp deploy/serwerek/deploy.sh deploy/serwerek/docker-compose.yml serwerek:/opt/s
 ssh serwerek 'cd /opt/serwerek/apps/polutek && ./deploy.sh <tag>'
 ```
 
-Z klonu na serwerku krok 1 to: `cd /opt/serwerek/apps/polutek && rm -rf src && mkdir src && (cd /opt/serwerek/repo && git archive main) | tar -x -C src`.
+Na samym serwerze krok 1 to (lustro repo procesu wydań; stary klon `/opt/serwerek/repo` z bundla jest nieaktualny): `git -C /opt/serwerek/releases/repo.git fetch -q origin && cd /opt/serwerek/apps/polutek && rm -rf src && mkdir src && git -C /opt/serwerek/releases/repo.git archive <sha> | tar -x -C src`.
 
 **Uwaga o wycofywaniu po migracji destrukcyjnej:** migracje były addytywne do `20261005210000_cleanup_dead_schema` (usuwa martwe tabele i kolumny). `./deploy.sh <cokolwiek> --rollback` przywraca tylko kod i poprzedni obraz, nie schemat: po takiej migracji stary obraz może się wywrócić na usuniętych kolumnach (a automatyczny powrót przy niezdrowym nowym obrazie też zostawi stary niezdrowy). Wtedy przywróć zrzut `pre-deploy-*` z `/opt/serwerek/backups/` (`docs/architecture/db-cleanup-2026-10-05.md`, sekcja „Rollback”).
 
@@ -244,7 +242,7 @@ Skopiowanie repo-compose na serwer i `deploy.sh` odtworzy kontener `db` (restart
 `/opt/serwerek/apps/polutek/deploy-admin.sh <tag> [--rollback | --stop]` (kopia `deploy/serwerek/deploy-admin.sh`, identyczna z serwerem): buduje `polutek-admin:<tag>` z `Dockerfile.admin`
 (`nice -n 10`), startuje usługę `admin` (profil `admin`), czeka na `healthy` (120 s), przy porażce wraca do poprzedniego obrazu lub zatrzymuje panel (strona jest nietknięta).
 Skrypt NIE migruje bazy: najpierw `./deploy.sh <ten sam commit>`. Wymaga `admin.env` z uprawnieniami 600. `--stop` zatrzymuje i usuwa kontener panelu. Po udanym wdrożeniu i po `--rollback` przepisuje w `.env` tylko linię `ADMIN_IMAGE` (z `.current-admin-image`; reszta `.env` zostaje), więc ręczne `docker compose --profile admin up -d` uruchamia ten sam panel, a nie nieistniejący `:current`.
-Reset i diagnostyka: `ADMIN-PANEL.md`. Stan 2026-10-05: fazy 1, 2, 3 i A wdrożone (obraz `d47e3861`, ok. 09:28), faza 5 (usunięcie starego `/admin` ze strony) także: `www` odpowiada na `/admin*` kodem 308 na `admin.pawelperfect.com` (sprawdzone `curl` na `/admin/videos`), a na `/api/admin*` kodem 404. Logowanie do panelu: Cloudflare Access (`ADMIN_AUTH_MODE=access`, kod z maila), bez rejestracji i bez kluczy; opis i zmienne (`ADMIN_AUTH_MODE`, `ADMIN_ACCESS_EMAILS`, `ADMIN_OWNER_EMAIL`, `ADMIN_TELEMETRY_DATABASE_URL`, `CLOUDFLARE_R2_*` w `admin.env`): `ADMIN-PANEL.md` rozdz. 1a i 1b.
+Reset i diagnostyka: `ADMIN-PANEL.md`. W procesie wydań panel wydaje `release-deploy.sh` (wywołuje ten skrypt bez budowy). `www` odpowiada na `/admin*` kodem 308 na `admin.pawelperfect.com`, a na `/api/admin*` kodem 404. Logowanie do panelu: Cloudflare Access (`ADMIN_AUTH_MODE=access`, kod z maila), bez rejestracji i bez kluczy; opis i zmienne (`ADMIN_AUTH_MODE`, `ADMIN_ACCESS_EMAILS`, `ADMIN_OWNER_EMAIL`, `ADMIN_TELEMETRY_DATABASE_URL`, `CLOUDFLARE_R2_*` w `admin.env`): `ADMIN-PANEL.md` rozdz. 1a i 1b.
 
 ### Obrazy z GHCR (nieużywane)
 
@@ -285,24 +283,7 @@ dopóki następny przebieg się nie powiedzie. Szablon: `polutek-cron@.service`.
 
 Sprawdzenie: `systemctl list-timers 'polutek-cron-*' 'serwerek-*' admin-host-status.timer`, `journalctl -u 'polutek-cron@*' -n 50`.
 Instalacja jednostek (po zmianie w repo): `install -m 644 deploy/serwerek/systemd/* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now <timer>`; jednostki panelu: `deploy/serwerek/admin/`.
-**Timer `polutek-cron-premiere-notifications`** (plik `deploy/serwerek/systemd/polutek-cron-premiere-notifications.timer`; usługa to wspólny szablon `polutek-cron@.service`, który wywołuje `cron-runner.sh premiere-notifications` z `CRON_SECRET` z `/etc/serwerek/cron.env`):
-
-```ini
-[Unit]
-Description=polutek cron premiere-notifications, every minute (tells followers a scheduled premiere has started; idle when nothing is due)
-
-[Timer]
-OnCalendar=*-*-* *:*:00 UTC
-Persistent=false
-AccuracySec=5s
-Unit=polutek-cron@premiere-notifications.service
-
-[Install]
-WantedBy=timers.target
-```
-
-Instalacja po wdrożeniu aplikacji z migracją `20261019120000_video_premiere_notified_at`: `install -m 644 deploy/serwerek/systemd/polutek-cron-premiere-notifications.timer /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now polutek-cron-premiere-notifications.timer`.
-Ręczny przebieg: `systemctl start polutek-cron@premiere-notifications.service`, wynik w `journalctl -u 'polutek-cron@premiere-notifications' -n 20` (odpowiedź JSON: `candidates`, `enqueued`, `failed` oraz `fanOut` i `cleanup` z licznikami `claimed`, `done`, `continued`, `retried`, `dead`, `leaseLost`; zadania `DEAD`: `SELECT kind, "dedupeKey", "lastError" FROM "DurableJob" WHERE status = 'DEAD'`). Równoważnie: `curl -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/premiere-notifications`.
+Przykład ręcznego przebiegu (`premiere-notifications`; historia instalacji tego timera: [`archiwum/SERWEREK-historia.md`](archiwum/SERWEREK-historia.md)): `systemctl start polutek-cron@premiere-notifications.service`, wynik w `journalctl -u 'polutek-cron@premiere-notifications' -n 20` (odpowiedź JSON: `candidates`, `enqueued`, `failed` oraz `fanOut` i `cleanup` z licznikami `claimed`, `done`, `continued`, `retried`, `dead`, `leaseLost`; zadania `DEAD`: `SELECT kind, "dedupeKey", "lastError" FROM "DurableJob" WHERE status = 'DEAD'`). Równoważnie: `curl -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/premiere-notifications`.
 
 `polutek-cron@.service` celowo nie ma `OnFailure=` (jednominutowy cron przy wdrożeniu zasypałby pocztę); o stanie `failed` powiadamia `health.sh`. Pozostałe jednostki `serwerek-*` mają `OnFailure=serwerek-alert@%n.service` (jeden e-mail).
 
@@ -324,7 +305,18 @@ Ręczny przebieg: `systemctl start polutek-cron@premiere-notifications.service`,
 Dane do R2 (nazwy zmiennych w `backup.env`): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `AGE_RECIPIENT`. Przyczyna dawnego błędu 501 przy wysyłce: rclone 1.60 z Ubuntu robił po `PUT` zapytanie `HEAD ?versionId=`,
 którego R2 nie obsługuje; naprawione przez rclone 1.75.1 (`apt-mark hold rclone`).
 
-Stan 2026-10-05: ostatnie przebiegi: nocny z timera (02:30:26) i ręczny przed wdrożeniem (09:10:55), oba `fail=0`, 5 plików zaszyfrowanych i zweryfikowanych w R2. Wcześniejszy ręczny przebieg 2026-10-04 17:24.
+**Jak sprawdzić, że kopie działają (tylko odczyty):**
+
+```bash
+cat /var/lib/serwerek/backup-hourly-last   # dobrze: "<epoch> ok ts <YYYYMMDD-HHMMSS>, polutek-db-1:<bajty>B r2:ok, ..." sprzed < 2 h
+cat /var/lib/serwerek/backup-last          # dobrze: "<epoch> ok <ts>" z ostatniej nocy (02:30)
+cat /var/lib/serwerek/restore-test-last    # dobrze: "<epoch> ok dump ... restore errors 0, R2 copy present" sprzed < 8 dni
+cat /var/lib/serwerek/restore-drill-last   # po ręcznej próbie: "<epoch> ok ... errors 0, R2 present, age header ok"
+systemctl list-timers 'serwerek-*'          # trzy timery z datą następnego przebiegu
+tail -n 3 /var/log/serwerek/backup.log      # ostatnia linia: "== done fail=0"
+```
+
+Epoch na czas: `date -d @<epoch>`. Pełna próba odtworzenia (bezpieczna, tymczasowy kontener): `/opt/serwerek/scripts/restore-drill.sh`, dobrze = `RESULT: PASS`.
 
 **Kopia bazy co godzinę (DP08, od 2026-11-30):** `backup-hourly.sh` (timer `serwerek-backup-hourly.timer`, co godzinę o :17, `Nice=10`, idle IO, `OnFailure` = e-mail). Nie zastępuje nocnej kopii (02:30) ani zrzutów przedwdrożeniowych, działa obok nich. RPO bazy produkcyjnej: do 1 h.
 
@@ -333,20 +325,20 @@ Stan 2026-10-05: ostatnie przebiegi: nocny z timera (02:30:26) i ręczny przed w
 - **Poza serwerem:** bucket R2 `serwerek-backups`, prefiks `hourly/`, wyłącznie pliki `*.age` (klucz publiczny `AGE_RECIPIENT`), po wysyłce `rclone check` (rozmiar i MD5). Skrypt niczego w R2 nie kasuje: o usunięciu decyduje blokada bucketa (14 dni, token serwera nie skróci) i reguła cyklu życia (30 dni), więc **godzinowe kopie leżą w R2 przez 30 dni** (nie da się ich skrócić z serwera; skrócenie wymaga reguły z prefiksem `hourly/` ustawionej przez właściciela w Cloudflare, nie jest potrzebne).
 - **Koszt i miejsce:** ok. 4,5 MB × 24 × 30 = ok. 3,2 GB w R2 w stanie ustalonym. Cały bucket w stanie ustalonym (po wygaśnięciu starych, dużych `configs-*` z listopada) to ok. 3,7 GB, poniżej darmowych 10 GB R2 (stan 2026-11-30: 8,1 GB i spada). Operacje: 2 zapisy i kilka odczytów na godzinę, daleko poniżej darmowych limitów. Koszt dodatkowy: 0 EUR (DP09: limit 50 EUR/mies. nienaruszony). Lokalnie ok. 215 MB.
 - **Monitoring:** wynik w `/var/lib/serwerek/backup-hourly-last` (`<epoch> ok|fail <szczegóły>`; `ok` tylko gdy zrzut lokalny i zaszyfrowana kopia w R2 są zweryfikowane), `telemetry.job_run` (zadanie `backup-hourly`), log `/var/log/serwerek/backup-hourly.log` (logrotate co tydzień, 4 sztuki). `health.sh` (co 5 min) zgłasza `backup-hourly-stale`, gdy ostatni dobry przebieg jest starszy niż **2 h**, `backup-hourly-failed` po nieudanym przebiegu i `backup-hourly-never-ran`; jeden e-mail na problem co najwyżej raz na 6 h. Nieudany przebieg kończy się też kodem 1 i e-mailem z `serwerek-alert@`.
-- **Instalacja (po scaleniu, root):** `install -m 755 scripts/serwerek/{backup-hourly,restore-drill,health}.sh /opt/serwerek/scripts/`; `install -m 644 deploy/serwerek/systemd/serwerek-backup-hourly.{service,timer} /etc/systemd/system/`; `install -m 644 deploy/serwerek/systemd/serwerek-backup-hourly.logrotate /etc/logrotate.d/serwerek-backup-hourly`; `systemctl daemon-reload && systemctl enable --now serwerek-backup-hourly.timer`; pierwszy przebieg: `systemctl start serwerek-backup-hourly.service`.
 - **Wycofanie:** `systemctl disable --now serwerek-backup-hourly.timer`; usunąć jednostki i `/etc/logrotate.d/serwerek-backup-hourly`; `health.sh` sam przestaje sprawdzać (warunek: timer włączony); `rm -rf /opt/serwerek/backups/hourly` zwalnia miejsce lokalne. Kopie w R2 wygasną same po 30 dniach.
 
-**Próba odtworzenia (DP08):** `restore-drill.sh [plik.sql.gz]` (ręcznie albo z timera; domyślnie najnowszy zrzut godzinowy). Odtwarza zrzut do tymczasowego kontenera (`--network none`, tmpfs 2 GB, 512 MB RAM), porównuje z żywą bazą (tylko odczyt, `count(*)`): liczbę tabel, liczbę wierszy **każdej** tabeli i sumę, tabele kluczowe (`User`, `Video`, `Payment`, `Session`), migracje; sprawdza w R2 obecność zaszyfrowanej kopii i nagłówek `age`; po czym usuwa kontener i pliki tymczasowe. PASS wymaga: użytkownicy i filmy > 0, tabel nie mniej niż w żywej bazie − 3, błędów odtwarzania ≤ 1, suma wierszy ≥ 90% żywej, migracji nie mniej niż żywa − 3, wieku zrzutu ≤ 3 h (`DRILL_MAX_AGE_HOURS`; dla pliku podanego jawnie bez limitu) i kopii w R2 z poprawnym nagłówkiem. Wynik: stdout i `/var/log/serwerek/restore-drill.log`, `/var/lib/serwerek/restore-drill-last`, `telemetry.job_run` (`restore-drill`). Tygodniowy `restore-test.sh` (niedziela) zostaje bez zmian i sprawdza kopię nocną. Odszyfrowanie kopii z R2 kluczem prywatnym wymaga właściciela (klucza nie ma w tym teście).
+**Próba odtworzenia (DP08):** `restore-drill.sh [plik.sql.gz]` (ręcznie albo z timera; domyślnie najnowszy zrzut godzinowy). Odtwarza zrzut do tymczasowego kontenera (`--network none`, tmpfs 2 GB, 512 MB RAM), porównuje z żywą bazą (tylko odczyt, `count(*)`): liczbę tabel, liczbę wierszy **każdej** tabeli i sumę, tabele kluczowe (`User`, `Video`, `Payment`, `Session`), migracje; sprawdza w R2 obecność zaszyfrowanej kopii i nagłówek `age`; po czym usuwa kontener i pliki tymczasowe. PASS wymaga: użytkownicy i filmy > 0, tabel nie mniej niż w żywej bazie − 3, błędów odtwarzania ≤ 1, suma wierszy ≥ 90% żywej, migracji nie mniej niż żywa − 3, wieku zrzutu ≤ 3 h (`DRILL_MAX_AGE_HOURS`; dla pliku podanego jawnie bez limitu) i kopii w R2 z poprawnym nagłówkiem. Wynik: stdout i `/var/log/serwerek/restore-drill.log`, `/var/lib/serwerek/restore-drill-last`, `telemetry.job_run` (`restore-drill`). Tygodniowy `restore-test.sh` (niedziela) zostaje bez zmian i sprawdza kopię nocną. Test nie odszyfrowuje kopii z R2 (sprawdza tylko nagłówek `age`); klucz prywatny: niżej.
 
 **Test odtworzenia:** `restore-test.sh` (niedziela 03:30): najnowszy zrzut `polutek-db-1` do tymczasowego kontenera (`--network none`, tmpfs 1 GB, 256 MB RAM), sprawdza liczbę `User` i `Video`, komplet migracji
 (różnica do żywej bazy ≤ 3), wiek zrzutu ≤ 30 h i obecność zaszyfrowanej kopii w R2; wynik w `/var/lib/serwerek/restore-test-last`, `/var/log/serwerek/restore-test.log` i `telemetry.job_run`.
-Ostatni wynik (2026-10-04): OK, 36 kont, 4 filmy, 61/61 migracji, 4 s. Odszyfrowanie kopii z R2 kluczem właściciela sprawdzono ręcznie 2026-10-04.
+
 
 **Odtwarzanie:** pełna instrukcja w `deploy/serwerek/RESTORE.md` (kopia na serwerze: `/opt/serwerek/backups/RESTORE.md`). Skrót:
 
 ```bash
-# baza na tym serwerze (użytkownik bazy odczytaj z db.env)
-gunzip -c /opt/serwerek/backups/pg-polutek-db-1-<ts>.sql.gz | docker exec -i polutek-db-1 psql -U <POSTGRES_USER> postgres
+# baza na tym serwerze; użytkownik = POSTGRES_USER z db.env (dziś "polutek"), odczyt bez otwierania pliku z hasłem:
+U=$(docker exec polutek-db-1 printenv POSTGRES_USER)
+gunzip -c /opt/serwerek/backups/pg-polutek-db-1-<ts>.sql.gz | docker exec -i polutek-db-1 psql -U "$U" postgres
 # nowy serwer z R2: rclone >= 1.75 i age; pliki z R2 odszyfrowuje się kluczem prywatnym właściciela, potem:
 tar xzf configs-<ts>.tar.gz -C / && systemctl daemon-reload   # następnie docker compose up -d db w każdym stosie, odtworzenie zrzutów, deploy.sh
 ```
@@ -354,8 +346,7 @@ tar xzf configs-<ts>.tar.gz -C / && systemctl daemon-reload   # następnie docke
 Czego kopie NIE obejmują: dysku i systemu (tylko konfigurację i bazy), oryginałów wideo i HLS w R2 (bez kopii i bez blokady usuwania), plików R2 miniatur. Zrzut bazy produkcyjnej jest co godzinę (strata do 1 h, DP08), pozostałych baz raz na dobę;
 przed ryzykowną zmianą zrób `backup.sh` albo zrzut ręczny. Snapshot całego serwera robi właściciel w panelu Hetznera (płatny dodatek: nie dodawaj bez zgody).
 
-**Klucz prywatny `age`:** wg `HANDOFF-SERVER-AGENT.md` §4 leży też w `/root/.ai-secrets/age/` na serwerze (niezweryfikowane: nie wolno tam zaglądać). Jeśli tak, szyfrowanie kopii nie chroni przed
-przejęciem serwera; właściciel powinien mieć drugą kopię klucza offline (przy utracie serwera bez niego kopie z R2 są nieczytelne). Starszy `RESTORE.md` mówi, że klucz jest tylko u właściciela: ten zapis jest nieaktualny.
+**Klucz prywatny `age` (stan 2026-12-02):** leży w trzech miejscach: na serwerze w `/root/.ai-secrets/age/` (700, tylko root) oraz w dwóch kopiach na komputerze właściciela. Klucz na serwerze oznacza, że szyfrowanie chroni kopie przed wyciekiem samego bucketa R2, ale nie przed przejęciem serwera. Zalecenie: dodatkowa kopia **offline** w menedżerze haseł właściciela. Ten sam opis: `deploy/serwerek/RESTORE.md`, `HANDOFF-SERVER-AGENT.md` §4.
 
 ## 10. Zdrowie, alerty, strażnik
 
@@ -378,8 +369,6 @@ Test alertu: `SIMULATE_WARN=test /opt/serwerek/scripts/health.sh`, potem `rm /va
 Strażnik nie sprawdza jeszcze `admin.pawelperfect.com`.
 
 **Panel administratora** pokazuje stan hosta z `status.json`, wiek kopii i wyniki zadań z `telemetry.job_run`.
-
-Wynik 2026-10-05 10:05: `OK disk=50% ram_avail=1510MB swap=1529MB load=0.49`. W `alerts.log` od 2026-10-04: dysk > 80% (przed przycięciem cache Dockera), osiem razy `swap-over-2gb`, raz `container-down-polutek-collector-1` (kolektor nie był jeszcze włączony).
 
 ## 11. Sekrety (tylko nazwy, nigdy wartości)
 
@@ -434,10 +423,7 @@ Stan 2026-10-05: włączona (kontener `polutek-collector-1` healthy).
 
 ## 14. pg_stat_statements (jednorazowe zadanie)
 
-Skrypt `scripts/serwerek/pg-stat-statements-enable.sh` włącza `pg_stat_statements` (wymaga restartu `db`): pomija, gdy ktoś ogląda stronę albo trwa kodowanie, robi zrzut przed restartem,
-dopisuje linię `command` do compose na serwerze (kopia pliku zostaje), odtwarza `db`, wykonuje `CREATE EXTENSION`, sprawdza `/api/health` i zapisuje `ai-log`. Jest idempotentny.
-Stan 2026-10-05: zadanie zaplanowane na 03:05 uruchomiło się i **pominęło** restart („traffic in the window”, wpis w `ai-log` i `/var/log/serwerek/pg-stat-statements.log`); transient timer już nie istnieje. `pg_stat_statements` nadal NIE jest włączone, a compose na serwerze różni się od repo właśnie linią `command`. Uruchom skrypt ręcznie w spokojnym oknie i za zgodą właściciela (albo zaplanuj: `systemd-run --on-calendar='<data godzina>' --unit=pp-pgss-once /opt/serwerek/scripts/pg-stat-statements-enable.sh`).
-
+`pg_stat_statements` **nie jest włączone** (wymaga restartu bazy). Skrypt `scripts/serwerek/pg-stat-statements-enable.sh` robi to bezpiecznie (pomija przy ruchu, zrzut przed restartem, `ai-log`); uruchamiać w spokojnym oknie i za zgodą właściciela. Opis i historia próby z 2026-10-05: [`archiwum/SERWEREK-historia.md`](archiwum/SERWEREK-historia.md).
 
 ## 15. Znane problemy i długi (z audytu 2026-10-03 i sprawdzenia 2026-10-05)
 
@@ -478,28 +464,4 @@ Testowy stos `polutek-test` został usunięty z serwera.
 
 ## Mapa starych numerów sekcji
 
-Starsze dokumenty i komentarze w kodzie odwołują się do dawnych numerów. Ich odpowiedniki:
-
-| Dawny numer | Temat | Gdzie teraz |
-|---|---|---|
-| §1-§3 | opis, dostęp, parametry | rozdziały 1-3 |
-| §4 | co zainstalowane, tabela ingress | rozdziały 3, 5, 6 |
-| §5 | układ katalogów | rozdział 4 |
-| §6 | zasady dla agentów, `ai-log` | rozdział 12 |
-| §7 | sprawdzenie zdrowia | rozdział 10 |
-| §8 | backupy | rozdział 9 |
-| §9 | dodawanie hostname za Tunnel i Access | rozdział 6, „Jak dodać hostname” |
-| §10 | otwieranie portu | rozdział 6, „Porty i zapory” |
-| §11-§13 | plan, sugestie, TODO | `STATUS.md` (sekcje „Najbliższe kroki”, „Hetzner”, „Operacje”) |
-| §14 | test wdrożenia i pomiary | `BENCHMARK-2026-10-01.md` |
-| §15 | obraz, deploy, crony, IP klienta | rozdziały 7, 8 |
-| §16 | produkcja na serwerku | rozdziały 1, 4, 5, 7 |
-| §17 | logowanie Better Auth | `../architecture/auth-better-auth.md` |
-| §18 | własny HLS | `HLS-SELF-HOSTED.md`, `../architecture/self-hosted-hls.md` |
-| §19 | worker wideo `encoder` | rozdział 5, `VIDEO-PIPELINE.md` |
-| §20 | PP Support | rozdział 5, `SUPPORT-CENTER.md` |
-| §21 | sprzątanie po dostawcach wideo | wykonane w kodzie; pozostałości na serwerze w rozdziale 15 |
-| §22 | telemetria | rozdział 13 |
-| §23 | kopie, test odtworzenia, alerty, `pg_stat_statements` | rozdziały 9, 10, 14 |
-| §24 | obrazy z GHCR | rozdział 7, „Obrazy z GHCR (nieużywane)” |
-| §25 | strażnik `pp-watchdog` | rozdział 10 |
+Przeniesiona do [`archiwum/SERWEREK-historia.md`](archiwum/SERWEREK-historia.md#mapa-starych-numerów-sekcji) (odwołania typu „SERWEREK.md §23” w starszych dokumentach i komentarzach).

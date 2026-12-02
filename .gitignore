@@ -39,3 +39,10 @@ docs/audit/2026-11-01-platform-research/**/unit-full.json
 docs/audit/2026-11-01-platform-research/**/unit.vitest.json
 docs/audit/2026-11-01-platform-research/vitest-results.json
 docs/audit/2026-11-01-platform-research/program-audytu/evidence/architecture-graph.json
+
+# Luźne uploady właściciela w korzeniu repo (archiwa, zrzuty ekranu) nie należą do repo.
+# Wzorce dotyczą TYLKO korzenia; pliki w public/, docs/ itd. są nietknięte.
+/*.zip
+/*.jpg
+/*.jpeg
+/*.png
