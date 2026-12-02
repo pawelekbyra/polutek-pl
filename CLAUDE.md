@@ -155,7 +155,7 @@ Zapis tylko przez `updateAdminVideo`, odczyt przez `parseStoredChapters()`; rozd
 Praca odporna na awarię procesu idzie przez `DurableJob` (dzierżawa, kursor, zapisy warunkowe po tokenie); nowy rodzaj = nowy `kind` + handler.
 
 ### 4.33 Usunięcie konta właściciela kanału: 30 dni karencji (DP02, K26)
-Konto właściciela kanału: kanały ukryte od razu, 30 dni na zmianę zdania (zalogowanie anuluje), potem kasowanie cronem `purge-expired-deletions` (dziś timer w dryRun, [`CRON-DRYRUN-TO-LIVE.md`](docs/operations/CRON-DRYRUN-TO-LIVE.md)); płatności zostają zanonimizowane. [`K26-OWNER-DELETION-ROLLOUT.md`](docs/operations/K26-OWNER-DELETION-ROLLOUT.md).
+Konto właściciela kanału: kanały ukryte od razu, 30 dni na zmianę zdania (zalogowanie anuluje), potem kasowanie cronem `purge-expired-deletions` (timer działa na żywo od 2026-12-02; awaryjny powrót do dryRun: [`CRON-DRYRUN-TO-LIVE.md`](docs/operations/CRON-DRYRUN-TO-LIVE.md)); płatności zostają zanonimizowane. [`K26-OWNER-DELETION-ROLLOUT.md`](docs/operations/K26-OWNER-DELETION-ROLLOUT.md).
 
 ## 5. Administracja
 
@@ -163,7 +163,7 @@ Cała administracja (moderacja, użytkownicy, wpłaty, rozsyłki, ustawienia kan
 
 ## 6. Zadania cykliczne
 
-Timery systemd wołają `GET /api/cron/<nazwa>` przez `scripts/serwerek/cron-runner.sh` (`Authorization: Bearer $CRON_SECRET`). Lista, harmonogram i sprawdzanie: [`SERWEREK.md`](docs/operations/SERWEREK.md) §8. `sweep-routeless-assets` i `purge-expired-deletions` działają **tylko w dryRun** do zgody właściciela. Nowe zadanie = trasa + timer w `deploy/serwerek/systemd/` + wiersz w SERWEREK.md.
+Timery systemd wołają `GET /api/cron/<nazwa>` przez `scripts/serwerek/cron-runner.sh` (`Authorization: Bearer $CRON_SECRET`). Lista, harmonogram i sprawdzanie: [`SERWEREK.md`](docs/operations/SERWEREK.md) §8. `sweep-routeless-assets` i `purge-expired-deletions` działają **na żywo** od 2026-12-02 (zgoda właściciela; awaryjny powrót do dryRun: [`CRON-DRYRUN-TO-LIVE.md`](docs/operations/CRON-DRYRUN-TO-LIVE.md)). Nowe zadanie = trasa + timer w `deploy/serwerek/systemd/` + wiersz w SERWEREK.md.
 
 ## 7. Kluczowe pliki
 

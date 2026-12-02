@@ -41,7 +41,7 @@ COMMIT;
 Uwaga: po DROP konta z zaplanowanym usunięciem tracą datę (zostają aktywne, kanały ukryte bez snapshotu). Przed DROP sprawdzić
 `SELECT count(*) FROM "User" WHERE "deletionScheduledAt" IS NOT NULL` (oczekiwane 0).
 
-## Instalacja timera (po zgodzie właściciela, nie w tym wydaniu)
+## Instalacja timera (wykonane: timer od 2026-12-01 w dryRun, na żywo od 2026-12-02, zob. [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md))
 1. `curl -s -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:<port>/api/cron/purge-expired-deletions?dryRun=1`
    i sprawdzenie liczby kandydatów (identyfikatory kanałów w `channels.ids`).
 2. `cp deploy/serwerek/systemd/polutek-cron-purge-expired-deletions.timer /etc/systemd/system/ && systemctl daemon-reload &&

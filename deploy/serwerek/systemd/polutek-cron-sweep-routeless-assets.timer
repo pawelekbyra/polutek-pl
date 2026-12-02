@@ -1,8 +1,8 @@
 [Unit]
 Description=polutek cron sweep-routeless-assets (READY own-HLS assets without a playback route, audit U5), daily 04:45 UTC
 
-# Installed on production in DRY RUN mode only (2026-12-01): see polutek-cron@sweep-routeless-assets.service.d/dryrun.conf and
-# docs/operations/CRON-DRYRUN-TO-LIVE.md.
+# Live since 2026-12-02 (the dryRun drop-in was removed on the server and in the repo). Emergency way back to dry run:
+# docs/operations/CRON-DRYRUN-TO-LIVE.md (section "Powrot do dryRun").
 [Timer]
 OnCalendar=*-*-* 04:45:00 UTC
 Persistent=true

@@ -19,7 +19,7 @@ Ostatnia aktualizacja: 2026-12-02 (stan z `main` po #2166 i odczyt serwera; popr
 - **Beta** (`noindex`, pusta mapa strony). **Premium**: tryb `stripe` na kluczach TESTOWYCH, widoczność `all`; napiwki (tylko dla Premium) na kluczach prawdziwych. Sprzedaż, wypłaty: wyłączone. Kanały: na zaproszenie.
 - **Wydania** idą procesem z `deploy/release/` (blok niżej). Bieżące wydanie: `7b83dce6-b2612012238` (#2166), poprzednie `95941e5d-b2612011654`.
 - **Kopie:** baza produkcyjna co godzinę (od 2026-11-30, RPO do 1 h), kopia nocna 02:30, test odtworzenia co tydzień i `restore-drill.sh`; wszystko szyfrowane `age` do R2 (30 dni). Oryginały wideo i HLS w R2 bez kopii.
-- **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **tylko w dryRun** od 2026-12-01.
+- **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **na żywo od 2026-12-02** (od 2026-12-01 w dryRun; zgoda właściciela, drop-iny usunięte na serwerze i w repo; awaryjny powrót: [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md)).
 - **Poczta:** Amazon SES (główny), Resend (awaryjny); własny tor (mail-lab, `EMAIL_OWN_*`) wycofany.
 - **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` zielony od #2165 (`ws` ^8.23, GHSA-37g9-w4hg-h9qr); GitHub Actions `ci.yml` działa na PR-ach do `main` i na push do `main` (własny przebieg po scaleniu; `heavy` tylko ręcznie albo z etykietą `ci:heavy` na PR).
 - **Porządki 2026-12-01:** martwy kod mail-laba usunięty (#2166); pozostałości Vercela usunięte z repo (#2164), Vercel nie jest potrzebny, ale **nadal wdraża** (zob. „Czeka na właściciela” nr 5).
@@ -38,13 +38,12 @@ Sprawdzone na serwerze 2026-12-02 (tylko odczyty); przed poleganiem na tym bloku
 
 | # | Praca | Co dalej | Gdzie |
 |---|---|---|---|
-| 1 | Crony kasujące z dryRun na żywo | przejrzeć wyniki dryRun, zgoda właściciela, każdy cron osobno | [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md) |
-| 2 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |
-| 3 | Raport flag produktu (K05-P1) | skrypt pokazujący stan przełączników produkcji | j.w. |
-| 4 | Ocena kopii plików wideo (R2 ma jedną kopię) | propozycja z kosztem, decyzja właściciela | [`SERWEREK.md`](SERWEREK.md) §9 |
-| 5 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
-| 6 | Etapy procesu wydań 0 i 1 (porządek dysku; osobny projekt Hetzner z własnym tokenem) | etap 1 wymaga decyzji właściciela | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
-| 7 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
+| 1 | Raport kosztów względem limitu 50 EUR (DP09, K33) | zbudować (dziś tylko `costs.log` wydań) | [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md) |
+| 2 | Raport flag produktu (K05-P1) | skrypt pokazujący stan przełączników produkcji | j.w. |
+| 3 | Ocena kopii plików wideo (R2 ma jedną kopię) | propozycja z kosztem, decyzja właściciela | [`SERWEREK.md`](SERWEREK.md) §9 |
+| 4 | Pozostałe pakiety badania platformy (K01–K40) | według roadmapy, zakres zatwierdza właściciel | [`ROADMAPA-NAPRAW.md`](../audit/2026-11-01-platform-research/ROADMAPA-NAPRAW.md) |
+| 5 | Etapy procesu wydań 0 i 1 (porządek dysku; osobny projekt Hetzner z własnym tokenem) | etap 1 wymaga decyzji właściciela | [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) |
+| 6 | Operacje z audytu: rotacja logów kontenerów, twardsze ustawienia kontenerów, osobna rola bazy bez superusera, `NODE_OPTIONS=--max-old-space-size`, `pg_stat_statements` | małe paczki, każda za zgodą | [`SERWEREK.md`](SERWEREK.md) §15 |
 
 ## Czeka na właściciela
 
