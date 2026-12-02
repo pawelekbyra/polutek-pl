@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Scala PR po ZIELONYM CI najnowszego commita galezi i (opcjonalnie) wdraza main na serwerek.
 #
-#   scripts/ops/mergedeploy.sh <PR> <galaz> <prefiks-tagu>           # merge + deploy
-#   scripts/ops/mergedeploy.sh <PR> <galaz> <prefiks-tagu> --no-deploy # tylko merge (dokumentacja)
+#   LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <galaz> <prefiks-tagu> --no-deploy  # NORMALNIE: tylko scalenie (+ raport CI na serwer)
+#   scripts/ops/mergedeploy.sh <PR> <galaz> <prefiks-tagu>                         # scalenie + AWARYJNY deploy.sh
+#
+# Normalne wydanie: ZAWSZE --no-deploy, a wdrozenie robi proces wydan na serwerze (deploy/release/release-build.sh,
+# potem release-deploy.sh; docs/operations/RELEASE-PROCESS.md). Bez --no-deploy skrypt po scaleniu uruchamia stary
+# deploy/serwerek/deploy.sh, ktory BUDUJE obrazy NA produkcji, z pominieciem manifestu, ledgera i obowiazkowego raportu
+# lokalnego CI: to tryb awaryjny (SERWEREK.md rozdz. 7), np. gdy API Hetzner nie dziala. Domyslne zachowanie (deploy bez
+# flagi) zostaje bez zmian, zeby nie psuc starych wywolan; flage trzeba podac jawnie.
 #
 # Tryby sprawdzania przed scaleniem:
 #   (domyslnie)  czeka na KONKLUZJE ostatniego przebiegu CI GitHuba dla galezi (konkluzja, nie status)
@@ -15,8 +21,9 @@
 #                (CI_REPORT_UPLOAD=0 wylacza): release-build.sh wymaga go od K06-P7 (RELEASE-PROCESS.md).
 #   SKIP_CI=1    bez zadnego sprawdzania (wywolujacy sam uruchomil testy, typecheck i lint).
 #
-# Wymaga: gh (zalogowany), ssh z aliasem `serwerek` (SERWEREK.md, rozdz. 7; skrypt zakłada GitHub i `gh`, projekt go nie używa). Nie wypisuje sekretow.
-# Deploy: ./deploy.sh <tag> na serwerku z archiwum origin/main; rollback robi sam deploy.sh przy nieudanym health.
+# Wymaga: gh (zalogowany na koncie z prawem scalania do pawelekbyra/polutek-pl), ssh z aliasem `serwerek` (SERWEREK.md, rozdz. 2). Nie wypisuje sekretow.
+# Deploy (tylko bez --no-deploy, tryb awaryjny): ./deploy.sh <tag> na serwerku z archiwum origin/main; rollback robi sam
+# deploy.sh przy nieudanym health.
 set -uo pipefail
 
 PR="${1:?brak numeru PR}"; BR="${2:?brak galezi}"; TAG="${3:?brak prefiksu tagu}"; MODE="${4:-}"

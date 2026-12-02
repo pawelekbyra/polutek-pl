@@ -18,7 +18,9 @@ node scripts/ops/briefing.mjs --no-save          # nie przesuwaj okna „od osta
 ```
 
 Wymaga: Node 22, `ssh serwerek` (alias z `SERWEREK.md` §2), `%USERPROFILE%\.ai-secrets\secrets.env` (Stripe,
-Cloudflare, Hetzner). Bez nowych zależności npm. Czas: ok. 6–10 s.
+Cloudflare, Hetzner). Bez nowych zależności npm. Czas: ok. 6–10 s. Odprawa działa na komputerze właściciela, który jest
+zaufaną maszyną i trzyma kopię sekretów (ten plik i folder `KLUCZE-WSZYSTKIE-2026-12-02`); zakaz kopiowania sekretów
+z [`SERWEREK.md`](SERWEREK.md) §11 dotyczy obcych i tymczasowych maszyn, nie tego komputera (reguła: `CLAUDE.md` §8.1).
 
 Stan: `%USERPROFILE%\.ai-secrets\briefing-state.json` (poza repo; zmienna `BRIEFING_STATE_FILE` zmienia ścieżkę):
 czas ostatniej odprawy i migawka zasobów do trendu. Zapisywany tylko po pełnym przebiegu z danymi z serwera, bez
