@@ -48,7 +48,7 @@ jednorazowy klucz SSH. Token Hetzner zostaje na serwerze (`/root/.ai-secrets/sec
 
 Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/tools`, kopia `deploy/release/`).
 
-1. PR scalony do `main`. Zapisz SHA: `git ls-remote origin main`.
+1. PR scalony do `main`: `LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks> --no-deploy` (komputer właściciela; scala przy PASS i wysyła raport CI na serwer). **Zawsze `--no-deploy`:** bez tej flagi skrypt po scaleniu uruchamia awaryjny `deploy.sh`, który buduje obrazy na produkcji z pominięciem manifestu, ledgera i raportu CI; wdrożenie robią kroki 2-5. Zapisz SHA: `git ls-remote origin main`.
 2. Budowa: `deploy/release/release-build.sh <sha>`. Wymaga raportu lokalnego CI dla drzewa tego commita (`mergedeploy.sh` z `LOCAL_CI=1` kładzie go w `/opt/serwerek/releases/ci-reports/`, albo `RB_CI_REPORT=<plik>`), zob. „Obowiązkowy raport lokalnego CI”.
    Skrypt sam przechodzi w tło: zerwane SSH niczego nie przerywa. Log: `/opt/serwerek/releases/logs/build-*.log`.
    Ostatnia linia: `DONE (full)` i ścieżka do manifestu.
@@ -79,6 +79,19 @@ Blokada `.deploy.lock` jest wspólna z `deploy.sh` i `deploy-admin.sh`: dwa wdro
 - Sprzątanie wydań usuwa też `polutek-admin:<tag>` starych wydań (nigdy obrazu z `.current-admin-image`/`.previous-admin-image`).
 - Wymaga na serwerze aktualnego `deploy-admin.sh` z repo (`cp src/deploy/serwerek/deploy-admin.sh /opt/serwerek/apps/polutek/`);
   stara kopia też zadziała (obraz jest już załadowany, więc nie buduje), ale nie zna `ADMIN_NO_BUILD`.
+
+### PR tylko z dokumentacją
+
+PR, który zmienia wyłącznie `docs/**` i pliki `*.md` (poza `public/`, bo `public/` trafia do obrazu):
+
+- **nie wymaga wydania:** obraz aplikacji go nie zawiera (`.dockerignore` pomija `docs/`, a obraz uruchomieniowy kopiuje tylko
+  build Next.js, `public/` i kod), więc nowy obraz byłby identyczny w działaniu;
+- **nie uruchamia CI GitHuba:** `ci.yml` ma filtr `paths-ignore` (`docs/**`, `**/*.md`) dla PR i dla `main` ([`CI.md`](CI.md));
+- można go scalić po lokalnym `npm run quality:docs` (0 problemów):
+  `SKIP_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> docs --no-deploy`;
+- po scaleniu wydanie jest potrzebne tylko wtedy, gdy od ostatniego wydania zmienił się kod albo obraz (wtedy zwykła ścieżka:
+  lokalne CI na `main`, `release-build.sh`, `release-deploy.sh`). Kopię dokumentacji na serwerze (`/opt/serwerek/docs`)
+  odświeża tylko `deploy.sh`, więc może być o krok za repo; źródłem prawdy jest repo.
 
 ## Bramka typów na maszynie budującej
 

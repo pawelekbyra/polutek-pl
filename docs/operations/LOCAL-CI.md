@@ -27,9 +27,15 @@ Ta kontrola nie zastępuje istniejących testów, lint i bramek lokalnego CI. Ra
 ## Scalanie bez GitHub Actions
 
 ```bash
-LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks-tagu> [--no-deploy]
-LOCAL_CI=1 LOCAL_CI_ARGS="--full" scripts/ops/mergedeploy.sh ...   # domyślnie LOCAL_CI_ARGS=--build
+LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks-tagu> --no-deploy
+LOCAL_CI=1 LOCAL_CI_ARGS="--full" scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks-tagu> --no-deploy   # domyślnie LOCAL_CI_ARGS=--build
 ```
+
+**Przy normalnym wydaniu zawsze `--no-deploy`.** Bez tej flagi skrypt po scaleniu uruchamia na serwerze awaryjny
+`deploy/serwerek/deploy.sh`, który buduje obrazy NA produkcji, z pominięciem manifestu, ledgera i raportu CI
+([`SERWEREK.md`](SERWEREK.md) §7, tryb awaryjny). Wdrożenie robi proces wydań: `release-build.sh`, potem
+`release-deploy.sh` ([`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), [`START.md`](START.md) rozdz. 2). Domyślne zachowanie
+skryptu (deploy bez flagi) zostało bez zmian, więc flagę trzeba podać jawnie.
 
 Skrypt pobiera `origin/<gałąź>` i `origin/main`, sprawdza, że PR wskazuje dokładnie ten commit, i uruchamia lokalne CI na gałęzi scalonej z `origin/main` (tak jak `pull_request` w GitHubie testuje commit scalenia):
 
