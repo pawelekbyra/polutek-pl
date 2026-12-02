@@ -189,7 +189,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`RUNBOOK-AWARII.md`](operations/RUNBOOK-AWARII.md) | co robić, gdy coś nie działa |
 | [`LOCAL-CI.md`](operations/LOCAL-CI.md) | lokalne CI i scalanie (`mergedeploy.sh`) |
 | [`CI.md`](operations/CI.md) | GitHub Actions dla PR |
-| [`CRON-DRYRUN-TO-LIVE.md`](operations/CRON-DRYRUN-TO-LIVE.md) | przejście cronów kasujących z dryRun na żywo |
+| [`CRON-DRYRUN-TO-LIVE.md`](operations/CRON-DRYRUN-TO-LIVE.md) | przejście cronów kasujących z dryRun na żywo (wykonane 2026-12-02) i awaryjny powrót |
 | [`WAKE-UP.md`](operations/WAKE-UP.md), [`SNAPSHOT-RESTORE.md`](operations/SNAPSHOT-RESTORE.md) | odtworzenie od zera z kopii R2 / ze snapshotu |
 | [`ADMIN-PANEL.md`](operations/ADMIN-PANEL.md) | panel: wdrożenie, logowanie, reset, diagnostyka |
 | [`BETA.md`](operations/BETA.md) | wersja testowa strony i procedura startu publicznego |
