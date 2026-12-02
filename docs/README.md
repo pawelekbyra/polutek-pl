@@ -4,12 +4,11 @@ Dla agenta AI albo człowieka, który zaczyna **bez żadnego kontekstu**. Dokume
 gdy zmienia się kod, dokument zmienia się (albo znika) w tym samym PR. Historia jest w git. Dokumentacja jest po polsku,
 kod i nazwy techniczne po angielsku.
 
-**Język:** kilka starszych dokumentów jest po angielsku i na razie tak zostaje (stan 2026-12-02):
-[`architecture/auth-better-auth.md`](architecture/auth-better-auth.md) (długi, ściśle związany z kodem),
-[`operations/EMAIL_SETUP.md`](operations/EMAIL_SETUP.md), [`operations/THIRD_PARTY_NOTICES.md`](operations/THIRD_PARTY_NOTICES.md)
-oraz historyczne [`operations/AGENT_ACCESS.md`](operations/AGENT_ACCESS.md), [`operations/GOOGLE_ACCESS.md`](operations/GOOGLE_ACCESS.md),
-[`operations/DNS_BACKUP_mail_2026-10-02.md`](operations/DNS_BACKUP_mail_2026-10-02.md); część raportów w `audit/` też.
-Nowe dokumenty piszemy po polsku; przy większej przeróbce angielskiego dokumentu tłumaczymy go w tym samym PR.
+## W trzech zdaniach
+
+1. To platforma wideo www.pawelperfect.com (beta, `noindex`): Next.js + Postgres + własny HLS na R2, na serwerze Hetzner.
+2. Trzech rzeczy nie wolno robić: nie włączać sprzedaży Premium live przed czasem i bez zgody prawnej; nie wkładać sekretów do repo; nie robić operacji destrukcyjnych bez kopii.
+3. Zacznij od [`operations/START.md`](operations/START.md) i [`../CLAUDE.md`](../CLAUDE.md).
 
 ## Od czego zacząć (kolejność czytania)
 
@@ -258,3 +257,12 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`audit/2026-11-01-platform-research/`](audit/2026-11-01-platform-research/README.md) | badanie platformy (porównanie z PeerTube), roadmapa napraw K01–K40, postęp; wyjątek właściciela: historia znalezisk zostaje |
 | [`audit/2026-10-13/`](audit/2026-10-13/README.md), [`audit/2026-10-12/`](audit/2026-10-12/README.md) | badania (platforma wielu twórców; płatny dostęp, VAT, koszty): to badania, nie decyzje |
 | [`audit/2026-10-05/`](audit/2026-10-05/), [`audit/2026-10-03/`](audit/2026-10-03/) | przeglądy płatności i całego projektu (materiał roboczy) |
+
+## Język dokumentów
+
+**Język:** kilka starszych dokumentów jest po angielsku i na razie tak zostaje (stan 2026-12-02):
+[`architecture/auth-better-auth.md`](architecture/auth-better-auth.md) (długi, ściśle związany z kodem),
+[`operations/EMAIL_SETUP.md`](operations/EMAIL_SETUP.md), [`operations/THIRD_PARTY_NOTICES.md`](operations/THIRD_PARTY_NOTICES.md)
+oraz historyczne [`operations/AGENT_ACCESS.md`](operations/AGENT_ACCESS.md), [`operations/GOOGLE_ACCESS.md`](operations/GOOGLE_ACCESS.md),
+[`operations/DNS_BACKUP_mail_2026-10-02.md`](operations/DNS_BACKUP_mail_2026-10-02.md); część raportów w `audit/` też.
+Nowe dokumenty piszemy po polsku; przy większej przeróbce angielskiego dokumentu tłumaczymy go w tym samym PR.
