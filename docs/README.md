@@ -173,6 +173,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 |---|---|
 | [`STATUS.md`](operations/STATUS.md) | stan produkcji, otwarte prace, co czeka na właściciela |
 | [`DECYZJE-PRODUKTOWE.md`](operations/DECYZJE-PRODUKTOWE.md) | profil produktu, DP01–DP09, log wcześniejszych decyzji |
+| [`PREMIUM-GO-LIVE.md`](operations/PREMIUM-GO-LIVE.md) | Premium na kluczach live: lista gotowości, procedura włączenia i wyłączenia (nie przed 1.01.2027, tylko na zgodę właściciela) |
 | [`DAILY-BRIEFING.md`](operations/DAILY-BRIEFING.md) | odprawa „co słychać?” (skill `odprawa`) |
 | [`ACCOUNTS.md`](operations/ACCOUNTS.md) | konta i usługi zewnętrzne, odnowienia (bez sekretów) |
 | [`HANDOFF-SERVER-AGENT.md`](operations/HANDOFF-SERVER-AGENT.md) | praca agenta na serwerku; aktualne: sekrety (§4), reszta historyczna |

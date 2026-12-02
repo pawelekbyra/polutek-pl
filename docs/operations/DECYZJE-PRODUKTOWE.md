@@ -34,7 +34,7 @@ Zasada wydatków z `STATUS.md` („nic za pieniądze bez zgody”) zostaje: nowe
 
 ## Zanim ruszą prawdziwe płatności Premium (warunki live)
 
-Wszystkie punkty muszą być spełnione, a przełączenie na klucze prawdziwe robi się wyłącznie na zgodę właściciela i **nie przed 1.01.2027** (start JDG sprzedawcy). Stan 2026-12-01: spełnione 1, 3, 4, 5; otwarte 2.
+Wszystkie punkty muszą być spełnione, a przełączenie na klucze prawdziwe robi się wyłącznie na zgodę właściciela i **nie przed 1.01.2027** (start JDG sprzedawcy). Stan 2026-12-01: spełnione 1, 3, 4, 5; otwarte 2. Kroki techniczne i w Stripe, procedura przełączenia i wyłączenia: [`PREMIUM-GO-LIVE.md`](PREMIUM-GO-LIVE.md).
 
 1. Serwerowa kontrola Premium przy napiwku (K05-P2) i test „ukryte w UI = zablokowane w API”: **zrobione** (#2144).
 2. Teksty prawne zgodne z profilem (**otwarte**, prawnik). Dziś obowiązujący regulamin i polityka (`LEGAL_DOCUMENTS_VERSION = 2026-10-11`) nadal opisują serwis jako niekomercyjny, a `/regulamin-premium` jest projektem; aktualizację robi prawnik razem z podniesieniem `LEGAL_DOCUMENTS_VERSION` (`../architecture/patron-zone-audit.md`, P0-4). Ten zapis niczego w nich nie zmienia.
