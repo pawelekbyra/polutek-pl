@@ -24,6 +24,7 @@ Typowe zadania:
 | Chcę… | Czytaj |
 |---|---|
 | szybko ogarnąć produkcję (dostęp, wydanie, rollback, kopie, awaria) | [`operations/START.md`](operations/START.md) |
+| znaleźć klucze i sekrety (gdzie leży komplet, dostęp do serwera) | [`operations/START.md`](operations/START.md) (rozdz. 7 „Gdzie są klucze i sekrety”) |
 | uruchomić projekt lokalnie | [Uruchomienie lokalne](#uruchomienie-lokalne) niżej |
 | zrozumieć klucze Stripe (Premium testowe, napiwki live) i przetestować napiwek | [`architecture/payments-and-tips.md`](architecture/payments-and-tips.md) („Klucze Stripe: Premium a napiwek”) |
 | przetestować zmianę przed PR | [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md), [`operations/CI.md`](operations/CI.md) |

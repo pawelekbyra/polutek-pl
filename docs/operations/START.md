@@ -91,3 +91,39 @@ ssh serwerek 'cat /opt/serwerek/releases/.current-release; \
 Dobrze: `.current-release` wskazuje commit z `main`, ledger `"ok":true`, `anchor: local head = R2 anchor`, timery mają
 datę następnego przebiegu. Otwarte prace i to, co czeka na właściciela: [`STATUS.md`](STATUS.md). Raport „co słychać?”:
 [`DAILY-BRIEFING.md`](DAILY-BRIEFING.md).
+
+## 7. Gdzie są klucze i sekrety
+
+Tu są tylko namiary, nigdy wartości. Zasady obchodzenia się z sekretami: [`../../CLAUDE.md`](../../CLAUDE.md) §8.1.
+
+**Komplet u właściciela.** Na pulpicie komputera właściciela leży folder `KLUCZE-WSZYSTKIE-2026-12-02`: pełna kopia 1:1 sekretów z serwera
+na dzień 2026-12-02 (ścieżki odpowiadają ścieżkom na serwerze) plus podfolder `komputer-ssh/` z kluczami SSH komputera. W środku
+jest INDEKS.md: spis plików i nazw zmiennych, bez wartości. Najważniejsze pliki według INDEKS.md:
+
+| Plik | Do czego |
+|---|---|
+| `serwerek-backups.agekey` (`root/.ai-secrets/age/`) | klucz prywatny `age`: odszyfrowanie kopii zapasowych z R2 |
+| `secrets.env` | tokeny operatora: Cloudflare, Hetzner, R2, Stripe, Resend, SES, dostęp do PP Support |
+| `app.env` | produkcyjne środowisko aplikacji |
+| `backup.env` | klucze kopii zapasowych (R2, `AGE_RECIPIENT`) |
+| `tunnel.env` | token tunelu Cloudflare |
+| klucz SSH wdrożeniowy GitHub (`codex_polutek_deploy`) | serwer pobiera kod przy wydaniach |
+
+**Dostęp do serwera.**
+
+- Klucze SSH komputera właściciela: `C:\Users\Administrator\.ssh` (`id_ed25519`, `polutek_ed25519`, `pracownia_ed25519`, `polutek_winscp.ppk` dla WinSCP, plik `config` z aliasem `serwerek`). Kopia: `KLUCZE-WSZYSTKIE-2026-12-02\komputer-ssh\`.
+- Połączenie: `ssh serwerek` (alias z `~/.ssh/config`; adres i użytkownik: [`SERWEREK.md`](SERWEREK.md) §2). WinSCP: z kluczem `polutek_winscp.ppk`.
+- Serwer ma własny klucz tylko do GitHuba (tylko odczyt): `/root/.ssh/codex_polutek_deploy`, alias `github-codex`; kopia jest w komplecie. To nie jest klucz do wejścia na serwer.
+- Tokeny API operatora (Cloudflare, Hetzner, Resend, Stripe) są w `/root/.ai-secrets/secrets.env` na serwerze i w kopii na pulpicie; agent używa ich przez `source /root/.ai-secrets/load-secrets.sh`. `GITHUB_TOKEN` w tym pliku bywa pusty: do GitHuba agent używa `gh` z komputera właściciela ([`ACCOUNTS.md`](ACCOUNTS.md) 2.3).
+- Gdy SSH nie działa: panel Hetznera (konsola, tryb rescue; to samo przez API `hcloud` z `HETZNER_API_TOKEN`), dalej plan z [`RUNBOOK-AWARII.md`](RUNBOOK-AWARII.md) i [`SNAPSHOT-RESTORE.md`](SNAPSHOT-RESTORE.md).
+
+**Zasady dla agenta.** Wartości nigdy nie trafiają na czat ani do repo. Agent prosi właściciela o ścieżkę albo plik, albo czyta z serwera
+(`/root/.ai-secrets`, `/opt/serwerek/apps/polutek/*.env`) zgodnie z regułami dostępu z `CLAUDE.md` §8.1 i [`SERWEREK.md`](SERWEREK.md) §11.
+
+**Źródło prawdy.** Dla działającej produkcji są to pliki na serwerze. Kopia na pulpicie służy do odtwarzania i dla właściciela; po
+każdej rotacji sekretów trzeba ją odświeżyć.
+
+**Czego w komplecie nie ma.** Haseł do paneli (Cloudflare, Hetzner, GitHub, Stripe, Google, Resend, AWS SES): są w menedżerze haseł
+właściciela, agent o nie nie prosi i działa na tokenach API. Sekretów Workerów Cloudflare: są tylko w panelu Cloudflare.
+
+**Zalecenie.** Kopia offline klucza `age` (pendrive albo menedżer haseł): dzięki niej kopie z R2 da się odczytać także po utracie serwera i komputera jednocześnie.
