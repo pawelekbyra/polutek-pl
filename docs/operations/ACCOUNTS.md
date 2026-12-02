@@ -132,6 +132,8 @@ Część konta Cloudflare (2.1). Widżet chroni rejestrację, logowanie i reset 
 
 ## 5. Punkty, od których zależy reszta
 
+Gdzie leży komplet kluczy i sekretów (folder na pulpicie właściciela, INDEKS.md, dostęp do serwera): [`START.md`](START.md) rozdz. 7.
+
 | Rzecz | Dlaczego krytyczna | Stan zabezpieczenia |
 |---|---|---|
 | Skrzynka `pawel.perfect@gmail.com` | kody PIN Cloudflare Access (panel, PP Support), alerty serwera i strażnika, archiwum poczty `support@`, powiadomienia o nowych kontach, prawdopodobnie odzyskiwanie kont zewnętrznych | 2FA: brak danych w repo |

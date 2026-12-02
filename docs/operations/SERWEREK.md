@@ -31,7 +31,7 @@ Historycznie (do 2026-10) serwer **TAKT** (`ubuntu-8gb-nbg1-1`) był miejscem pr
 | Konsola Hetzner | należy do właściciela; snapshoty robi właściciel ręcznie (ostatni: id 439648964, 2026-10-05; z `STATUS.md`) |
 | Sekrety agenta | na serwerze w `/root/.ai-secrets/` (katalog 700, pliki 600), wczytanie: `source /root/.ai-secrets/load-secrets.sh`; z maszyny roboczej polecenie `~/.local/bin/serwerek-env '<komenda>'` (nic nie wypisuje). Zasady: sekcja „Sekrety” |
 
-Nie ma `GITHUB_TOKEN` używanego w pracy i nie ma prywatnego klucza SSH na serwerze.
+Nie ma `GITHUB_TOKEN` używanego w pracy i nie ma prywatnego klucza SSH do wejścia na serwer (jest tylko u właściciela). Serwer ma wyłącznie klucz wdrożeniowy GitHub tylko do odczytu (`/root/.ssh/codex_polutek_deploy`, alias `github-codex` w `/root/.ssh/config`; używa go `release-build.sh`). Gdzie leży komplet kluczy i jak odzyskać dostęp: [`START.md`](START.md) rozdz. 7.
 
 ## 3. Parametry
 

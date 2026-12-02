@@ -185,7 +185,7 @@ Timery systemd wołają `GET /api/cron/<nazwa>` przez `scripts/serwerek/cron-run
 Pełna lista: `.env.example` i `lib/env/validation.ts`; pliki env na serwerze: [`SERWEREK.md`](docs/operations/SERWEREK.md) §11. `NEXT_PUBLIC_*` są wypalane w obrazie (zmiana = nowe wydanie).
 
 ### 8.1 Sekrety dla agentów
-Sekrety właściciela leżą na serwerku w `/root/.ai-secrets/` (`source /root/.ai-secrets/load-secrets.sh`). **Nigdy** nie wypisuj wartości (maskuj), nie zapisuj ich do repo, dokumentacji, commitów, logów ani czatu i nie kopiuj poza serwer. Stripe: odczyt swobodnie, wszystko, co rusza pieniądze, tylko za zgodą. Publiczny adres kontaktowy: `support@pawelperfect.com`.
+Sekrety właściciela leżą na serwerku w `/root/.ai-secrets/` (`source /root/.ai-secrets/load-secrets.sh`). **Nigdy** nie wypisuj wartości (maskuj), nie zapisuj ich do repo, dokumentacji, commitów, logów ani czatu i nie kopiuj poza serwer. Stripe: odczyt swobodnie, wszystko, co rusza pieniądze, tylko za zgodą. Gdzie leży komplet kluczy właściciela (folder na pulpicie, INDEKS.md, dostęp do serwera): [`START.md`](docs/operations/START.md) rozdz. 7. Publiczny adres kontaktowy: `support@pawelperfect.com`.
 
 ## 9. Jak pracować
 
