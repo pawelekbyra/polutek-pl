@@ -4,12 +4,14 @@ import { recordAlert } from "@/lib/observability";
 import { recordAuditEvent } from "@/lib/modules/audit";
 import { sendPurchaseConfirmationEmail, type PurchaseConfirmationEmailInput } from "@/lib/modules/email";
 import { isVatExempt } from "@/lib/config/vat";
+import { SELLER_NAME } from "@/lib/modules/patron-zone";
 import { paymentKeySet, secretKeyIsLive } from "@/lib/payments/stripe-key-sets";
 import { isPremiumPassPayment } from "../domain/payment.purpose";
 import { readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
 
-/** The seller named in the Premium terms (the same name, NBSP included, as SELLER_NAME in app/components/premium-pass/pass-copy.ts; a test keeps them equal). */
-export const PURCHASE_CONFIRMATION_SELLER = "Paweł Perfect P.S.A.";
+/** The seller named in the Premium terms: the single shared definition (SELLER_NAME, lib/modules/patron-zone/domain/seller.ts).
+ * A live re-export, not a copy: payments and patron-zone import each other, so a top-level const here could hit the TDZ. */
+export { SELLER_NAME as PURCHASE_CONFIRMATION_SELLER };
 
 export type PurchaseConfirmationOutcome =
   | { status: "sent" }
@@ -85,7 +87,7 @@ export async function ensurePurchaseConfirmation(
       paidAt: claim.paidAt,
       waiverAt: waiverAt && !Number.isNaN(waiverAt.getTime()) ? waiverAt : null,
       vatExempt: isVatExempt(),
-      sellerName: PURCHASE_CONFIRMATION_SELLER,
+      sellerName: SELLER_NAME,
       // Only keys that are recognisably Stripe TEST keys mark a test order; unknown never hides a real purchase.
       testMode: secretKeyIsLive(paymentKeySet(payment.metadata)) === false,
     };

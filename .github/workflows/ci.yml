@@ -1,6 +1,6 @@
 name: CI
 
-# Independent check of pull requests to main. It does NOT build or publish images, does not deploy and uses no
+# Independent check of pull requests to main, and of main itself after a merge (push). It does NOT build or publish images, does not deploy and uses no
 # secrets: every value in `env` below is a fake placeholder (the app validates their shape, not their truth).
 # Docs (what runs, cost, how to switch it on/off): docs/operations/CI.md.
 # The same gates run locally with scripts/ops/local-ci.mjs (its "ci-parity" gate reads the run: lines of this file).
@@ -10,6 +10,12 @@ name: CI
 #   - on a PR that carries the label "ci:heavy" at the time of a push (add the label, then push or reopen).
 
 on:
+  # main gets its own run after a merge (the merged result, not just the PR head). Same docs-only filter as the PR trigger.
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -26,10 +32,10 @@ on:
 permissions:
   contents: read
 
-# One run per PR: a new push cancels the run of the previous one.
+# One run per PR: a new push cancels the run of the previous one. Runs on main are never cancelled (each merge keeps its own result).
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DATABASE_URL: postgresql://ci:ci@localhost:5432/ci

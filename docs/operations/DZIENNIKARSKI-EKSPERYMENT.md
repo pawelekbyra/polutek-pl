@@ -48,7 +48,7 @@ Usunięcie: `docker compose down && docker rmi dziennikarski-web:local && rm -rf
 
 ## Znane ograniczenia i ryzyka
 
-* Tylko HTTP na gołym IP, publiczne dla każdego, kto zna adres. Port `0.0.0.0:8089` nie ma reguły `ufw`, ale Docker omija `ufw`; **dostępność z zewnątrz nie została sprawdzona**.
+* Tylko HTTP na gołym IP, publiczne dla każdego, kto zna adres. Port `0.0.0.0:8089` jest **celowo publiczny** (`noindex`). Nie ma reguły `ufw`, ale Docker omija `ufw`, a zapora Hetznera go nie blokuje: **sprawdzone z internetu 2026-12-02, odpowiedź `200`** (z nagłówkiem `X-Robots-Tag: noindex`).
 * Repo źródłowe jest publiczne i zawierało archiwa oraz dokumenty (`KORDYS1.rar`, `secret.zip`, `wyrok*.zip/pdf`), które `prep.sh` usuwa z buildu, ale nadal leżą w `repo/` na dysku serwera i w publicznym repozytorium GitHub. Zawartość nie była oceniana pod kątem wrażliwości.
 * Pełna aplikacja (poza eksportem statycznym) ma luki i wymagania (Postgres/Redis, uploady do lokalnego FS, cron, webhook Stripe), opisane w `/opt/claude/research-migration/DZIENNIKARSKI-MIGRACJA.md` (na serwerze, poza repozytorium; plik 640, ok. 29 KB). Nie uruchamiaj pełnej aplikacji bez osobnego przeglądu bezpieczeństwa.
 * Eksperyment i produkcja `nasza-gazetka.pl` pokazują różne strony; nie używaj :8089 jako podglądu produkcji.
