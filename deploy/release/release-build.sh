@@ -48,6 +48,8 @@ detach_self "$RB_HOME/logs/build-$run.log" "$@"
 # from here on: detached (or RELEASE_FOREGROUND=1)
 
 RB_REPO="${RB_REPO:-$RB_HOME/repo.git}"
+# "github-codex" is only the NAME of an SSH host alias in /root/.ssh/config on the server (it points at the read-only
+# GitHub deploy key); it is not Codex and it is not used by any Codex tooling. Renaming it needs a change on the server too.
 RB_GIT_URL="${RB_GIT_URL:-git@github-codex:pawelekbyra/polutek-pl.git}"
 RB_BUILD_ENV="${RB_BUILD_ENV:-$APP_DIR/build.env}"
 RB_TTL_MIN="${RB_TTL_MIN:-90}"

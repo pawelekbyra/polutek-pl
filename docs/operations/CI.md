@@ -1,6 +1,6 @@
 # CI dla pull requestów (`.github/workflows/ci.yml`)
 
-Niezależne sprawdzenie każdego PR do `main` na maszynie GitHuba. To **nie** jest proces wydań: workflow nie buduje
+Niezależne sprawdzenie każdego PR do `main` (oraz samego `main` po scaleniu) na maszynie GitHuba. To **nie** jest proces wydań: workflow nie buduje
 i nie publikuje obrazów (żadnego GHCR), nie wdraża, nie ma sekretów ani dostępu do produkcji
 (`permissions: contents: read`, w `env` tylko fałszywe wartości). Wydania robi proces z [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), który dodatkowo wymaga raportu lokalnego CI ([`LOCAL-CI.md`](LOCAL-CI.md)).
 
@@ -17,9 +17,9 @@ i nie publikuje obrazów (żadnego GHCR), nie wdraża, nie ma sekretów ani dost
 | `audit` | `npm audit --omit=dev --audit-level=high` | **nie** (tylko informacja) |
 | `heavy` | ffmpeg + Chromium + PG 17: test kodowania HLS (`ENCODE_SMOKE=1`, brak ffmpeg = błąd) i testy „stack” (`PG_STACK=1`) | tylko na żądanie |
 
-Kiedy: `pull_request` do `main` (otwarcie, nowy push, ponowne otwarcie, wyjście z wersji roboczej) oraz ręcznie
-(`workflow_dispatch`). PR zmieniający tylko `docs/**` lub pliki `*.md` nie uruchamia CI. Nowy push do PR anuluje
-poprzedni przebieg (`concurrency`). Każdy job ma limit czasu (5–45 min).
+Kiedy: `pull_request` do `main` (otwarcie, nowy push, ponowne otwarcie, wyjście z wersji roboczej), `push` do `main`
+(własny przebieg po scaleniu; od 2026-12-02) oraz ręcznie (`workflow_dispatch`). Zmiana tylko `docs/**` lub plików `*.md` nie
+uruchamia CI (PR ani push). Nowy push do PR anuluje poprzedni przebieg (`concurrency`); przebiegi na `main` nie są anulowane. Każdy job ma limit czasu (5–45 min).
 
 `heavy` startuje, gdy: (a) ręcznie: Actions → CI → Run workflow, zaznacz `heavy`, albo
 `gh workflow run ci.yml --ref <gałąź> -f heavy=true`; (b) PR ma etykietę `ci:heavy` w chwili pushu (dodaj
@@ -58,9 +58,8 @@ Szacunek na jeden przebieg (każdy job liczony osobno i zaokrąglany w górę do
 
 Darmowy limit planu Free to **2000 min/mies.** (Pro: 3000), co daje ok. **70–110 przebiegów miesięcznie**, np.
 ok. 30 PR po 3 pushe. Limity i zużycie trzeba potwierdzić u właściciela: Settings → Billing and plans → Usage
-(stan mojej wiedzy, nie sprawdzony na koncie). Ograniczenia już włączone: tylko PR do `main`, pomijanie zmian
-samej dokumentacji, anulowanie starego przebiegu przy nowym pushu, brak przebiegu po scaleniu (`push` do `main`
-nie jest wyzwalaczem), `heavy` tylko na żądanie. Gdy minut zabraknie, GitHub po prostu nie uruchomi jobów; praca
+(stan mojej wiedzy, nie sprawdzony na koncie). Ograniczenia już włączone: tylko PR do `main` i push do `main` (jeden przebieg po scaleniu, bez `heavy`), pomijanie zmian
+samej dokumentacji, anulowanie starego przebiegu PR przy nowym pushu, `heavy` tylko na żądanie (ręcznie albo etykieta `ci:heavy` na PR; push do `main` go nie uruchamia). Gdy minut zabraknie, GitHub po prostu nie uruchomi jobów; praca
 idzie dalej lokalnie (`scripts/ops/local-ci.mjs`, `docs/operations/LOCAL-CI.md`).
 
 ## Co jest świadomie pominięte

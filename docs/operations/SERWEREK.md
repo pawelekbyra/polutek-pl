@@ -85,7 +85,7 @@ Pliki stanu i ich odczyt: `cat /var/lib/serwerek/backup-last` (`<epoch> <ok|fail
 ### Stos `polutek` (`/opt/serwerek/apps/polutek`, projekt compose `polutek`)
 
 Pliki: `docker-compose.yml` (w repo `deploy/serwerek/docker-compose.yml`) plus `docker-compose.override.yml` (Redis i `srh`).
-Wszystko nasłuchuje tylko na `127.0.0.1`; jedyna droga z internetu to Cloudflare Tunnel.
+Wszystko w tym stosie nasłuchuje tylko na `127.0.0.1`; jedyna droga z internetu do aplikacji to Cloudflare Tunnel. Wyjątkiem na hoście (poza tym stosem) są dwa eksperymenty z celowo publicznymi portami 8088 i 8089 (§6).
 
 | Kontener | Obraz | Port hosta | Limit RAM | Uwagi |
 |---|---|---|---|---|
@@ -116,24 +116,24 @@ przewodnik: `PP-SUPPORT-GUIDE.md`, architektura: `../architecture/support-center
 |---|---|---|
 | `cloudflared-serwerek` | active, enabled | `cloudflared --no-autoupdate tunnel run`, token z `/etc/serwerek/tunnel.env`, metryki `127.0.0.1:20241` |
 | `docker`, `ssh`, `fail2ban`, `ufw`, `unattended-upgrades`, `chrony`, `sysstat` | active | `health.sh` pilnuje pięciu pierwszych z `cloudflared-serwerek` |
-| `serwerek-placeholder` | inactive, disabled (wyłączony 2026-10-05 10:06, wpis w `ai-log`) | dawny `python3 -m http.server` na `127.0.0.1:8088` dla `test.pawelperfect.com`; port 8088 już nie nasłuchuje |
+| `serwerek-placeholder` | inactive, disabled (wyłączony 2026-10-05 10:06, wpis w `ai-log`) | dawny `python3 -m http.server` na `127.0.0.1:8088` dla `test.pawelperfect.com`; od 2026-11 port 8088 zajmuje kontener `static-demo-web` (`0.0.0.0`, publiczny, celowo; zob. [`STATIC-DEMO.md`](STATIC-DEMO.md)) |
 | `caddy`, `caddy-api` | inactive, disabled | zainstalowany, nieużywany (wszystko idzie przez Tunnel) |
-| `cloud-init-hotplugd` | failed | nieszkodliwy (jedyna nieudana jednostka 2026-10-05) |
+| `cloud-init-hotplugd` | failed 2026-10-05; po restarcie 2026-12-02 nie jest `failed`, ale `cloud-init-hotplugd.socket` nadal jest włączony, więc po następnym starcie kontenera jednostka może znów wpaść w `failed` | nieszkodliwy |
 
-Łączny limit pamięci kontenerów (ok. 5,5 GB) jest większy niż RAM (3,7 GiB): limity są bezpiecznikami, nie rezerwacją. Zużycie w spoczynku to ok. 0,8 GiB
+Łączny limit pamięci kontenerów (ok. 5,5 GB) jest większy niż RAM (7,6 GiB wg `free -h` 2026-12-02, serwer CX33): limity są bezpiecznikami, nie rezerwacją. Zużycie w spoczynku to ok. 0,8 GiB
 (app 118 MiB, support 350 MiB, reszta kilkadziesiąt MiB).
 
 ## 6. Sieć i brzeg
 
 ### Porty i zapory
 
-Publicznie nasłuchuje wyłącznie SSH (`0.0.0.0:22`, `[::]:22`). Wszystko inne jest na `127.0.0.1` (3000, 3010, 3100, 5432, 5434, 20241; sprawdzone `ss -tlnp` 2026-10-05 10:00).
+Publicznie nasłuchują trzy rzeczy (`ss -ltnp`, sprawdzone 2026-12-02): SSH (`0.0.0.0:22`, `[::]:22`) oraz dwa eksperymenty przez HTTP po gołym IP, **celowo publiczne**: `0.0.0.0:8088` (`static-demo-web`, SIKUBENZA / sklep z pomysłami, [`STATIC-DEMO.md`](STATIC-DEMO.md)) i `0.0.0.0:8089` (`dziennikarski-web`, eksperyment dziennikarski, [`DZIENNIKARSKI-EKSPERYMENT.md`](DZIENNIKARSKI-EKSPERYMENT.md)). Oba mają `noindex` (nagłówek, meta, `robots.txt`). Wszystko inne jest na `127.0.0.1`: 3000 (app), 3010 (pp-support), 3100 (admin), 3200 (odoo-proxy), 3300 (nasza-gazetka), 5432, 5434, 20241 (metryki cloudflared) oraz resolver systemowy na 53.
 Dwie warstwy zapory (obie darmowe):
 
-1. Host: UFW aktywny, domyślnie deny incoming / allow outgoing, otwarte tylko `22/tcp` (v4 i v6), logowanie niskie (sprawdzone `ufw status verbose`).
-2. Hetzner Cloud Firewall `serwerek-fw` (id 11716867), wpuszcza `22/tcp` i ICMP: **niezweryfikowane** na dziś (wymaga API Hetznera; stan wg dokumentacji z 2026-10-01).
+1. Host: UFW aktywny, domyślnie deny incoming / allow outgoing, otwarte tylko `22/tcp` (v4 i v6) (sprawdzone `ufw status` 2026-12-02). **Docker publikuje porty z pominięciem UFW**, więc UFW nie blokuje 8088 ani 8089.
+2. Hetzner Cloud Firewall `serwerek-fw` (id 11716867): według dokumentacji z 2026-10-01 wpuszczał `22/tcp` i ICMP, ale **w praktyce nie blokuje 8088 ani 8089**: oba porty odpowiadają `200` z zewnątrz (sprawdzone z internetu 2026-12-02). Albo reguły zmieniono, albo firewall nie jest przypięty do serwera; listy reguł nie odczytano (wymaga API Hetznera). Traktuj zaporę Hetznera jako niedziałającą dla tych portów.
 
-Nowy port wolno otworzyć tylko po zapisie w tym pliku i w `ai-log`, w obu warstwach (Hetzner: `POST /firewalls/11716867/actions/set_rules` z PEŁNĄ listą reguł albo konsola; host: `ufw allow <port>/tcp`).
+Publiczność 8088 i 8089 jest decyzją właściciela (eksperymenty, bez danych wrażliwych, `noindex`, tylko HTTP, bez WAF/CDN). Żadnej innej usługi nie publikuj tak samo: dla nowych portów Docker omija UFW, więc wiąż je z `127.0.0.1`. Nowy port wolno otworzyć tylko po zapisie w tym pliku i w `ai-log`, w obu warstwach (Hetzner: `POST /firewalls/11716867/actions/set_rules` z PEŁNĄ listą reguł albo konsola; host: `ufw allow <port>/tcp`).
 Domyślnie nie otwieraj niczego: użyj Tunnelu i Access.
 
 ### Cloudflare Tunnel i Access
@@ -147,7 +147,7 @@ Pełnej listy ingress **nie odczytano 2026-10-05** (wymaga tokenu API); poniższ
 | `pawelperfect.com` (apex) | przekierowanie 301 na `www` | publiczny | 301 (serwuje Cloudflare) |
 | `admin.pawelperfect.com` | `http://127.0.0.1:3100` | Cloudflare Access (jedyny e-mail: Gmail właściciela) plus passkey panelu | 302 na `pawelperfect.cloudflareaccess.com` |
 | `support.pawelperfect.com` | `http://127.0.0.1:3010` | Cloudflare Access (wyjątki: `/api`, `/auth`, `/cable`, `/rails`, `/webhooks`; z audytu 2026-10-03) | 302 na Access |
-| `test.pawelperfect.com` | `127.0.0.1:8088` (placeholder wyłączony: za Access zwróci błąd bramy) | Access | 302 na Access |
+| `test.pawelperfect.com` | `127.0.0.1:8088` wg stanu z 2026-10-05 (lista ingress zdalna, nie odczytana ponownie: lokalnie brak `/etc/cloudflared`; trasa może już nie istnieć). Pod 8088 odpowiada teraz `static-demo-web` (eksperyment SIKUBENZA), nie placeholder, więc po Access pokazałaby eksperyment, nie błąd bramy | Access | 302 na Access (2026-10-05) |
 | `apptest.pawelperfect.com` | `127.0.0.1:3000` (czyli PRODUKCJA, wg audytu 2026-10-03) | Access | 302 na Access |
 | `video.pawelperfect.com` | Worker `polutek-hls-edge` (nie tunel) | publiczny, wymaga tokenu w ścieżce | 404 dla `/` (oczekiwane) |
 | inne | `http_status:404` | | |

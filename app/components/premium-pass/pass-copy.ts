@@ -3,14 +3,12 @@ import type { Tx } from "@/lib/i18n/ui";
 import { intlLocale } from "@/lib/i18n/ui";
 import type { Locale } from "@/lib/i18n/routing";
 import { formatPassPrice } from "@/lib/modules/patron-zone/domain/offer";
+import { SELLER_NAME } from "@/lib/modules/patron-zone/domain/seller";
 import { isVatExempt } from "@/lib/config/vat";
 import { describeTipMethod } from "../support/tip-flow-config";
 
-/**
- * The seller name, the ONE place to edit it (owner decision 2026-11-30: "Paweł Perfect P.S.A."). The NBSP
- * keeps the two words together. Used by the seller card (PATRON_SELLER.name) and, with the demo suffix, by sellerName().
- */
-export const SELLER_NAME = "Paweł Perfect P.S.A.";
+// The seller name lives in ONE place: lib/modules/patron-zone/domain/seller.ts (re-exported here for the checkout copy).
+export { SELLER_NAME };
 
 /** The seller shown in the terms and the receipt (the company does not exist yet, hence the demo suffix). */
 export function sellerName(tx: Tx): string {

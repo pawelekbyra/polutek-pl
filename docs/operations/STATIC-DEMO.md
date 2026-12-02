@@ -53,7 +53,7 @@ Nowa strona dodana przez `publish.sh` musi mieć własne `<meta name="robots">`;
 ## Znane ograniczenia i ryzyka
 
 * Tylko HTTP na gołym IP: ruch nieszyfrowany, brak Cloudflare (brak WAF/CDN/ukrycia IP serwera). Nie wpisuj tu loginów ani haseł.
-* Port 8088 nasłuchuje na `0.0.0.0`. Zapora `ufw` nie ma reguły dla 8088, ale Docker publikuje porty z pominięciem `ufw`, więc dostępność z internetu zależy od zapory dostawcy; **nie sprawdzono tego z zewnątrz**. Gdyby kiedyś dodano regułę `ufw allow 8088/tcp`, usuń ją: `ufw delete allow 8088/tcp`.
+* Port 8088 nasłuchuje na `0.0.0.0` i jest **celowo publiczny** (HTTP po gołym IP, `noindex`). `ufw` nie ma reguły dla 8088, ale Docker publikuje porty z pominięciem `ufw`, a zapora Hetznera go nie blokuje: **sprawdzone z internetu 2026-12-02, odpowiedź `200`** (z nagłówkiem `X-Robots-Tag: noindex`). Nie dodawaj reguły `ufw allow 8088/tcp` (nic nie zmienia, a myli).
 * Wspólny serwer: limit 64 MB / 0,25 CPU chroni produkcję, a `limit_req` (10 żądań/s na IP) przed prostym zalewaniem.
 * Obraz `nginx:1.27-alpine` jest przypięty do linii 1.27; aktualizuj świadomie (`docker compose pull && up -d`).
 * Źródła HTML leżą w `/opt/claude/` (poza backupem i repozytorium), ale kopie są w `site/`, które jest w backupie konfiguracji.

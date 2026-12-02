@@ -35,31 +35,7 @@ Nie dotyczą nas: SES SDK (używamy SMTP SES), DKIM w bibliotece (podpisuje Post
 
 ## Próba ręczna po wdrożeniu
 
-Skrypt `scripts/ops/nodemailer-smoke.mjs` używa dokładnie tych opcji transportu, co kod aplikacji. Tryb domyślny **nic nie wysyła**: łączy się, robi STARTTLS i AUTH (`verify()`). Wysłanie jednej wiadomości (`--send`, adres stały: `pawel.perfect@gmail.com`) tylko za zgodą właściciela w czacie. Biblioteka jest w obrazie aplikacji zbundlowana, więc skrypt biegnie w jednorazowym kontenerze `node:22` w sieci kontenera `polutek-app-1` (te same nazwy hostów co aplikacja, np. `pp-mail-lab`):
-
-```bash
-# 1. Biblioteka w tej samej wersji co package.json (bez zależności), w katalogu tymczasowym
-D=$(mktemp -d) && cd "$D" && npm pack nodemailer@10.6.1 --silent && mkdir -p node_modules/nodemailer \
-  && tar xzf nodemailer-10.6.1.tgz -C node_modules/nodemailer --strip-components=1 \
-  && cp /opt/claude/polutek-pl/scripts/ops/nodemailer-smoke.mjs .   # główny klon, po scaleniu PR-a
-
-# 2. Zmienne tylko do procesu (sekrety nie trafiają na dysk ani do wyjścia)
-for v in EMAIL_OWN_SMTP_HOST EMAIL_OWN_SMTP_PORT EMAIL_OWN_ENVELOPE_FROM SES_SMTP_USER SES_SMTP_PASS SES_SMTP_HOST SES_SMTP_PORT EMAIL_FROM; do
-  export "$v=$(docker exec polutek-app-1 printenv $v 2>/dev/null)"; done
-
-# 3. Własny SMTP (Postfix) i SES: tylko połączenie i uwierzytelnienie
-for m in own ses; do
-  docker run --rm --network container:polutek-app-1 -v "$D":/w:ro -w /w \
-    -e EMAIL_OWN_SMTP_HOST -e EMAIL_OWN_SMTP_PORT -e EMAIL_OWN_ENVELOPE_FROM -e SES_SMTP_USER -e SES_SMTP_PASS -e SES_SMTP_HOST -e SES_SMTP_PORT -e EMAIL_FROM \
-    node:22-bookworm-slim node nodemailer-smoke.mjs $m
-done
-
-# 4. Po zgodzie właściciela: jedna prawdziwa wiadomość każdym torem (dopisz --send po nazwie trybu)
-#    ... node nodemailer-smoke.mjs own --send   oraz   ... node nodemailer-smoke.mjs ses --send
-
-# 5. Sprzątanie
-unset SES_SMTP_USER SES_SMTP_PASS; rm -rf "$D"
-```
+Skrypt nodemailer-smoke.mjs (dawniej w scripts/ops) został usunięty (2026-12-02): służył do własnego SMTP (Postfix), a ten tor jest wycofany. Po wdrożeniu wystarczy test integracyjny wyżej oraz jedna wiadomość próbna wysłana przez SES za zgodą właściciela (`docs/operations/EMAIL_SES.md`).
 
 Oczekiwane: `verify: OK`; po `--send` odpowiedź `250 2.0.0 Ok: queued as <ID>` (Postfix; potem `status=sent` w logu kontenera `pp-mail-lab`) albo `250 Ok <ID>` (SES). Błąd drukuje się jako JSON z `code`, `responseCode`, `command`.
 

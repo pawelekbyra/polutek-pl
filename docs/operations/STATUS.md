@@ -21,8 +21,8 @@ Ostatnia aktualizacja: 2026-12-02 (stan z `main` po #2166 i odczyt serwera; popr
 - **Kopie:** baza produkcyjna co godzinę (od 2026-11-30, RPO do 1 h), kopia nocna 02:30, test odtworzenia co tydzień i `restore-drill.sh`; wszystko szyfrowane `age` do R2 (30 dni). Oryginały wideo i HLS w R2 bez kopii.
 - **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **tylko w dryRun** od 2026-12-01.
 - **Poczta:** Amazon SES (główny), Resend (awaryjny); własny tor (mail-lab, `EMAIL_OWN_*`) wycofany.
-- **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` zielony od #2165 (`ws` ^8.23, GHSA-37g9-w4hg-h9qr); GitHub Actions `ci.yml` działa na PR-ach do `main`.
-- **Porządki 2026-12-01:** martwy kod mail-laba usunięty (#2166); pozostałości Vercela usunięte z repo (#2164), Vercel nie jest potrzebny.
+- **Bramki jakości:** `typecheck-all` (z testami) zielone od 2026-12-01; `audit` zielony od #2165 (`ws` ^8.23, GHSA-37g9-w4hg-h9qr); GitHub Actions `ci.yml` działa na PR-ach do `main` i na push do `main` (własny przebieg po scaleniu; `heavy` tylko ręcznie albo z etykietą `ci:heavy` na PR).
+- **Porządki 2026-12-01:** martwy kod mail-laba usunięty (#2166); pozostałości Vercela usunięte z repo (#2164), Vercel nie jest potrzebny, ale **nadal wdraża** (zob. „Czeka na właściciela” nr 5).
 
 ## Stan narzędzi na serwerze (stan faktyczny)
 
@@ -52,9 +52,9 @@ Sprawdzone na serwerze 2026-12-02 (tylko odczyty); przed poleganiem na tym bloku
 2. **Sprzedaż Premium na prawdziwych kluczach:** nie przed 1.01.2027, po warunkach z [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md); osobna zgoda.
 3. **2FA i klucze:** TOTP/passkey na kontach (strona, Cloudflare, GitHub, Google, Stripe, PP Support). Klucz prywatny `age` leży dziś na serwerze (`/root/.ai-secrets/age/`) i w dwóch kopiach na komputerze właściciela; zalecana dodatkowa kopia **offline** w menedżerze haseł ([`RESTORE.md`](../../deploy/serwerek/RESTORE.md)).
 4. **Rotacja sekretów** (część kluczy przechodziła przez wiele sesji agentów): plan i okno do ustalenia.
-5. **Vercel:** niepotrzebny, z repo usunięty (#2164). Projekt `polutek-pl` w panelu Vercel (i pozostałe zasoby: Storage, tokeny) właściciel kasuje sam; agent tego nie robi. Martwy `BLOB_READ_WRITE_TOKEN` w `app.env` do usunięcia przy najbliższej zmianie `app.env` (za zgodą).
+5. **Vercel (publiczna druga kopia serwisu):** niepotrzebny, z repo usunięty (#2164), ale **nadal wdraża**. Projekt `polutek-pl` w zespole `pawelperfect-5617s-projects` nie ma żywych wdrożeń, jednak inne konto Vercela (`polutek`, bez dostępu agenta) wciąż robi publiczne wdrożenia Production z `main` (`polutek-pl.vercel.app`, `/api/health` odpowiada 200; sprawdzone 2026-12-02). Właściciel musi w panelu tego konta odpiąć repo i usunąć projekt (oraz w GitHub → Settings → Integrations odpiąć aplikację Vercel), a także skasować pozostałe zasoby (Storage, tokeny); agent tego nie robi. Martwy `BLOB_READ_WRITE_TOKEN` w `app.env` do usunięcia przy najbliższej zmianie `app.env` (za zgodą).
 6. **Start publiczny** (zdjęcie `noindex`): wtedy Workers Paid (5 USD/mies.) i ewentualnie większy serwer ([`LOAD-TEST.md`](LOAD-TEST.md)).
-7. **Stare gałęzie i workflow:** ok. 70 starych gałęzi bez PR-ów oraz tymczasowe workflow GitHub („Security … (temporary)”, „Next 15 codemod audit”): do przejrzenia i usunięcia.
+7. **Stare gałęzie i workflow:** 7 zachowanych niescalonych gałęzi (docs/polutek-k05-product-profile, docs/polutek-platform-audit, docs/premium-go-live, feat/email-ses, feat/subscribe-modal-polish, fix/polutek-h1-foundations, fix/polutek-k03-restore-verifier; kopie w `/opt/claude/archiwum/`) oraz 3 gałęzie z otwartym PR (#2072, #1859, #1782; stan 2026-12-02), do tego tymczasowe workflow GitHub („Security … (temporary)”, „Next 15 codemod audit”): do przejrzenia i usunięcia.
 
 ## Hetzner: powiększenie i przenoszenie
 

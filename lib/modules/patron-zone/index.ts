@@ -6,6 +6,7 @@ export * from "./domain/config";
 export * from "./domain/payments-mode";
 export * from "./domain/pass-state";
 export * from "./domain/offer";
+export * from "./domain/seller";
 export * from "./application/pass-access";
 export * from "./application/export-own-pass-data";
 export * from "./application/checkout-demo.use-case";
