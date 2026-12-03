@@ -30,11 +30,16 @@
  *   - Master playlist is written by us from measured segment sizes (BANDWIDTH =
  *     peak segment bitrate, AVERAGE-BANDWIDTH, RESOLUTION, FRAME-RATE, CODECS read
  *     from the real SPS, CLOSED-CAPTIONS=NONE), because ffmpeg's own master omits FRAME-RATE.
+ *   - Watermark (on by default): the "POLUTEK.COM" PNG (scripts/hls/assets, drawn by
+ *     scripts/brand/generate-watermark.mjs) is burned into the top-right corner of EVERY rung,
+ *     after that rung's own scale, sized from the rung's short side (so it looks the same in
+ *     every rung and an ABR switch does not move it) and made translucent with
+ *     colorchannelmixer (overlay has no opacity option). The source original stays clean in R2.
  */
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
  * Reference rungs as 16:9 bounding boxes (long x short side), largest first, capped CRF.
@@ -65,6 +70,68 @@ export const DEFAULTS = {
 
 /** Largest even number <= n (4:2:0 needs even sizes; rounding down never upscales). */
 const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
+
+/**
+ * Burned-in watermark (see the header and docs/operations/VIDEO-PIPELINE.md "Znak wodny"). Sizes are shares of the
+ * rung's SHORT side, so a 16:9 rung, a portrait rung and a cinema rung all get the same visual size:
+ *   - width 19 % of the short side (about 10.7 % of a 16:9 frame's width; 205 px at 1080p), never below `minWidth`
+ *     pixels (only the 234p rung hits it: below ~64 px the letters stop being readable) and never above
+ *     `maxWidthShare` of the frame width;
+ *   - margin 3.5 % of the short side from the top and the right edge (38 px at 1080p), at least `minMargin` px;
+ *   - opacity 0.5 (the image itself is white letters on a soft dark halo, so it reads on bright and dark frames).
+ */
+export const WATERMARK_DEFAULTS = {
+  file: path.join(path.dirname(fileURLToPath(import.meta.url)), 'assets', 'watermark-polutek-com.png'),
+  opacity: 0.5,
+  widthPerShortSide: 0.19,
+  minWidth: 64,
+  maxWidthShare: 0.3,
+  marginPerShortSide: 0.035,
+  minMargin: 6,
+};
+
+/** Opacity accepted from configuration: 0.1 .. 1 (below 0.1 the mark is invisible; use "off" instead). */
+export function clampWatermarkOpacity(value, fallback = WATERMARK_DEFAULTS.opacity) {
+  const v = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(v)) return fallback;
+  return Math.min(1, Math.max(0.1, v));
+}
+
+/**
+ * Where the watermark goes in one rung (pure; tested for every rung). `logoAspect` = PNG width / height.
+ * The height is rounded first and the width follows it, so even the few-pixel-high mark of the smallest rung keeps the
+ * image's proportions. Offsets are even (4:2:0 chroma lines up with the luma). Returns { width, height, x, y }.
+ */
+export function watermarkPlacement(frameWidth, frameHeight, logoAspect, settings = WATERMARK_DEFAULTS) {
+  if (!(frameWidth > 0) || !(frameHeight > 0) || !(logoAspect > 0)) throw new Error('watermarkPlacement needs positive sizes');
+  const s = { ...WATERMARK_DEFAULTS, ...settings };
+  const short = Math.min(frameWidth, frameHeight);
+  const wanted = Math.min(Math.max(s.minWidth, short * s.widthPerShortSide), frameWidth * s.maxWidthShare);
+  const height = Math.max(2, Math.round(wanted / logoAspect));
+  const width = Math.max(2, Math.round(height * logoAspect));
+  const margin = even(Math.max(s.minMargin, short * s.marginPerShortSide));
+  return { width, height, x: even(frameWidth - width - margin), y: margin };
+}
+
+/** Width and height of a PNG from its IHDR chunk (no image library in the worker image). */
+export function pngSize(buffer) {
+  const signature = '89504e470d0a1a0a';
+  if (buffer.length < 24 || buffer.subarray(0, 8).toString('hex') !== signature || buffer.subarray(12, 16).toString('ascii') !== 'IHDR') {
+    throw new Error('Watermark file is not a PNG');
+  }
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}
+
+/**
+ * Resolves the encode option into a ready watermark (or null = off):
+ * undefined -> defaults (on); null / false -> off; object -> defaults overridden by it.
+ */
+export async function resolveWatermark(option) {
+  if (option === null || option === false) return null;
+  const s = { ...WATERMARK_DEFAULTS, ...(option && typeof option === 'object' ? option : {}) };
+  const { width, height } = pngSize(await readFile(s.file));
+  return { ...s, opacity: clampWatermarkOpacity(s.opacity), aspect: width / height, imageWidth: width, imageHeight: height };
+}
 
 /** Parses "24000/1001" or "30/1" or "25". Returns 0 when unusable. */
 export function parseRational(value) {
@@ -276,8 +343,11 @@ export function loudnormFilter(measured, opts) {
  * The filter graph: the source is decoded once, de-interlaced / tone-mapped once, then split
  * into one branch per rung ([v0], [v1], ...); audio is normalised once and split ([a0], ...).
  * `ladder` is planLadder() output, largest first (pure; tested).
+ * `watermark` (resolveWatermark() output, or null): the PNG is input 1; its alpha is scaled once by `opacity`, it is
+ * split per rung, scaled to that rung's watermarkPlacement() and overlaid after the rung's own scale, so every rung
+ * carries a sharp mark of the same relative size and position.
  */
-export function buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudio, loudness, opts }) {
+export function buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudio, loudness, opts, watermark = null }) {
   const n = ladder.length;
   const top = ladder[0];
   const pre = [
@@ -286,10 +356,23 @@ export function buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudi
     `fps=${frameRate}`,
   ].filter(Boolean).join(',');
   const parts = [`[0:v:0]${pre},split=${n}${ladder.map((_, i) => `[s${i}]`).join('')}`];
+  if (watermark) {
+    parts.push(`[1:v:0]format=rgba,colorchannelmixer=aa=${watermark.opacity},split=${n}${ladder.map((_, i) => `[w${i}]`).join('')}`);
+  }
   ladder.forEach((rung, i) => {
     const fps = rungFrameRate(frameRate, rung.maxFps);
     const rate = fps !== frameRate ? `fps=${fps},` : '';
-    parts.push(`[s${i}]${rate}scale=${rung.width}:${rung.height}:flags=lanczos,setsar=1,format=yuv420p[v${i}]`);
+    const scaled = `[s${i}]${rate}scale=${rung.width}:${rung.height}:flags=lanczos,setsar=1,format=yuv420p`;
+    if (!watermark) {
+      parts.push(`${scaled}[v${i}]`);
+      return;
+    }
+    const at = watermarkPlacement(rung.width, rung.height, watermark.aspect, watermark);
+    parts.push(
+      `${scaled}[b${i}]`,
+      `[w${i}]scale=${at.width}:${at.height}:flags=lanczos[m${i}]`,
+      `[b${i}][m${i}]overlay=x=${at.x}:y=${at.y}:eof_action=repeat:format=yuv420,format=yuv420p[v${i}]`,
+    );
   });
   if (hasAudio) {
     const norm = loudness ? `${loudnormFilter(loudness, opts)},` : '';
@@ -303,11 +386,13 @@ export function buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudi
  * exactly every `keyframeSeconds` (closed GOP, no scene cuts), so all rungs are cut at the same
  * timestamps even when a small rung runs at half the frame rate.
  */
-export function buildEncodeArgs({ input, ladder, frameRate, interlaced, color, hasAudio, loudness, opts, outDir }) {
+export function buildEncodeArgs({ input, ladder, frameRate, interlaced, color, hasAudio, loudness, opts, outDir, watermark = null }) {
   const hdr = Boolean(color && HDR_TRANSFERS.has(color.transfer));
   const args = [
     '-hide_banner', '-nostdin', '-y', '-i', input,
-    '-filter_complex', buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudio, loudness, opts }),
+    // One still image; overlay repeats its only frame for the whole film (eof_action=repeat).
+    ...(watermark ? ['-i', watermark.file] : []),
+    '-filter_complex', buildFilterGraph({ ladder, frameRate, interlaced, color, hasAudio, loudness, opts, watermark }),
   ];
   ladder.forEach((rung, i) => {
     const fps = rungFrameRate(frameRate, rung.maxFps);
@@ -534,6 +619,8 @@ export function parseArgs(argv) {
     else if (a === '--nice') out.opts.nice = Number(next());
     else if (a === '--max-height') out.maxHeight = Number(next());
     else if (a === '--no-loudnorm') out.noLoudnorm = true;
+    else if (a === '--no-watermark') out.watermark = null;
+    else if (a === '--watermark-opacity') out.watermark = { opacity: clampWatermarkOpacity(next()) };
     else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else throw new Error(`Unknown argument: ${a}`);
@@ -542,7 +629,8 @@ export function parseArgs(argv) {
 }
 
 const HELP = `Usage: node encode-hls.mjs --input <file> --out <dir> [--preset slow] [--segment 6] [--keyframe 2]
-       [--lufs -16] [--no-loudnorm] [--max-height 1080 (short side of the top rung)] [--nice 10] [--dry-run]`;
+       [--lufs -16] [--no-loudnorm] [--max-height 1080 (short side of the top rung)] [--nice 10] [--dry-run]
+       [--no-watermark | --watermark-opacity 0.5]`;
 
 /**
  * Relative CPU cost of each step (the optional loudness pass, then the one encode of all rungs),
@@ -567,6 +655,7 @@ export function posterTimeSeconds(durationSeconds) {
  * be published. `meta` is null for a dry run.
  *
  * options: { input, out, opts?, maxHeight? (short side), noLoudnorm?, dryRun?, signal?, log?,
+ *   watermark? (undefined = default burned-in watermark, null/false = none, object = override WATERMARK_DEFAULTS),
  *   onProgress?: ({ step: 'loudness'|'encode', name, stepIndex, stepCount, fraction, overall }) }
  */
 export async function encodeHls(options) {
@@ -574,14 +663,18 @@ export async function encodeHls(options) {
   const log = options.log ?? (() => {});
   const opts = { ...DEFAULTS, ...(options.opts ?? {}) };
   const t0 = Date.now();
+  const watermark = await resolveWatermark(options.watermark);
   const info = await probeSource(input, { signal });
   const frameRate = chooseFrameRate(info.avgFrameRate);
   let ladder = planLadder(info.width, info.height);
   if (maxHeight) ladder = ladder.filter((r) => Math.min(r.width, r.height) <= maxHeight);
   if (ladder.length === 0) throw new Error('No rung fits --max-height');
-  const encodeInput = { input, ladder, frameRate, interlaced: info.interlaced, color: info.color, hasAudio: info.hasAudio, opts, outDir: out };
+  const encodeInput = { input, ladder, frameRate, interlaced: info.interlaced, color: info.color, hasAudio: info.hasAudio, opts, outDir: out, watermark };
   log(`source ${info.width}x${info.height} ${frameRate}fps ${info.duration.toFixed(1)}s audio=${info.hasAudio} interlaced=${info.interlaced} hdr=${info.hdr ? info.color.transfer : 'no'}`);
   log(`ladder ${ladder.map((r) => `${r.name} ${r.width}x${r.height}`).join(', ')}, preset ${opts.preset}, segments ${opts.segmentSeconds}s, IDR ${opts.keyframeSeconds}s`);
+  log(watermark
+    ? `watermark ${path.basename(watermark.file)} opacity ${watermark.opacity}: ${ladder.map((r) => { const p = watermarkPlacement(r.width, r.height, watermark.aspect, watermark); return `${r.name} ${p.width}x${p.height}@${p.x},${p.y}`; }).join(', ')}`
+    : 'watermark off');
   if (dryRun) {
     log(['ffmpeg', ...buildEncodeArgs({ ...encodeInput, loudness: null })].join(' '));
     return { meta: null, issues: [] };
@@ -667,6 +760,7 @@ export async function encodeHls(options) {
     tool: 'scripts/hls/encode-hls.mjs',
     source: { width: info.width, height: info.height, frameRate, durationSeconds: info.duration, sizeBytes: info.sizeBytes, codec: info.videoCodec, hasAudio: info.hasAudio, hdr: info.hdr, color: info.color },
     options: opts,
+    watermark: watermark ? { file: path.basename(watermark.file), opacity: watermark.opacity, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : null,
     loudness,
     rungs: rungSummaries,
     timings,
@@ -691,6 +785,7 @@ export async function main(argv) {
     maxHeight: args.maxHeight,
     noLoudnorm: args.noLoudnorm,
     dryRun: args.dryRun,
+    watermark: args.watermark,
     log: (line) => console.log(line),
   });
   if (!meta) return 0;

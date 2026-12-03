@@ -8,7 +8,8 @@
  * Env: DATABASE_URL, CLOUDFLARE_R2_ACCOUNT_ID / _ACCESS_KEY_ID / _SECRET_ACCESS_KEY,
  *      CLOUDFLARE_R2_BUCKET_VIDEO_ORIGINALS, CLOUDFLARE_R2_BUCKET_HLS (default polutek-hls),
  *      CLOUDFLARE_R2_BUCKET_THUMBNAILS_PRIVATE (optional, poster -> thumbnail),
- *      VIDEO_WORKER_WORK_DIR (default /work), HLS_PRESET (default slow), HLS_NICE (default 10).
+ *      VIDEO_WORKER_WORK_DIR (default /work), HLS_PRESET (default slow), HLS_NICE (default 10),
+ *      HLS_WATERMARK (default on; "off" = no burned-in POLUTEK.COM mark), HLS_WATERMARK_OPACITY (default 0.5).
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, statfs } from "node:fs/promises";
@@ -19,7 +20,7 @@ import { recordAuditEventSafe } from "@/lib/modules/audit";
 import { EncodeJobError } from "@/lib/modules/video-pipeline/domain/encode-job.state";
 import { EncodeJobRepository } from "@/lib/modules/video-pipeline/infrastructure/encode-job.repository";
 import { HlsWriter, OriginalsReader, hlsBucketName, makeR2Client, readR2Credentials } from "@/lib/modules/video-pipeline/infrastructure/r2-storage";
-import { createEncoder } from "@/lib/modules/video-pipeline/infrastructure/encoder.adapter";
+import { createEncoder, readEncoderSettings } from "@/lib/modules/video-pipeline/infrastructure/encoder.adapter";
 import { resolveJobDurationLimit } from "@/lib/modules/video-pipeline/application/channel-limits";
 import { createSelfHlsFinalizer } from "@/lib/modules/video-pipeline/application/finalize-self-hls";
 import { abortableSleep, runWorkerLoop } from "@/lib/modules/video-pipeline/application/worker-loop";
@@ -44,7 +45,8 @@ async function main() {
   const originals = new OriginalsReader(client);
   const hls = new HlsWriter(client, hlsBucketName());
   const store = new EncodeJobRepository(prisma);
-  const encoder = createEncoder();
+  const encoderSettings = readEncoderSettings();
+  const encoder = createEncoder(encoderSettings);
   const finalizer = createSelfHlsFinalizer(prisma);
   const auditCtx = createAppContext({ prisma, actor: { type: "system", reason: "video_encode_worker" } });
 
@@ -56,7 +58,7 @@ async function main() {
     });
   }
 
-  log("started", { workerId, workRoot, hlsBucket: hls.bucket });
+  log("started", { workerId, workRoot, hlsBucket: hls.bucket, preset: encoderSettings.preset, watermark: encoderSettings.watermark });
 
   await runWorkerLoop({
     store,
