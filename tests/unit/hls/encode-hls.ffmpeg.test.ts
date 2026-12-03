@@ -74,6 +74,20 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     expect((meta as { rungs: unknown[] }).rungs).toHaveLength(4);
   }, 180_000);
 
+  it('burns the watermark into the rungs but keeps the poster clean (owner 2026-12-03)', async () => {
+    // Black frames: any bright pixel in the top-right corner can only be the watermark.
+    const src = makeClip('black.mp4', ['-f', 'lavfi', '-i', 'color=c=black:size=1280x720:rate=30:duration=4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
+    const out = path.join(work, 'black');
+    const { meta, issues } = await encodeHls({ input: src, out, opts: FAST });
+    expect(issues).toEqual([]);
+    const at = (meta as { watermark: { placements: Record<string, { width: number; height: number; x: number; y: number }> } }).watermark.placements['720p'];
+    const crop = `crop=${at.width}:${at.height}:${at.x}:${at.y}`;
+    const brightest = (file: string, seek: string[] = []) =>
+      Math.max(...execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...seek, '-i', file, '-frames:v', '1', '-vf', `${crop},format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 }));
+    expect(brightest(path.join(out, '720p', 'index.m3u8'), ['-ss', '1'])).toBeGreaterThan(100);
+    expect(brightest(path.join(out, 'poster.jpg'))).toBeLessThan(40);
+  }, 180_000);
+
   it('keeps the full width of a portrait 60 fps clip and halves the frame rate of small rungs', async () => {
     const src = makeClip('portrait.mp4', [
       '-f', 'lavfi', '-i', 'testsrc2=size=720x1280:rate=60:duration=7',

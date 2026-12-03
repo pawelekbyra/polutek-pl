@@ -7,6 +7,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildEncodeArgs,
+  buildPosterArgs,
   clampWatermarkOpacity,
   DEFAULTS,
   parseArgs,
@@ -160,6 +161,32 @@ describe('watermark in the ffmpeg command', () => {
     expect(cli(['--input', 'a', '--out', 'b']).watermark).toBeUndefined();
     expect(cli(['--no-watermark']).watermark).toBeNull();
     expect(cli(['--watermark-opacity', '0.3']).watermark).toEqual({ opacity: 0.3 });
+  });
+});
+
+describe('poster without the watermark (owner 2026-12-03: posters and thumbnails never carry it)', () => {
+  const top = planLadder(1920, 1080)[0];
+  const args = (over: Record<string, unknown> = {}) =>
+    buildPosterArgs({ input: 'in.mp4', seconds: 2.5, top, interlaced: false, color: { transfer: 'bt709' }, outFile: 'o/poster.jpg', ...over }) as string[];
+
+  it('reads the clean source (one input, no PNG, no overlay), not an encoded rung', () => {
+    const a = args();
+    expect(a.filter((x) => x === '-i')).toHaveLength(1);
+    expect(a[a.indexOf('-i') + 1]).toBe('in.mp4');
+    expect(a.join(' ')).not.toMatch(/overlay|watermark|\.png|\.m3u8/);
+    expect(a.slice(a.indexOf('-ss'), a.indexOf('-ss') + 2)).toEqual(['-ss', '2.50']);
+    expect(a.slice(-3)).toEqual(['-q:v', '3', 'o/poster.jpg']);
+  });
+
+  it('frames it like the top rung (same scale, SAR 1) and caps it at 1280 px', () => {
+    const vf = args()[args().indexOf('-vf') + 1];
+    expect(vf).toBe("scale=1920:1080:flags=lanczos,setsar=1,scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2");
+  });
+
+  it('de-interlaces and tone-maps like the ladder', () => {
+    const vf = args({ interlaced: true, color: { transfer: 'arib-std-b67', primaries: 'bt2020', matrix: 'bt2020nc' } })[args().indexOf('-vf') + 1];
+    expect(vf.startsWith('bwdif=mode=send_frame,zscale=w=1920:h=1080')).toBe(true);
+    expect(vf).toContain('tonemap=tonemap=hable');
   });
 });
 

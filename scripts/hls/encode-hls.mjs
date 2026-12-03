@@ -11,7 +11,7 @@
  * the folder from any prefix):
  *   master.m3u8
  *   540p/index.m3u8, 540p/init.mp4, 540p/seg_00001.m4s, ...
- *   poster.jpg
+ *   poster.jpg           (frame of the clean source: never carries the watermark)
  *   meta.json            (what was encoded, timings, sizes, validation result)
  *
  * Choices (Apple HLS authoring specification; validated on the pilot, see the operations doc):
@@ -642,6 +642,22 @@ export function stepWeights(ladder, hasLoudness) {
   return hasLoudness ? [decodeOnly, encode] : [encode];
 }
 
+/**
+ * ffmpeg arguments for poster.jpg (pure; tested). The frame comes from the clean SOURCE, never from an encoded rung,
+ * so the poster (and the thumbnail made from it for videos without their own) never carries the burned-in watermark
+ * (owner's decision 2026-12-03). It goes through the same de-interlace / tone-map and top-rung scale as the ladder,
+ * so it is SDR, upright and framed exactly like the video, then is capped at 1280 px.
+ */
+export function buildPosterArgs({ input, seconds, top, interlaced, color, outFile }) {
+  const vf = [
+    interlaced ? 'bwdif=mode=send_frame' : null,
+    color && HDR_TRANSFERS.has(color.transfer) ? toneMapFilter(color, top.width, top.height) : null,
+    `scale=${top.width}:${top.height}:flags=lanczos,setsar=1`,
+    "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+  ].filter(Boolean).join(',');
+  return ['-hide_banner', '-nostdin', '-y', '-ss', Math.max(0, seconds).toFixed(2), '-i', input, '-frames:v', '1', '-an', '-vf', vf, '-q:v', '3', outFile];
+}
+
 /** Poster time: 10 % into the video (the first second is often black or a fade), never past the end. */
 export function posterTimeSeconds(durationSeconds) {
   if (!(durationSeconds > 0)) return 0;
@@ -743,11 +759,10 @@ export async function encodeHls(options) {
 
   await writeFile(path.join(out, 'master.m3u8'), buildMasterPlaylist(variants, opts.defaultVariantKbps));
 
-  // Poster from our own top rung: already SDR (tone-mapped), de-interlaced and upright.
-  await run('ffmpeg', [
-    '-hide_banner', '-nostdin', '-y', '-ss', posterTimeSeconds(info.videoDuration).toFixed(2), '-i', path.join(out, ladder[0].name, 'index.m3u8'),
-    '-frames:v', '1', '-vf', "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-q:v', '3', path.join(out, 'poster.jpg'),
-  ], { niceLevel: opts.nice, signal });
+  // Poster from the clean source (no watermark), with the top rung's de-interlace / tone-map / scale.
+  await run('ffmpeg', buildPosterArgs({
+    input, seconds: posterTimeSeconds(info.videoDuration), top: ladder[0], interlaced: info.interlaced, color: info.color, outFile: path.join(out, 'poster.jpg'),
+  }), { niceLevel: opts.nice, signal });
 
   const issues = await validateOutput(out, [info.videoDuration, info.duration]);
   let totalBytes = 0;
