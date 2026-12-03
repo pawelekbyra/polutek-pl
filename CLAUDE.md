@@ -110,7 +110,7 @@ Bez kwot: publiczne DTO niesie tylko `fundraisingProgress` (0..1); cele i sumy n
 Token HMAC wystawia wyłącznie `PlaybackService` po kontroli dostępu; treści chronione 5 minut (DP05), publiczne do 6 h; bez fallbacku na innego dostawcę. Kodowanie tylko w kontenerze `encoder`, nigdy w żądaniu Next.js. [`VIDEO-PIPELINE.md`](docs/operations/VIDEO-PIPELINE.md), [`HLS-SELF-HOSTED.md`](docs/operations/HLS-SELF-HOSTED.md).
 
 ### 4.18 E-mail
-Teksty w kodzie (`lib/email-defaults.ts`), jeden transport `sendEmail()` (dostawca z `EMAIL_PROVIDER`: SES, awaryjnie Resend; własny tor `EMAIL_OWN_*` usunięty 2026-12-01), rozsyłki kolejką w Postgresie. Powiadomienia widza: [`notifications.md`](docs/architecture/notifications.md). [`privacy-email-retention.md`](docs/architecture/privacy-email-retention.md).
+Teksty w kodzie (`lib/email-defaults.ts`), jeden transport `sendEmail()` (dostawca z `EMAIL_PROVIDER`: SES, awaryjnie Resend; własny tor `EMAIL_OWN_*` usunięty 2026-12-01), rozsyłki kolejką w Postgresie. Odbicia i skargi do `EmailSuppression` przez webhooki z weryfikacją podpisu: `/api/webhooks/resend`, `/api/webhooks/ses` (SNS, lista tematów `SES_SNS_TOPIC_ARN`). Powiadomienia widza: [`notifications.md`](docs/architecture/notifications.md). [`privacy-email-retention.md`](docs/architecture/privacy-email-retention.md).
 
 ### 4.19 Własna telemetria
 Anonimowa, bez ciasteczek: nigdy id użytkownika, surowego IP/UA ani magazynu urządzenia. Wyłącznik `TELEMETRY_BEACON=off`. [`admin-telemetry.md`](docs/architecture/admin-telemetry.md).

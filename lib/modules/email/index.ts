@@ -20,6 +20,10 @@ export { notifyOwnerOfNewUser } from "./application/notify-new-user";
 export { handleResendWebhook } from "./application/handle-resend-webhook.use-case";
 export { verifyResendWebhook } from "./infrastructure/resend-webhook-verifier";
 export { checkBasicAuth, normalizePostmarkEvent } from "./infrastructure/postmark-webhook";
+export { handleSesEvent } from "./application/handle-ses-event.use-case";
+export type { SesEventResult } from "./application/handle-ses-event.use-case";
+export { verifySnsMessage, isAllowedSnsUrl, getSnsWebhookConfig } from "./infrastructure/sns-verifier";
+export type { SnsMessage, SnsVerification, SnsWebhookConfig } from "./infrastructure/sns-verifier";
 export type { ResendWebhookVerification } from "./infrastructure/resend-webhook-verifier";
 export {
   listEmailTemplates,
