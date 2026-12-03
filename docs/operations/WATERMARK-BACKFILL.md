@@ -73,7 +73,10 @@ Wniosek: limit darmowego R2 (10 GB-miesiąc) przekraczają **kopie zapasowe** (o
   który już gra, gra starą wersję do końca swojego tokenu (5 min dla chronionych, do 6 h dla publicznych), potem odnawia
   plan i przechodzi na nową. Dlatego **starej wersji nie kasujemy wcześniej niż 6 h po przełączeniu** (proponuję 24-48 h,
   jako okno na cofnięcie).
-- **Miniatury się nie zmieniają:** worker podmienia miniaturę z plakatu tylko filmom bez własnej miniatury.
+- **Plakaty i miniatury nie mają znaku** (decyzja właściciela 2026-12-03): `poster.jpg` nowej wersji to klatka z czystego
+  oryginału, nie z rendycji ze znakiem (`VIDEO-PIPELINE.md` §9). Istniejące miniatury się nie zmieniają: worker
+  tworzy miniaturę z plakatu tylko filmom bez własnej miniatury, a gdyby taką tworzył, też byłaby bez znaku.
+  **Warunek przekodowania:** wydanie z tą zmianą na produkcji (wcześniejszy enkoder brał plakat z górnej rendycji, ze znakiem).
 - Przełączenie robi sam worker (asset `READY` + aktywna trasa po weryfikacji wyniku); niepełny wynik nigdy nie jest widoczny.
 
 ## 4. Strategia bezpiecznej podmiany
@@ -92,10 +95,11 @@ Kolejność:
    albo stałe w `WATERMARK_DEFAULTS` i ponowny test).
 3. **Opublikowane filmy po jednym**, od najmniej oglądanego: `dla-patronow`, `czesc-all-star`, `jj`, `test-transkodowania`
    (kolejność do zmiany). Po każdym: odtworzenie na stronie (zalogowany i niezalogowany), sprawdzenie znaku w 2 jakościach.
-4. **Okno cofnięcia 24-48 h:** stare wersje zostają. Cofnięcie filmu = ponowna aktywacja poprzedniego assetu
-   (`VideoPlaybackRouteService.activateRoute`, `activatedBy: ADMIN`). Panel nie ma dziś przycisku „przywróć wersję”;
-   przed startem trzeba albo dopisać mały skrypt operatora (osobny PR, z audytem), albo przyjąć, że cofnięcie to
-   „Zakoduj ponownie” z `HLS_WATERMARK=off` (ok. 2-3 min na film, oryginały są czyste).
+4. **Okno cofnięcia 24-48 h:** stare wersje zostają. Cofnięcie filmu jednym poleceniem (ponowna aktywacja assetu
+   poprzedniej trasy przez `VideoPlaybackRouteService.activateRoute`, `activatedBy: ADMIN`, audyt
+   `VIDEO_PLAYBACK_ROUTE_ACTIVATED`; nic nie kasuje, wersja ze znakiem zostaje i da się ją przywrócić tak samo):
+   `ssh serwerek 'cd /opt/serwerek/apps/polutek && docker compose exec -T encoder npx tsx scripts/ops/restore-video-version.ts <videoId> --apply'`
+   (bez `--apply` tylko wypisuje trasy i co by przywrócił; `<videoId> <assetId> --apply` aktywuje wskazany asset).
 5. **Sprzątanie** (trwałe usunięcie, więc tylko za zgodą właściciela): w panelu „Usuń” przy starych wersjach HLS
    (`v1`, `v2`; aktywnej nie da się usunąć). Zwalnia ok. 237 MB.
 
@@ -117,5 +121,4 @@ Kolejność:
 4. Zgoda na usunięcie starych wersji HLS po 24-48 h (trwałe).
 5. Osobno, poza znakiem: co z ok. 381 MiB osieroconych oryginałów w `polutek` i z retencją kopii zapasowych w R2
    (to one trzymają R2 przy 10 GB).
-6. Czy plakat i miniatury (tworzone z plakatu dla filmów bez własnej miniatury) mają mieć znak (dziś: tak, bo plakat to
-   klatka z górnej rendycji).
+6. ~~Czy plakat i miniatury mają mieć znak~~ **Rozstrzygnięte 2026-12-03: nie.** Plakat to klatka z czystego oryginału.
