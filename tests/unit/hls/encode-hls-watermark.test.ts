@@ -98,7 +98,7 @@ describe('watermark in the ffmpeg command', () => {
     buildEncodeArgs({
       input: 'in.mp4', ladder: planLadder(1920, 1080), frameRate: 60, interlaced: false,
       color: { transfer: 'bt709', primaries: 'bt709', matrix: 'bt709' }, hasAudio: true, loudness: null,
-      opts: DEFAULTS, outDir: 'o', watermark,
+      opts: DEFAULTS, outDir: 'o', watermark: watermark as never,
     }) as string[];
   const wm = { ...WATERMARK_DEFAULTS, file: '/app/scripts/hls/assets/watermark-polutek-com.png', opacity: 0.5, aspect: ASPECT };
 
@@ -155,19 +155,20 @@ describe('watermark in the ffmpeg command', () => {
     expect(clampWatermarkOpacity('')).toBe(0.5);
   });
 
+  const cli = (argv: string[]) => parseArgs(argv) as { watermark?: unknown };
   it('has CLI switches', () => {
-    expect(parseArgs(['--input', 'a', '--out', 'b']).watermark).toBeUndefined();
-    expect(parseArgs(['--no-watermark']).watermark).toBeNull();
-    expect(parseArgs(['--watermark-opacity', '0.3']).watermark).toEqual({ opacity: 0.3 });
+    expect(cli(['--input', 'a', '--out', 'b']).watermark).toBeUndefined();
+    expect(cli(['--no-watermark']).watermark).toBeNull();
+    expect(cli(['--watermark-opacity', '0.3']).watermark).toEqual({ opacity: 0.3 });
   });
 });
 
 describe('worker setting (HLS_WATERMARK, HLS_WATERMARK_OPACITY)', () => {
   it('is on by default and only an explicit "off" turns it off', () => {
-    expect(readWatermarkSetting({} as NodeJS.ProcessEnv)).toEqual({ opacity: 0.5 });
-    for (const off of ['off', 'OFF ', '0', 'false', 'no']) expect(readWatermarkSetting({ HLS_WATERMARK: off } as NodeJS.ProcessEnv)).toBeNull();
-    for (const on of ['on', '1', 'yes', 'banana', '']) expect(readWatermarkSetting({ HLS_WATERMARK: on } as NodeJS.ProcessEnv)).toEqual({ opacity: 0.5 });
-    expect(readWatermarkSetting({ HLS_WATERMARK_OPACITY: '0.35' } as NodeJS.ProcessEnv)).toEqual({ opacity: 0.35 });
-    expect(readEncoderSettings({} as NodeJS.ProcessEnv)).toEqual({ preset: 'slow', nice: 10, watermark: { opacity: 0.5 } });
+    expect(readWatermarkSetting({} as unknown as NodeJS.ProcessEnv)).toEqual({ opacity: 0.5 });
+    for (const off of ['off', 'OFF ', '0', 'false', 'no']) expect(readWatermarkSetting({ HLS_WATERMARK: off } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    for (const on of ['on', '1', 'yes', 'banana', '']) expect(readWatermarkSetting({ HLS_WATERMARK: on } as unknown as NodeJS.ProcessEnv)).toEqual({ opacity: 0.5 });
+    expect(readWatermarkSetting({ HLS_WATERMARK_OPACITY: '0.35' } as unknown as NodeJS.ProcessEnv)).toEqual({ opacity: 0.35 });
+    expect(readEncoderSettings({} as unknown as NodeJS.ProcessEnv)).toEqual({ preset: 'slow', nice: 10, watermark: { opacity: 0.5 } });
   });
 });
