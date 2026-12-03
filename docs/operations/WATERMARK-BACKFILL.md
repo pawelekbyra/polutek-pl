@@ -4,6 +4,29 @@ Stan: **plan, nic nie wykonano.** Pomiar 2026-12-03 (same odczyty: baza produkcy
 wydaniu gałęzi `feat/video-watermark` dostają znak same ([`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9 „Znak wodny”); ten
 dokument dotyczy filmów zakodowanych wcześniej, które znaku nie mają.
 
+## 0. Podgląd na żywo (przed decyzją)
+
+Na prośbę właściciela trzy istniejące filmy zakodowano ze znakiem **obok** wersji, które grają (bez zmian w bazie i w
+istniejących plikach): `dla-patronow` (1080p, 23 s), `test-transkodowania` (720p, 60 s), szkic `czesc` (720p 60 kl./s, 36 s).
+Pionowego filmu w bibliotece nie ma (pion sprawdzono na klipie syntetycznym, `VIDEO-PIPELINE.md` §9).
+
+- **Pliki:** `polutek-hls/videos/<id>/v/wmprev/` (ok. 0,12 GB razem). Prefiks leży w katalogu filmu, bo Worker `hls-edge`
+  czyta tylko `videos/<id>/v/<wersja>/`; nazwa `wmprev` nie zderza się z wersjami kolejki (`v<N>`), nic w bazie na nią
+  nie wskazuje, więc żaden widz jej nie dostanie, a crony jej nie ruszą (usunięcie całego filmu skasowałoby ją razem z nim).
+- **Strona:** `https://www.pawelperfect.com/podglad-znaku?k=<klucz>` (`app/podglad-znaku/`, wymaga wydania aplikacji).
+  Dostęp: zalogowana sesja (middleware) **i** klucz `k` = HMAC z `HLS_TOKEN_SECRET`
+  (`watermarkPreviewKey()` w `lib/modules/playback/application/watermark-preview.ts`; nowego sekretu nie ma, klucz
+  podaje agent właścicielowi, nie trafia do repo). Bez klucza 404. `noindex`: nagłówek `X-Robots-Tag`, meta robots,
+  `Disallow` w `robots.txt`. Odtwarzanie zwykłą drogą: tokeny HLS (6 h, chronione) i Worker `video.pawelperfect.com`;
+  przełącznik „bez znaku (dzisiaj) / ze znakiem” w tym samym miejscu filmu, wybór jakości 234p–1080p, natywny pełny ekran.
+- **Klucz na serwerze** (wypisuje tylko klucz, nie sekret):
+  `ssh serwerek 'cd /opt/serwerek/apps/polutek && S=$(grep ^HLS_TOKEN_SECRET= app.env | cut -d= -f2-); printf "watermark-preview:v1" | openssl dgst -sha256 -hmac "$S" -binary | basenc --base64url | cut -c1-32'`
+  (jeśli wartość w `app.env` jest w cudzysłowie, usuń cudzysłowy).
+- **Sprzątanie podglądu** (po decyzji; kasuje tylko próbne kopie):
+  `for id in aa229b35-e37d-46a2-959b-d016ad7b6a68 6f12ebad-5a0e-4eb4-99a1-b62b0a249bdd c52f0407-b0e8-4b5c-b6d3-a9f152653002; do rclone purge R2:polutek-hls/videos/$id/v/wmprev; done`
+  (rclone z kluczami R2 aplikacji jak w `backup.sh`), potem PR usuwający `app/podglad-znaku/`, `watermark-preview.ts`,
+  jego test i wpisy w `middleware.ts`/`app/robots.ts`.
+
 ## 1. Co mamy (pomiar)
 
 | | Wartość |
