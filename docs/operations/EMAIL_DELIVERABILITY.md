@@ -86,7 +86,7 @@ Sprawdzone, bez zmian:
 
 Codziennie (kilka dni po zmianie, potem co tydzień):
 - Resend, `Emails`: status `delivered`/`bounced`/`complained`; w narzędziach agenta `get-email-metrics`. Cel: odbicia poniżej 4%, skargi poniżej 0,08% (limity Resend).
-- Webhook `/api/webhooks/resend` zapisuje odbicia i skargi do `EmailSuppression`.
+- Webhook `/api/webhooks/resend` zapisuje odbicia i skargi do `EmailSuppression`; dla SES robi to `/api/webhooks/ses` (SNS, `EMAIL_SES.md`).
 - Raporty DMARC na `hello@` (XML od Google/Microsoft): szukać `fail` w `dkim`/`spf` i nieznanych źródeł (ktoś podszywa się pod domenę).
 - Test ręczny: rejestracja na świeżych kontach Gmail, Outlook/Hotmail, Yahoo; sprawdzić folder i nagłówki (`Authentication-Results`).
 - Narzędzie agenta do odczytu nagłówków z `hello@`: patrz `AGENT_ACCESS.md` (Gmail przez konto usługi).

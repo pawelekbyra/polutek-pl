@@ -1,6 +1,6 @@
 # Amazon SES jako główny dostawca poczty
 
-Stan: 2026-10-11. Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md)). Przełączenie na pełno (decyzja właściciela 2026-10-11): strona nie ma jeszcze użytkowników, poczty jest mało, a wcześniejsi dostawcy (Resend, Postmark, własny serwer) kończyli u Hotmaila w spamie.
+Stan: 2026-10-11 (trasa odbić i skarg SNS: 2026-12-03). Bez sekretów. Część projektu „rozgrzewanie mailingu” ([`MAILING-WARMUP.md`](MAILING-WARMUP.md)). Przełączenie na pełno (decyzja właściciela 2026-10-11): strona nie ma jeszcze użytkowników, poczty jest mało, a wcześniejsi dostawcy (Resend, Postmark, własny serwer) kończyli u Hotmaila w spamie.
 
 ## Jak działa w kodzie
 
@@ -25,11 +25,31 @@ Stan: 2026-10-11. Bez sekretów. Część projektu „rozgrzewanie mailingu” (
 | `SES_SMTP_USER`, `SES_SMTP_PASS` | poświadczenia SMTP SES (sekrety, na serwerku w `app.env` i `/root/.ai-secrets/secrets.env`) |
 | `SES_SMTP_HOST`, `SES_SMTP_PORT` | opcjonalnie; domyślnie punkt końcowy Sztokholmu i 587 |
 | `SES_CONFIGURATION_SET` | opcjonalnie; nazwa zestawu konfiguracji (zdarzenia SES → SNS) |
+| `SES_SNS_TOPIC_ARN` | ARN tematu SNS ze zdarzeniami SES (lista po przecinku dozwolona); **puste = trasa `/api/webhooks/ses` odrzuca wszystko (503)**. To nie sekret, ale wartość z konta AWS |
+| `SES_SNS_REGIONS` | opcjonalnie; regiony, z których host `sns.<region>.amazonaws.com` może podpisywać wiadomości; domyślnie `eu-north-1` |
 | `EMAIL_FROM` | `Pawel Perfect <no-reply@pawelperfect.com>` (nazwa nadawcy normalnymi literami: wersja „PAWELPERFECT.COM” wielkimi literami to klasyczny sygnał spamu, Hotmail wysyłał takie maile do Junka) |
 
-## Czego jeszcze nie ma
+## Odbicia i skargi: `/api/webhooks/ses`
 
-- **Zdarzenia odbić i skarg w aplikacji.** SES publikuje je przez SNS (zestaw konfiguracji → temat SNS → HTTPS), a trasa przyjmująca je (z weryfikacją podpisu SNS) nie istnieje. Do czasu jej dodania odbite adresy chroni tylko lista zawieszeń konta SES, a `EmailSuppression` w naszej bazie o nich nie wie.
+SES publikuje zdarzenia przez SNS: zestaw konfiguracji (`SES_CONFIGURATION_SET`) → temat SNS → HTTPS `POST https://www.pawelperfect.com/api/webhooks/ses`. Kod: trasa `app/api/webhooks/ses/route.ts`, weryfikacja `lib/modules/email/infrastructure/sns-verifier.ts`, obsługa `lib/modules/email/application/handle-ses-event.use-case.ts`.
+
+- **Każda wiadomość jest weryfikowana przed czymkolwiek:** `TopicArn` musi być na liście `SES_SNS_TOPIC_ARN` (pusta lista = 503, nic nie jest przyjmowane), `SigningCertURL` musi być `https://sns.<region>.amazonaws.com/SimpleNotificationService-<id>.pem` (region z `SES_SNS_REGIONS`, bez portu, danych logowania i zapytania; inny adres nie jest w ogóle pobierany: ochrona przed SSRF), podpis RSA zgodnie z `SignatureVersion` (1 = SHA1, 2 = SHA256) na kanonicznym tekście z dokumentacji AWS, znacznik czasu nie starszy niż 7 dni. Certyfikat jest pobierany bez przekierowań, z limitem czasu i rozmiaru, sprawdzana jest jego ważność, trzymany w pamięci przez godzinę.
+- **Potwierdzenie subskrypcji** (`SubscriptionConfirmation`): dopiero po weryfikacji podpisu i tematu, i tylko gdy `SubscribeURL` to host SNS dozwolonego regionu z `Action=ConfirmSubscription` i tym samym `TopicArn`; trasa sama woła ten adres (GET, bez przekierowań). `UnsubscribeConfirmation` jest tylko logowane.
+- **Skutki:** trwałe odbicie (`bounceType: Permanent`) i skarga zapisują adres w `EmailSuppression` (małe litery, `source = SES_SNS`, `providerEmailId` = id wiadomości SES) i przesuwają odbiorcę rozsyłki na `BOUNCED`/`COMPLAINED`, tak jak webhook Resend. Odbicie przejściowe lub nieokreślone (`Transient`, `Undetermined`) jest tylko zapisywane w `EmailEvent`, adres nie jest blokowany. Inne zdarzenia (Send, Delivery, Open, ...) są przyjmowane (200) i pomijane. Maile z innym znacznikiem `app` niż `pawelperfect` są pomijane.
+- **Idempotencja:** jedna wiadomość SNS (`MessageId`) = jeden wpis `EmailEvent`; powtórka odpowiada 200 `duplicate: true`. Błąd bazy albo brak certyfikatu = 5xx, więc SNS ponawia. W `EmailEvent` trafiają tylko identyfikatory, nigdy adresy.
+- Trasa jest publiczna (`/api/webhooks/*` jest poza bramką sesji i poza ochroną CSRF z `middleware.ts`, jak webhooki Stripe i Resend), ma limit 600 żądań na minutę z jednego IP i 256 KB ciała.
+
+### Krok dla właściciela (nie wykonany): podłączenie SNS
+
+Kod nic nie robi, dopóki nie ma tematu i zmiennej. Po wdrożeniu kodu, w konsoli AWS, region **`eu-north-1`**:
+
+1. **SNS → Topics → Create topic**, typ *Standard*, np. `pawelperfect-ses-events`. Skopiować ARN tematu.
+2. Na serwerku dopisać do `app.env` `SES_SNS_TOPIC_ARN=<ARN z punktu 1>` (bez cudzysłowów) i odtworzyć kontener `app`. Bez tego trasa odpowiada 503 i SNS nie potwierdzi subskrypcji.
+3. **SNS → temat → Create subscription**: protokół *HTTPS*, endpoint `https://www.pawelperfect.com/api/webhooks/ses`, bez *raw message delivery*. Aplikacja potwierdzi subskrypcję sama; po chwili status ma być *Confirmed* (w logu `[ses-events] Subscription confirmed`).
+4. **SES → Configuration sets**: zestaw (np. `pawelperfect-default`) → *Event destinations* → *Add destination*: typy zdarzeń **Hard bounces** (Bounce) i **Complaints**, cel *Amazon SNS*, temat z punktu 1. Nazwę zestawu wpisać do `app.env` jako `SES_CONFIGURATION_SET` (jeśli jeszcze jej nie ma), żeby każdy mail go wskazywał. Alternatywa bez zestawu: *Verified identities → pawelperfect.com → Notifications* (Bounce, Complaint → ten sam temat).
+5. Test: mail na adres symulatora SES `bounce@simulator.amazonses.com` i `complaint@simulator.amazonses.com` (nie psuje reputacji); w bazie pojawia się wiersz `EmailSuppression` z `source = SES_SNS`, w logu `[ses-events] Suppression recorded`. Potem te dwa adresy można zostawić w tabeli (nikt na nie nie pisze).
+
+Do tego czasu odbite adresy chroni tylko lista zawieszeń konta SES, a `EmailSuppression` w naszej bazie o nich nie wie.
 
 ## Test dostarczalności
 

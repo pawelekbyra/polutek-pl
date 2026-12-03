@@ -31,4 +31,5 @@ Stan 2026-10-05. Kod: `lib/modules/privacy/`, `lib/modules/email/`, `lib/email-d
   (profilowanie po płatnościach). Obowiązkowa stopka z wypisaniem. Nigdy nie wysyłaj rozsyłek w żądaniu HTTP.
 - **Webhook** `/api/webhooks/resend`: weryfikowany `resend.webhooks.verify` (odrzucenia z powodem w logu); reaguje tylko na zdarzenia maili z tagiem `app=pawelperfect` (konto Resend jest wspólne z PP Support).
   Poczta przychodząca nie jest obsługiwana tutaj (MX to Cloudflare → PP Support).
+- **Webhook** `/api/webhooks/ses` (Amazon SES przez SNS): podpis SNS, host certyfikatu i temat z `SES_SNS_TOPIC_ARN` sprawdzane przed czymkolwiek; trwałe odbicia i skargi trafiają do `EmailSuppression` (`source = SES_SNS`), w `EmailEvent` tylko identyfikatory. Szczegóły: `docs/operations/EMAIL_SES.md`.
 - Zmiennymi `{{firstName}}` i `{{preferencesLink}}` (podpisana strona `/unsubscribe`) wypełnia serwer; maile `welcome-email`, `become-patron` i `thank-you-donation` nie obiecują dostępu za napiwek.
