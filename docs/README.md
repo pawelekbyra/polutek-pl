@@ -192,6 +192,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`CI.md`](operations/CI.md) | GitHub Actions dla PR |
 | [`CRON-DRYRUN-TO-LIVE.md`](operations/CRON-DRYRUN-TO-LIVE.md) | przejście cronów kasujących z dryRun na żywo (wykonane 2026-12-02) i awaryjny powrót |
 | [`WAKE-UP.md`](operations/WAKE-UP.md), [`SNAPSHOT-RESTORE.md`](operations/SNAPSHOT-RESTORE.md) | odtworzenie od zera z kopii R2 / ze snapshotu |
+| [`RESTORE-VERIFICATION.md`](operations/RESTORE-VERIFICATION.md) | opcjonalna kontrola odtworzonej bazy (`scripts/verify-restored-database.ts`): obowiązkowe sprawdzenia i kody wyjścia |
 | [`ADMIN-PANEL.md`](operations/ADMIN-PANEL.md) | panel: wdrożenie, logowanie, reset, diagnostyka |
 | [`BETA.md`](operations/BETA.md) | wersja testowa strony i procedura startu publicznego |
 | [`LOAD-TEST.md`](operations/LOAD-TEST.md), [`BENCHMARK-2026-10-01.md`](operations/BENCHMARK-2026-10-01.md) | wydajność (pomiary na poprzednim serwerze CPX22) |
