@@ -46,9 +46,11 @@ Wniosek: limit darmowego R2 (10 GB-miesiąc) przekraczają **kopie zapasowe** (o
 
 ## 2. Ile to kosztuje
 
-- **Czas kodowania:** dotychczasowe zadania na tych filmach trwały 90-148 s każde (pobranie + kodowanie + wgranie), a test
-  dymny znaku (8 s 1080p, preset `slow`, 2 CPU) kodował ok. 8× dłużej niż trwa film. Dla 200 s materiału: **ok. 15-30 minut
-  pracy kontenera `encoder` łącznie**, po jednym filmie (kolejka koduje jeden naraz). Znak dokłada ok. 3,5% czasu.
+- **Czas kodowania (zmierzone):** podgląd (rozdz. 0) kodował prawdziwe oryginały w tymczasowym kontenerze ograniczonym do
+  2 CPU, preset `slow`: `dla-patronow` 23 s 1080p w 441 s (19× czasu filmu), `test-transkodowania` 60 s 720p w 328 s (5,5×),
+  `czesc` 36 s 720p 60 kl./s w 341 s (9,5×); razem 119 s materiału w 18,5 min. Kontener `encoder` nie ma limitu CPU
+  (tylko `cpu_shares`), więc na 4 vCPU będzie szybciej. Dla całej biblioteki (200 s): **ok. 20-35 minut pracy `encoder`
+  łącznie**, po jednym filmie (kolejka koduje jeden naraz). Sam znak dokłada ok. 3,5% czasu.
 - **Gdzie kodować:** na obecnym serwerze (kontener `encoder`, CPU, bez GPU). Tymczasowa maszyna Hetzner (jak przy
   `release-build`) się nie opłaca: przygotowanie maszyny, kopiowanie oryginałów i sekretów R2 trwa dłużej niż samo kodowanie,
   a sekretów nie wolno kopiować na maszyny tymczasowe (CLAUDE.md §8.1). Wróćmy do tego dopiero przy bibliotece rzędu godzin.
