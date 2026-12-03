@@ -1,6 +1,6 @@
 # Projekt „rozgrzewanie mailingu”
 
-Stan: 2026-10-07. Bez sekretów. Projekt właściciela (hasło do przypomnienia: **„rozgrzewanie mailingu”**): maile z aplikacji mają dochodzić do skrzynek, a docelowo mamy móc wysyłać **największe wolumeny** (miliony/mies.), niezależnie od Resend i za darmo, jeśli się da. Powiązane: [`EMAIL_DELIVERABILITY.md`](EMAIL_DELIVERABILITY.md), [`EMAIL_SETUP.md`](EMAIL_SETUP.md), [`EMAIL_SES.md`](EMAIL_SES.md) (gałąź `feat/email-ses`), [`../architecture/self-hosted-mail-plan.md`](../architecture/self-hosted-mail-plan.md).
+Stan: 2026-10-07. Bez sekretów. Projekt właściciela (hasło do przypomnienia: **„rozgrzewanie mailingu”**): maile z aplikacji mają dochodzić do skrzynek, a docelowo mamy móc wysyłać **największe wolumeny** (miliony/mies.), niezależnie od Resend i za darmo, jeśli się da. Powiązane: [`EMAIL_DELIVERABILITY.md`](EMAIL_DELIVERABILITY.md), [`EMAIL_SETUP.md`](EMAIL_SETUP.md), [`EMAIL_SES.md`](EMAIL_SES.md) (gałąź `feat/email-ses`, zdalnie do czasu przeniesienia trasy `/api/webhooks/ses`), [`../architecture/self-hosted-mail-plan.md`](../architecture/self-hosted-mail-plan.md).
 
 ## 1. Problem i decyzje właściciela
 

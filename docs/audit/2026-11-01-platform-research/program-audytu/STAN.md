@@ -1,5 +1,7 @@
 # Stan badania — punkt wznowienia
 
+> **Stan 2026-12-03:** gałąź `docs/polutek-platform-audit` usunięto 2026-12-01; jej treść jest w `main`, a gałąź zarchiwizowano w `/opt/claude/archiwum/branche-niescalone-2026-12-01.bundle` (odtworzenie: `git fetch <paczka> refs/remotes/origin/docs/polutek-platform-audit:docs/polutek-platform-audit`). Nazwy gałęzi niżej opisują stan historyczny.
+
 Aktualizacja: 3 listopada 2026 (partia rozpoczęta 2 listopada). **Rdzeń K06 działa: wspólna walidacja źródeł/kontroli/wejść/tożsamości obrazów, zewnętrzny hash dowodu, strukturalne raporty local-CI. Producent i ścieżki publikacji/aktywacji nie są jeszcze podłączone.**
 
 **Szacunkowo H1 około 80% / 20% pozostało; cała roadmapa 5–10% / 90–95% pozostało.** Ostrożny szacunek makro; zero całych pakietów/ustaleń formalnie zamkniętych. Pogłębiony audyt czasowo odłożony na rzecz H1, nie anulowany.
