@@ -95,7 +95,7 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     // ... and nothing is drawn left of it
     expect(brightest(rung, ['-ss', '1'], { width: 200, height: at.height, x: at.x - 210, y: at.y })).toBeLessThan(40);
     expect(brightest(path.join(out, 'poster.jpg'))).toBeLessThan(40);
-    // owner 2026-12-04: the VISIBLE letters 1.6 % of the short side from the top and the right edge (12 px at 720p)
+    // owner 2026-12-04: the VISIBLE letters 3 % of the short side from the top and the right edge (22 px at 720p)
     const corner = { width: 400, height: 80, x: 1280 - 400, y: 0 };
     const pixels = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', rung, '-frames:v', '1', '-vf', `crop=${corner.width}:${corner.height}:${corner.x}:0,format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 });
     let top = corner.height;
@@ -105,8 +105,8 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
         if (pixels[y * corner.width + x] > 100) { top = Math.min(top, y); right = Math.min(right, corner.width - 1 - x); }
       }
     }
-    expect(Math.abs(top - 12)).toBeLessThanOrEqual(2);
-    expect(Math.abs(right - 12)).toBeLessThanOrEqual(2);
+    expect(Math.abs(top - 22)).toBeLessThanOrEqual(2);
+    expect(Math.abs(right - 22)).toBeLessThanOrEqual(2);
   }, 180_000);
 
   it('keeps the full width of a portrait 60 fps clip and halves the frame rate of small rungs', async () => {
