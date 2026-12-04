@@ -71,6 +71,9 @@ export const DEFAULTS = {
 /** Largest even number <= n (4:2:0 needs even sizes; rounding down never upscales). */
 const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
 
+/** Nearest even number >= 0 (overlay offsets: 4:2:0 chroma lines up with the luma). */
+const nearestEven = (n) => Math.max(0, Math.round(n / 2) * 2);
+
 /**
  * Burned-in watermark (see the header and docs/operations/VIDEO-PIPELINE.md "Znak wodny"). Sizes are shares of the
  * rung's SHORT side, so a 16:9 rung, a portrait rung and a cinema rung all get the same visual size:
@@ -78,8 +81,11 @@ const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
  *     2026-12-04: the first 19 % / 10.5 % was too small). This is THE size knob (worker: HLS_WATERMARK_SCALE). Never
  *     below `minWidth` pixels (below ~64 px the letters stop being readable) and never above `maxWidthShare` of the
  *     frame width;
- *   - margin from the top and the right edge = `marginPerWidth` of the mark's nominal width (16 %: 4.6 % of the short
- *     side, 48 px at 1080p), so it grows and shrinks with the mark; at least `minMargin` px;
+ *   - the VISIBLE letters sit `edgeGapPerShortSide` = 1.6 % of the short side from the top and from the right edge
+ *     (17 px at 1080p, 12 px at 720p), at least `minEdgeGap` px (234p), the same from both edges (owner 2026-12-04: the
+ *     first 48 px box margin left the letters 55 px from the corner, too far). The PNG keeps room for the soft halo
+ *     around the letters (`letterInsetPerHeight` = 27 of its 178 px on every side, checked by a test against the
+ *     committed PNG), so the image box is placed that much closer to the edges than the letters;
  *   - opacity 0.5 (the image itself is white letters on a soft dark halo, so it reads on bright and dark frames).
  */
 export const WATERMARK_DEFAULTS = {
@@ -88,8 +94,9 @@ export const WATERMARK_DEFAULTS = {
   widthPerShortSide: 0.285,
   minWidth: 64,
   maxWidthShare: 0.3,
-  marginPerWidth: 0.16,
-  minMargin: 6,
+  edgeGapPerShortSide: 0.016,
+  minEdgeGap: 6,
+  letterInsetPerHeight: 27 / 178,
 };
 
 /** Accepted range of the size knob (share of the short side): 0.1 (about 5.6 % of a 16:9 width) .. 0.45 (about 25 %). */
@@ -112,7 +119,8 @@ export function clampWatermarkScale(value, fallback = WATERMARK_DEFAULTS.widthPe
 /**
  * Where the watermark goes in one rung (pure; tested for every rung). `logoAspect` = PNG width / height.
  * The height is rounded first and the width follows it, so even the few-pixel-high mark of the smallest rung keeps the
- * image's proportions. Offsets are even (4:2:0 chroma lines up with the luma). Returns { width, height, x, y }.
+ * image's proportions. Offsets are even (4:2:0 chroma lines up with the luma), so the visible gap can differ from the wanted one by a pixel.
+ * Returns { width, height, x, y } of the PNG box (letters start `letterInsetPerHeight * height` inside it).
  */
 export function watermarkPlacement(frameWidth, frameHeight, logoAspect, settings = WATERMARK_DEFAULTS) {
   if (!(frameWidth > 0) || !(frameHeight > 0) || !(logoAspect > 0)) throw new Error('watermarkPlacement needs positive sizes');
@@ -121,8 +129,10 @@ export function watermarkPlacement(frameWidth, frameHeight, logoAspect, settings
   const wanted = Math.min(Math.max(s.minWidth, short * s.widthPerShortSide), frameWidth * s.maxWidthShare);
   const height = Math.max(2, Math.round(wanted / logoAspect));
   const width = Math.max(2, Math.round(height * logoAspect));
-  const margin = even(Math.max(s.minMargin, short * s.widthPerShortSide * s.marginPerWidth));
-  return { width, height, x: even(frameWidth - width - margin), y: margin };
+  // wanted gap between the visible letters and the edge, minus the halo room inside the PNG = gap of the image box
+  const gap = Math.max(s.minEdgeGap, Math.round(short * s.edgeGapPerShortSide));
+  const boxGap = Math.max(0, gap - height * s.letterInsetPerHeight);
+  return { width, height, x: nearestEven(frameWidth - width - boxGap), y: nearestEven(boxGap) };
 }
 
 /** Width and height of a PNG from its IHDR chunk (no image library in the worker image). */

@@ -19,6 +19,10 @@ Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-
   (było 10,5%; `HLS_WATERMARK_SCALE`, [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Wersje z tabeli wyżej mają jeszcze
   **mały** znak; po wydaniu tej zmiany wszystkie 5 filmów trzeba przekodować jeszcze raz (kolejna wersja `v<N+1>` obok,
   ta sama procedura i okno cofnięcia co w §4). Do tego czasu tabela opisuje stan z małym znakiem.
+- **Drugie przekodowanie wykonane 2026-12-04** (duży znak, v4/v3 aktywne; wersje z małym znakiem zostają jako okno
+  cofnięcia). Po obejrzeniu właściciel uznał, że znak stoi za daleko od rogu: litery mają teraz stać 1,6% krótszego boku
+  od góry i prawej (17 px w 1080p zamiast 55 px; [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Po wydaniu tej zmiany
+  filmy trzeba przekodować jeszcze raz tą samą procedurą.
 - Tymczasowy podgląd (strona `/podglad-znaku`, kopie `v/wmprev/`) został usunięty po decyzji właściciela; opis niżej
   (§1-§6) to plan sprzed wykonania, zachowany jako zapis decyzji i kosztów.
 
