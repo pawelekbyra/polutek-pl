@@ -10,6 +10,8 @@ import {
 } from "@/lib/modules/patron-zone";
 
 const live = { STRIPE_SECRET_KEY: "sk_live_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
+// Complete registry data of the seller (a checksum-valid example NIP, not a real company): needed for LIVE sales.
+const seller = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18", NEXT_PUBLIC_SELLER_KRS: "0000123456", NEXT_PUBLIC_SELLER_ADDRESS: "ul. Przykładowa 1, 00-001 Warszawa" };
 const test = { STRIPE_SECRET_KEY: "sk_test_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
 
 describe("PREMIUM_PASS_PAYMENTS", () => {
@@ -41,7 +43,16 @@ describe("PREMIUM_PASS_PAYMENTS", () => {
   it("stripe + live keys: unavailable until the global sales gate is on", () => {
     expect(resolvePremiumPayments({ ...live, PREMIUM_PASS_PAYMENTS: "stripe" })).toEqual({ mode: "stripe", available: false, reason: "SALES_GATE_OFF" });
     expect(resolvePremiumPayments({ ...live, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "off" })).toMatchObject({ available: false, reason: "SALES_GATE_OFF" });
-    expect(resolvePremiumPayments({ ...live, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toEqual({ mode: "stripe", available: true, stripeMode: "live" });
+    expect(resolvePremiumPayments({ ...live, ...seller, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toEqual({ mode: "stripe", available: true, stripeMode: "live" });
+  });
+
+  it("stripe + live keys: unavailable while the seller's registry data is missing or invalid (test keys are not affected)", () => {
+    const open = { ...live, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" };
+    expect(resolvePremiumPayments(open)).toEqual({ mode: "stripe", available: false, reason: "SELLER_INCOMPLETE" });
+    expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_NIP: "1234567890" })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
+    expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_KRS: "" })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
+    expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_ADDRESS: " " })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
+    expect(resolvePremiumPayments({ ...test, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toMatchObject({ available: true, stripeMode: "test" });
   });
 
   it("never mixes test and live keys", () => {
@@ -77,7 +88,7 @@ describe("dedicated patron-zone Stripe keys", () => {
   const premiumLive = { PREMIUM_PASS_STRIPE_SECRET_KEY: "sk_live_p", NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY: "pk_live_p", PREMIUM_PASS_STRIPE_WEBHOOK_SECRET: "whsec_p" };
 
   it("without the new variables nothing changes (no keySet in the state or the DTO)", () => {
-    const state = resolvePremiumPayments({ ...live, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" });
+    const state = resolvePremiumPayments({ ...live, ...seller, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" });
     expect(state).toEqual({ mode: "stripe", available: true, stripeMode: "live" });
     expect(toPremiumPaymentsDto(state)).toEqual({ mode: "stripe", available: true, stripeMode: "live" });
   });
@@ -91,7 +102,7 @@ describe("dedicated patron-zone Stripe keys", () => {
 
   it("premium LIVE keys still need PLATFORM_GATE_SALES=on", () => {
     expect(resolvePremiumPayments({ ...test, ...premiumLive, PREMIUM_PASS_PAYMENTS: "stripe" })).toEqual({ mode: "stripe", available: false, reason: "SALES_GATE_OFF" });
-    expect(resolvePremiumPayments({ ...test, ...premiumLive, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toMatchObject({ available: true, stripeMode: "live", keySet: "premium" });
+    expect(resolvePremiumPayments({ ...test, ...premiumLive, ...seller, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toMatchObject({ available: true, stripeMode: "live", keySet: "premium" });
   });
 
   it("checks consistency on the premium keys, not on STRIPE_* (valid STRIPE_* cannot rescue a broken premium set)", () => {

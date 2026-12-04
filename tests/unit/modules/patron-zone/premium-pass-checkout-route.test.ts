@@ -74,13 +74,16 @@ const row = (over: Record<string, unknown>) => JSON.stringify({
   consents: { termsVersion: "x", waiverAt: new Date().toISOString() }, ...over,
 });
 
-const STRIPE_ENV = ["PREMIUM_PASS_PAYMENTS", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "PLATFORM_GATE_SALES"] as const;
-function setStripe(mode: "test" | "live", gate?: "on") {
+// Complete registry data of the seller (example values, checksum-valid NIP, not a real company): live sales need it.
+const SELLER_ENV = { NEXT_PUBLIC_SELLER_NIP: "1234563218", NEXT_PUBLIC_SELLER_KRS: "0000123456", NEXT_PUBLIC_SELLER_ADDRESS: "ul. Przykładowa 1, 00-001 Warszawa" };
+const STRIPE_ENV = ["PREMIUM_PASS_PAYMENTS", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "PLATFORM_GATE_SALES", ...(Object.keys(SELLER_ENV) as Array<keyof typeof SELLER_ENV>)] as const;
+function setStripe(mode: "test" | "live", gate?: "on", seller = true) {
   process.env.PREMIUM_PASS_PAYMENTS = "stripe";
   process.env.STRIPE_SECRET_KEY = `sk_${mode}_x`;
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = `pk_${mode}_x`;
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_x";
   if (gate) process.env.PLATFORM_GATE_SALES = gate;
+  if (seller) Object.assign(process.env, SELLER_ENV);
 }
 
 beforeEach(() => {
@@ -329,6 +332,12 @@ describe("POST /api/user/premium-pass/intent (stripe mode: the real payment star
   it("works with live keys once the sales gate is on", async () => {
     setStripe("live", "on");
     expect((await post(intent, "/api/user/premium-pass/intent", input())).status).toBe(200);
+  });
+
+  it("live keys with the sales gate on but without the seller's registry data create no payment", async () => {
+    setStripe("live", "on", false);
+    expect((await post(intent, "/api/user/premium-pass/intent", input())).status).not.toBe(200);
+    expect(createCheckoutIntent).not.toHaveBeenCalled();
   });
 
   it("derives the amount from the product x currency table and passes that currency to the payment", async () => {

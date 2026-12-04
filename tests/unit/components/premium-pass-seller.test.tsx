@@ -12,26 +12,38 @@ import { PassSecurityFooter } from '@/app/components/premium-pass/PassSecurityFo
 afterEach(() => {
   cleanup();
   PATRON_SELLER.nip = null;
+  PATRON_SELLER.krs = null;
+  PATRON_SELLER.address = null;
 });
 
 describe('seller card', () => {
-  it('shows the NBSP-protected name (no legal form, no registry line) and no NIP by default', () => {
+  it('shows the NBSP-protected company name and no registry line while no registry data is configured', () => {
     render(<PassSellerCard tx={txFor('pl')} />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
     // The label is on its own row and the company name (bold) on the next one, so the name never breaks away from it.
     expect(card.querySelector('[class*="sellerLabel"]')?.textContent).toBe('Sprzedawca:');
-    expect(card.querySelector('b')?.textContent?.replace(/ /g, ' ')).toBe('Paweł Perfect P.S.A.');
-    expect(card.textContent).not.toContain('sp. z o.o.');
+    expect(card.querySelector('b')?.textContent).toBe('POLUTEK sp. z o.o.');
+    expect(card).not.toHaveTextContent('Paweł Perfect');
     expect(card).not.toHaveTextContent('Spółka zarejestrowana');
     // Only the label span (no NIP line under the name).
     expect(card.querySelectorAll('[class*="sellerCardText"] > span')).toHaveLength(1);
     expect(card).not.toHaveTextContent('NIP');
+    expect(card).not.toHaveTextContent('KRS');
   });
 
   it('shows the NIP under the name only when one is configured', () => {
     PATRON_SELLER.nip = '1234567890';
     render(<PassSellerCard tx={txFor('pl')} />);
     expect(screen.getByRole('region', { name: 'Sprzedawca' })).toHaveTextContent('NIP: 1234567890');
+  });
+
+  it('shows the address, NIP and KRS under the name once all are configured', () => {
+    Object.assign(PATRON_SELLER, { nip: '1234563218', krs: '0000123456', address: 'ul. Przykładowa 1, 00-001 Warszawa' });
+    render(<PassSellerCard tx={txFor('pl')} />);
+    expect(screen.getByRole('region', { name: 'Sprzedawca' })).toHaveTextContent('ul. Przykładowa 1, 00-001 Warszawa, NIP: 1234563218, KRS: 0000123456');
+    cleanup();
+    render(<PassSellerCard tx={txFor('en')} />);
+    expect(screen.getByRole('region', { name: 'Seller' })).toHaveTextContent('Tax ID (NIP): 1234563218, Company register (KRS): 0000123456');
   });
 
   it('is a passive card: no button, no extra paragraph', () => {
@@ -44,8 +56,7 @@ describe('seller card', () => {
     PATRON_SELLER.nip = '1234567890';
     render(<PassSellerCard tx={txFor('pl')} compact />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
-    expect(card).toHaveTextContent('Sprzedawca: Paweł Perfect');
-    expect(card).not.toHaveTextContent('sp. z o.o.');
+    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: POLUTEK sp. z o.o.');
     expect(screen.queryByRole('button')).toBeNull();
   });
 

@@ -113,6 +113,7 @@
  "one-time, {0} days": "einmalig, {0} Tage",
  "test mode": "Testmodus",
  "Tax ID (NIP): {0}": "NIP (Steuernr.): {0}",
+ "Company register (KRS): {0}": "KRS (Handelsregister): {0}",
  "Demo mode: nothing will be charged.": "Demomodus: Es wird nichts abgebucht.",
  "Payments are encrypted and handled by a trusted provider. We never store your card details.": "Zahlungen sind verschlüsselt und werden von einem vertrauenswürdigen Anbieter abgewickelt. Wir speichern nie deine Kartendaten.",
  "Payment currency": "Zahlungswährung",
