@@ -1,23 +1,30 @@
-import { clampWatermarkOpacity, encodeHls, probeSource, WATERMARK_DEFAULTS } from "@/scripts/hls/encode-hls.mjs";
+import { clampWatermarkOpacity, clampWatermarkScale, encodeHls, probeSource, WATERMARK_DEFAULTS } from "@/scripts/hls/encode-hls.mjs";
 import type { EncodeOutcome, ProcessorPorts, SourceProbe } from "../application/process-encode-job";
 
 export interface EncoderSettings {
   preset: string;
   nice: number;
-  /** Burned-in "POLUTEK.COM" watermark in every rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny"); null = off. */
-  watermark: { opacity: number } | null;
+  /**
+   * Burned-in "POLUTEK.COM" watermark in every rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny"); null = off.
+   * widthPerShortSide = the mark's width as a share of the rendition's short side (the size knob).
+   */
+  watermark: { opacity: number; widthPerShortSide: number } | null;
 }
 
 const ALLOWED_PRESETS = new Set(["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower"]);
 
 /**
  * HLS_WATERMARK: "off" (also 0/false/no) turns the watermark off; anything else, including unset, keeps it on, so a typo
- * never ships unmarked video. HLS_WATERMARK_OPACITY: 0.1..1 (default 0.5).
+ * never ships unmarked video. HLS_WATERMARK_OPACITY: 0.1..1 (default 0.5). HLS_WATERMARK_SCALE: width of the mark as a
+ * share of the rendition's short side, 0.1..0.45 (default 0.285, about 16 % of a 16:9 frame's width); garbage = default.
  */
 export function readWatermarkSetting(env: NodeJS.ProcessEnv = process.env): EncoderSettings["watermark"] {
   const flag = (env.HLS_WATERMARK ?? "").trim().toLowerCase();
   if (["off", "0", "false", "no"].includes(flag)) return null;
-  return { opacity: clampWatermarkOpacity(env.HLS_WATERMARK_OPACITY, WATERMARK_DEFAULTS.opacity) };
+  return {
+    opacity: clampWatermarkOpacity(env.HLS_WATERMARK_OPACITY, WATERMARK_DEFAULTS.opacity),
+    widthPerShortSide: clampWatermarkScale(env.HLS_WATERMARK_SCALE, WATERMARK_DEFAULTS.widthPerShortSide),
+  };
 }
 
 export function readEncoderSettings(env: NodeJS.ProcessEnv = process.env): EncoderSettings {

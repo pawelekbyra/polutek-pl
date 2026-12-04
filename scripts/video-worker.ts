@@ -9,7 +9,8 @@
  *      CLOUDFLARE_R2_BUCKET_VIDEO_ORIGINALS, CLOUDFLARE_R2_BUCKET_HLS (default polutek-hls),
  *      CLOUDFLARE_R2_BUCKET_THUMBNAILS_PRIVATE (optional, poster -> thumbnail),
  *      VIDEO_WORKER_WORK_DIR (default /work), HLS_PRESET (default slow), HLS_NICE (default 10),
- *      HLS_WATERMARK (default on; "off" = no burned-in POLUTEK.COM mark), HLS_WATERMARK_OPACITY (default 0.5).
+ *      HLS_WATERMARK (default on; "off" = no burned-in POLUTEK.COM mark), HLS_WATERMARK_OPACITY (default 0.5),
+ *      HLS_WATERMARK_SCALE (default 0.285: mark width / short side of the rendition, about 16 % of a 16:9 width).
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, statfs } from "node:fs/promises";
