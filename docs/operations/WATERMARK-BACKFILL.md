@@ -21,8 +21,11 @@ Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-
   ta sama procedura i okno cofnięcia co w §4). Do tego czasu tabela opisuje stan z małym znakiem.
 - **Drugie przekodowanie wykonane 2026-12-04** (duży znak, v4/v3 aktywne; wersje z małym znakiem zostają jako okno
   cofnięcia). Po obejrzeniu właściciel uznał, że znak stoi za daleko od rogu: litery mają teraz stać 1,6% krótszego boku
-  od góry i prawej (17 px w 1080p zamiast 55 px; [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Po wydaniu tej zmiany
-  filmy trzeba przekodować jeszcze raz tą samą procedurą.
+  od góry i prawej (17 px w 1080p zamiast 55 px; [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Filmy przekodowano
+  2026-12-04 (v5/v4), a stare wersje skasowano za zgodą właściciela.
+- **Odstęp 3% (2026-12-04):** w odtwarzaczu (ok. 708×397 px, zaokrąglone rogi) litery przy 1,6% stały ok. 7 px od prawej
+  krawędzi i wyglądały na przyklejone. Nowy odstęp liter: 3% krótszego boku od góry i prawej (32 px w 1080p, 22 px w 720p,
+  min. 8 px; w odtwarzaczu ok. 12-13 px). Po wydaniu filmy trzeba przekodować jeszcze raz tą samą procedurą.
 - Tymczasowy podgląd (strona `/podglad-znaku`, kopie `v/wmprev/`) został usunięty po decyzji właściciela; opis niżej
   (§1-§6) to plan sprzed wykonania, zachowany jako zapis decyzji i kosztów.
 

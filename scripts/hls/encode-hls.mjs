@@ -81,10 +81,10 @@ const nearestEven = (n) => Math.max(0, Math.round(n / 2) * 2);
  *     2026-12-04: the first 19 % / 10.5 % was too small). This is THE size knob (worker: HLS_WATERMARK_SCALE). Never
  *     below `minWidth` pixels (below ~64 px the letters stop being readable) and never above `maxWidthShare` of the
  *     frame width;
- *   - the VISIBLE letters sit `edgeGapPerShortSide` = 1.6 % of the short side from the top and from the right edge
- *     (17 px at 1080p, 12 px at 720p), at least `minEdgeGap` px (234p), the same from both edges (owner 2026-12-04: the
- *     first 48 px box margin left the letters 55 px from the corner, too far). The PNG keeps room for the soft halo
- *     around the letters (`letterInsetPerHeight` = 27 of its 178 px on every side, checked by a test against the
+ *   - the VISIBLE letters sit `edgeGapPerShortSide` = 3 % of the short side from the top and from the right edge
+ *     (32 px at 1080p, 22 px at 720p), at least `minEdgeGap` = 8 px (234p), the same from both edges (owner 2026-12-04:
+ *     55 px was too far, then 1.6 % / 17 px looked glued to the edge in the player's rounded frame). The PNG keeps room
+ *     for the soft halo around the letters (`letterInsetPerHeight` = 27 of its 178 px on every side, checked by a test against the
  *     committed PNG), so the image box is placed that much closer to the edges than the letters;
  *   - opacity 0.5 (the image itself is white letters on a soft dark halo, so it reads on bright and dark frames).
  */
@@ -94,8 +94,8 @@ export const WATERMARK_DEFAULTS = {
   widthPerShortSide: 0.285,
   minWidth: 64,
   maxWidthShare: 0.3,
-  edgeGapPerShortSide: 0.016,
-  minEdgeGap: 6,
+  edgeGapPerShortSide: 0.03,
+  minEdgeGap: 8,
   letterInsetPerHeight: 27 / 178,
 };
 
