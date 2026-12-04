@@ -15,6 +15,10 @@ Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-
   poleceniem, bez kasowania czegokolwiek.
 - **Stare wersje HLS (bez znaku) zostają** jako okno cofnięcia. Skasować je wolno dopiero po zgodzie właściciela
   (trwałe usunięcie, 24-48 h po przełączeniu; §4 pkt 5).
+- **Znak powiększony (2026-12-04):** właściciel uznał znak za za mały. Nowy rozmiar: ok. 16% szerokości kadru 16:9
+  (było 10,5%; `HLS_WATERMARK_SCALE`, [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Wersje z tabeli wyżej mają jeszcze
+  **mały** znak; po wydaniu tej zmiany wszystkie 5 filmów trzeba przekodować jeszcze raz (kolejna wersja `v<N+1>` obok,
+  ta sama procedura i okno cofnięcia co w §4). Do tego czasu tabela opisuje stan z małym znakiem.
 - Tymczasowy podgląd (strona `/podglad-znaku`, kopie `v/wmprev/`) został usunięty po decyzji właściciela; opis niżej
   (§1-§6) to plan sprzed wykonania, zachowany jako zapis decyzji i kosztów.
 
@@ -85,8 +89,8 @@ Kolejność:
 1. **Film testowy: szkic `czesc`** (36 s, niepubliczny, więc widzowie nic nie widzą). „Zakoduj ponownie”, potem sprawdzić:
    zadanie `SUCCEEDED`, `meta.json`/log z pozycjami znaku, podgląd w panelu: znak w prawym górnym rogu w każdej jakości
    (ręczny wybór 1080p…234p w menu jakości), telefon i pełny ekran, dźwięk, przewijanie.
-2. **Akceptacja właściciela** wyglądu na teście (rozmiar, przezroczystość 0,5; ewentualna zmiana: `HLS_WATERMARK_OPACITY`
-   albo stałe w `WATERMARK_DEFAULTS` i ponowny test).
+2. **Akceptacja właściciela** wyglądu na teście (rozmiar, przezroczystość 0,5; ewentualna zmiana: `HLS_WATERMARK_OPACITY`,
+   `HLS_WATERMARK_SCALE` albo stałe w `WATERMARK_DEFAULTS` i ponowny test).
 3. **Opublikowane filmy po jednym**, od najmniej oglądanego: `dla-patronow`, `czesc-all-star`, `jj`, `test-transkodowania`
    (kolejność do zmiany). Po każdym: odtworzenie na stronie (zalogowany i niezalogowany), sprawdzenie znaku w 2 jakościach.
 4. **Okno cofnięcia 24-48 h:** stare wersje zostają. Cofnięcie filmu jednym poleceniem (ponowna aktywacja assetu
@@ -111,6 +115,7 @@ Kolejność:
 
 1. Zgoda na przekodowanie 5 filmów w kolejności z pkt 4 (najpierw szkic `czesc`).
 2. Wygląd znaku po teście: przezroczystość 0,5 i rozmiar ok. 10,5% szerokości kadru (zmiana to jedna wartość).
+   **Rozstrzygnięte 2026-12-04: za mały, powiększony do ok. 16%** (`HLS_WATERMARK_SCALE`, domyślnie 0,285).
 3. Czy szkic `czesc` też ma zostać ze znakiem (proponuję tak, dla spójności).
 4. Zgoda na usunięcie starych wersji HLS po 24-48 h (trwałe).
 5. Osobno, poza znakiem: co z ok. 381 MiB osieroconych oryginałów w `polutek` i z retencją kopii zapasowych w R2

@@ -74,27 +74,39 @@ const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
 /**
  * Burned-in watermark (see the header and docs/operations/VIDEO-PIPELINE.md "Znak wodny"). Sizes are shares of the
  * rung's SHORT side, so a 16:9 rung, a portrait rung and a cinema rung all get the same visual size:
- *   - width 19 % of the short side (about 10.7 % of a 16:9 frame's width; 205 px at 1080p), never below `minWidth`
- *     pixels (only the 234p rung hits it: below ~64 px the letters stop being readable) and never above
- *     `maxWidthShare` of the frame width;
- *   - margin 3.5 % of the short side from the top and the right edge (38 px at 1080p), at least `minMargin` px;
+ *   - width `widthPerShortSide` = 28.5 % of the short side (about 16 % of a 16:9 frame's width; 310 px at 1080p; owner
+ *     2026-12-04: the first 19 % / 10.5 % was too small). This is THE size knob (worker: HLS_WATERMARK_SCALE). Never
+ *     below `minWidth` pixels (below ~64 px the letters stop being readable) and never above `maxWidthShare` of the
+ *     frame width;
+ *   - margin from the top and the right edge = `marginPerWidth` of the mark's nominal width (16 %: 4.6 % of the short
+ *     side, 48 px at 1080p), so it grows and shrinks with the mark; at least `minMargin` px;
  *   - opacity 0.5 (the image itself is white letters on a soft dark halo, so it reads on bright and dark frames).
  */
 export const WATERMARK_DEFAULTS = {
   file: path.join(path.dirname(fileURLToPath(import.meta.url)), 'assets', 'watermark-polutek-com.png'),
   opacity: 0.5,
-  widthPerShortSide: 0.19,
+  widthPerShortSide: 0.285,
   minWidth: 64,
   maxWidthShare: 0.3,
-  marginPerShortSide: 0.035,
+  marginPerWidth: 0.16,
   minMargin: 6,
 };
+
+/** Accepted range of the size knob (share of the short side): 0.1 (about 5.6 % of a 16:9 width) .. 0.45 (about 25 %). */
+export const WATERMARK_SCALE_RANGE = { min: 0.1, max: 0.45 };
 
 /** Opacity accepted from configuration: 0.1 .. 1 (below 0.1 the mark is invisible; use "off" instead). */
 export function clampWatermarkOpacity(value, fallback = WATERMARK_DEFAULTS.opacity) {
   const v = Number(value);
   if (value === undefined || value === null || value === '' || !Number.isFinite(v)) return fallback;
   return Math.min(1, Math.max(0.1, v));
+}
+
+/** Size knob accepted from configuration (width as a share of the short side), clamped to WATERMARK_SCALE_RANGE. */
+export function clampWatermarkScale(value, fallback = WATERMARK_DEFAULTS.widthPerShortSide) {
+  const v = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(v)) return fallback;
+  return Math.min(WATERMARK_SCALE_RANGE.max, Math.max(WATERMARK_SCALE_RANGE.min, v));
 }
 
 /**
@@ -109,7 +121,7 @@ export function watermarkPlacement(frameWidth, frameHeight, logoAspect, settings
   const wanted = Math.min(Math.max(s.minWidth, short * s.widthPerShortSide), frameWidth * s.maxWidthShare);
   const height = Math.max(2, Math.round(wanted / logoAspect));
   const width = Math.max(2, Math.round(height * logoAspect));
-  const margin = even(Math.max(s.minMargin, short * s.marginPerShortSide));
+  const margin = even(Math.max(s.minMargin, short * s.widthPerShortSide * s.marginPerWidth));
   return { width, height, x: even(frameWidth - width - margin), y: margin };
 }
 
@@ -130,7 +142,14 @@ export async function resolveWatermark(option) {
   if (option === null || option === false) return null;
   const s = { ...WATERMARK_DEFAULTS, ...(option && typeof option === 'object' ? option : {}) };
   const { width, height } = pngSize(await readFile(s.file));
-  return { ...s, opacity: clampWatermarkOpacity(s.opacity), aspect: width / height, imageWidth: width, imageHeight: height };
+  return {
+    ...s,
+    opacity: clampWatermarkOpacity(s.opacity),
+    widthPerShortSide: clampWatermarkScale(s.widthPerShortSide),
+    aspect: width / height,
+    imageWidth: width,
+    imageHeight: height,
+  };
 }
 
 /** Parses "24000/1001" or "30/1" or "25". Returns 0 when unusable. */
@@ -620,7 +639,8 @@ export function parseArgs(argv) {
     else if (a === '--max-height') out.maxHeight = Number(next());
     else if (a === '--no-loudnorm') out.noLoudnorm = true;
     else if (a === '--no-watermark') out.watermark = null;
-    else if (a === '--watermark-opacity') out.watermark = { opacity: clampWatermarkOpacity(next()) };
+    else if (a === '--watermark-opacity') out.watermark = { ...out.watermark, opacity: clampWatermarkOpacity(next()) };
+    else if (a === '--watermark-scale') out.watermark = { ...out.watermark, widthPerShortSide: clampWatermarkScale(next()) };
     else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else throw new Error(`Unknown argument: ${a}`);
@@ -630,7 +650,7 @@ export function parseArgs(argv) {
 
 const HELP = `Usage: node encode-hls.mjs --input <file> --out <dir> [--preset slow] [--segment 6] [--keyframe 2]
        [--lufs -16] [--no-loudnorm] [--max-height 1080 (short side of the top rung)] [--nice 10] [--dry-run]
-       [--no-watermark | --watermark-opacity 0.5]`;
+       [--no-watermark | --watermark-opacity 0.5 --watermark-scale 0.285 (width / short side)]`;
 
 /**
  * Relative CPU cost of each step (the optional loudness pass, then the one encode of all rungs),
@@ -689,7 +709,7 @@ export async function encodeHls(options) {
   log(`source ${info.width}x${info.height} ${frameRate}fps ${info.duration.toFixed(1)}s audio=${info.hasAudio} interlaced=${info.interlaced} hdr=${info.hdr ? info.color.transfer : 'no'}`);
   log(`ladder ${ladder.map((r) => `${r.name} ${r.width}x${r.height}`).join(', ')}, preset ${opts.preset}, segments ${opts.segmentSeconds}s, IDR ${opts.keyframeSeconds}s`);
   log(watermark
-    ? `watermark ${path.basename(watermark.file)} opacity ${watermark.opacity}: ${ladder.map((r) => { const p = watermarkPlacement(r.width, r.height, watermark.aspect, watermark); return `${r.name} ${p.width}x${p.height}@${p.x},${p.y}`; }).join(', ')}`
+    ? `watermark ${path.basename(watermark.file)} opacity ${watermark.opacity} scale ${watermark.widthPerShortSide}:${ladder.map((r) => { const p = watermarkPlacement(r.width, r.height, watermark.aspect, watermark); return `${r.name} ${p.width}x${p.height}@${p.x},${p.y}`; }).join(', ')}`
     : 'watermark off');
   if (dryRun) {
     log(['ffmpeg', ...buildEncodeArgs({ ...encodeInput, loudness: null })].join(' '));
@@ -775,7 +795,7 @@ export async function encodeHls(options) {
     tool: 'scripts/hls/encode-hls.mjs',
     source: { width: info.width, height: info.height, frameRate, durationSeconds: info.duration, sizeBytes: info.sizeBytes, codec: info.videoCodec, hasAudio: info.hasAudio, hdr: info.hdr, color: info.color },
     options: opts,
-    watermark: watermark ? { file: path.basename(watermark.file), opacity: watermark.opacity, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : null,
+    watermark: watermark ? { file: path.basename(watermark.file), opacity: watermark.opacity, scale: watermark.widthPerShortSide, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : null,
     loudness,
     rungs: rungSummaries,
     timings,

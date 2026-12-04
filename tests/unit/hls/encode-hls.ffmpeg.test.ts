@@ -80,11 +80,20 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     const out = path.join(work, 'black');
     const { meta, issues } = await encodeHls({ input: src, out, opts: FAST });
     expect(issues).toEqual([]);
-    const at = (meta as { watermark: { placements: Record<string, { width: number; height: number; x: number; y: number }> } }).watermark.placements['720p'];
-    const crop = `crop=${at.width}:${at.height}:${at.x}:${at.y}`;
-    const brightest = (file: string, seek: string[] = []) =>
-      Math.max(...execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...seek, '-i', file, '-frames:v', '1', '-vf', `${crop},format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 }));
-    expect(brightest(path.join(out, '720p', 'index.m3u8'), ['-ss', '1'])).toBeGreaterThan(100);
+    type Placement = { width: number; height: number; x: number; y: number };
+    const wm = (meta as { watermark: { scale: number; placements: Record<string, Placement> } }).watermark;
+    expect(wm.scale).toBe(0.285);
+    const at = wm.placements['720p'];
+    // about 16 % of the frame width (owner 2026-12-04), at 720p 202 px instead of the first 135 px
+    expect(at.width / 1280).toBeGreaterThan(0.155);
+    const brightest = (file: string, seek: string[] = [], box: Placement = at) =>
+      Math.max(...execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...seek, '-i', file, '-frames:v', '1', '-vf', `crop=${box.width}:${box.height}:${box.x}:${box.y},format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 }));
+    const rung = path.join(out, '720p', 'index.m3u8');
+    expect(brightest(rung, ['-ss', '1'])).toBeGreaterThan(100);
+    // the burned letters really fill the larger box: its left third (outside the old 135 px mark) is lit too ...
+    expect(brightest(rung, ['-ss', '1'], { ...at, width: Math.floor(at.width / 3) })).toBeGreaterThan(100);
+    // ... and nothing is drawn left of it
+    expect(brightest(rung, ['-ss', '1'], { width: 200, height: at.height, x: at.x - 210, y: at.y })).toBeLessThan(40);
     expect(brightest(path.join(out, 'poster.jpg'))).toBeLessThan(40);
   }, 180_000);
 
