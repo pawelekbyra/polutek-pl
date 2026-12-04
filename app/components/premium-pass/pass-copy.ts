@@ -3,26 +3,28 @@ import type { Tx } from "@/lib/i18n/ui";
 import { intlLocale } from "@/lib/i18n/ui";
 import type { Locale } from "@/lib/i18n/routing";
 import { formatPassPrice } from "@/lib/modules/patron-zone/domain/offer";
-import { SELLER_NAME } from "@/lib/modules/patron-zone/domain/seller";
+import { getSellerRegistry, isSellerComplete, SELLER_NAME } from "@/lib/modules/patron-zone/domain/seller";
 import { isVatExempt } from "@/lib/config/vat";
 import { describeTipMethod } from "../support/tip-flow-config";
 
 // The seller name lives in ONE place: lib/modules/patron-zone/domain/seller.ts (re-exported here for the checkout copy).
 export { SELLER_NAME };
 
-/** The seller shown in the terms and the receipt (the company does not exist yet, hence the demo suffix). */
-export function sellerName(tx: Tx): string {
-  return tx("{0} (dane demo)", "{0} (demo data)", SELLER_NAME);
-}
-
 /**
- * The seller shown on the seller card of the checkout (steps 1-3). ONE place to edit once the company exists:
- * `nip` is null until the owner supplies it (the card then shows no tax id at all); never put an invented number here.
+ * The seller shown on the seller card of the checkout (steps 1-3), in the terms and on the receipt. The name is SELLER_NAME;
+ * NIP, KRS and the registered address come from build-time variables (NEXT_PUBLIC_SELLER_*, validated in
+ * lib/modules/patron-zone/domain/seller.ts) and stay null until the owner supplies them (the card then shows no such line);
+ * never put an invented number here.
  */
-export const PATRON_SELLER: { name: string; nip: string | null } = {
+export const PATRON_SELLER: { name: string; nip: string | null; krs: string | null; address: string | null } = {
   name: SELLER_NAME,
-  nip: null,
+  ...getSellerRegistry(),
 };
+
+/** The seller shown in the terms and the receipt: with the "(demo data)" suffix while any registry field is still missing. */
+export function sellerName(tx: Tx): string {
+  return isSellerComplete(PATRON_SELLER) ? PATRON_SELLER.name : tx("{0} (dane demo)", "{0} (demo data)", PATRON_SELLER.name);
+}
 
 /** The one contact address of the patron zone (owner decision 2026-10-21; address unified with LEGAL_CONTACT_EMAIL, polutek.com is not our domain). */
 export const PATRON_SUPPORT_EMAIL = "support@pawelperfect.com";

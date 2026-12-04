@@ -33,6 +33,10 @@ const nextConfig = {
   // VAT status of the seller (lib/config/vat.ts): `PLATFORM_VAT_STATUS` (or the NEXT_PUBLIC_ alias) is inlined at build time for the server and the browser alike.
   env: {
     NEXT_PUBLIC_PLATFORM_VAT_STATUS: process.env.NEXT_PUBLIC_PLATFORM_VAT_STATUS || process.env.PLATFORM_VAT_STATUS || '',
+    // Registry data of the Premium seller (lib/modules/patron-zone/domain/seller.ts): empty = not supplied yet (validated there).
+    NEXT_PUBLIC_SELLER_NIP: process.env.NEXT_PUBLIC_SELLER_NIP || '',
+    NEXT_PUBLIC_SELLER_KRS: process.env.NEXT_PUBLIC_SELLER_KRS || '',
+    NEXT_PUBLIC_SELLER_ADDRESS: process.env.NEXT_PUBLIC_SELLER_ADDRESS || '',
   },
   // Self-hosted container build (deploy/serwerek/Dockerfile) sets NEXT_OUTPUT=standalone.
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),

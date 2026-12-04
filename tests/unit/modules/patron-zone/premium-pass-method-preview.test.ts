@@ -28,13 +28,15 @@ const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
 const { POST: methods } = await import("@/app/api/user/premium-pass/methods/route");
 const { previewPatronMethods, resetPatronMethodsCache, PATRON_METHODS_PROBE, PATRON_METHODS_TTL_MS, PATRON_METHODS_FAILURE_TTL_MS } = await import("@/lib/modules/patron-zone");
 
-const STRIPE_ENV = ["PREMIUM_PASS_PAYMENTS", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "PLATFORM_GATE_SALES", "PREMIUM_PASS_STRIPE_SECRET_KEY", "NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY", "PREMIUM_PASS_STRIPE_WEBHOOK_SECRET"] as const;
+// Complete registry data of the seller (example values, checksum-valid NIP, not a real company): live sales need it.
+const SELLER_ENV = { NEXT_PUBLIC_SELLER_NIP: "1234563218", NEXT_PUBLIC_SELLER_KRS: "0000123456", NEXT_PUBLIC_SELLER_ADDRESS: "ul. Przykładowa 1, 00-001 Warszawa" };
+const STRIPE_ENV = [...(Object.keys(SELLER_ENV) as Array<keyof typeof SELLER_ENV>), "PREMIUM_PASS_PAYMENTS", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "PLATFORM_GATE_SALES", "PREMIUM_PASS_STRIPE_SECRET_KEY", "NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY", "PREMIUM_PASS_STRIPE_WEBHOOK_SECRET"] as const;
 function setStripe(mode: "test" | "live" = "test") {
   process.env.PREMIUM_PASS_PAYMENTS = "stripe";
   process.env.STRIPE_SECRET_KEY = `sk_${mode}_x`;
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = `pk_${mode}_x`;
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_x";
-  if (mode === "live") process.env.PLATFORM_GATE_SALES = "on";
+  if (mode === "live") Object.assign(process.env, { PLATFORM_GATE_SALES: "on", ...SELLER_ENV });
 }
 
 const post = (payload: unknown) =>

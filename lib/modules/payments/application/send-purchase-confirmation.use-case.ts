@@ -4,7 +4,7 @@ import { recordAlert } from "@/lib/observability";
 import { recordAuditEvent } from "@/lib/modules/audit";
 import { sendPurchaseConfirmationEmail, type PurchaseConfirmationEmailInput } from "@/lib/modules/email";
 import { isVatExempt } from "@/lib/config/vat";
-import { SELLER_NAME } from "@/lib/modules/patron-zone";
+import { SELLER_NAME, sellerIdentityLine } from "@/lib/modules/patron-zone";
 import { paymentKeySet, secretKeyIsLive } from "@/lib/payments/stripe-key-sets";
 import { isPremiumPassPayment } from "../domain/payment.purpose";
 import { readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
@@ -87,7 +87,8 @@ export async function ensurePurchaseConfirmation(
       paidAt: claim.paidAt,
       waiverAt: waiverAt && !Number.isNaN(waiverAt.getTime()) ? waiverAt : null,
       vatExempt: isVatExempt(),
-      sellerName: SELLER_NAME,
+      // The name plus the registry data configured at build time (NIP, KRS, address; lib/modules/patron-zone/domain/seller.ts).
+      sellerName: sellerIdentityLine(),
       // Only keys that are recognisably Stripe TEST keys mark a test order; unknown never hides a real purchase.
       testMode: secretKeyIsLive(paymentKeySet(payment.metadata)) === false,
     };

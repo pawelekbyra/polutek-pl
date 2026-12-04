@@ -100,8 +100,8 @@ describe('PremiumPassOverlay (patron zone)', () => {
     expect(dialog).toHaveTextContent('Uzyskaj dostęp do strefy premium');
     expect(dialog).toHaveTextContent('Wybierz dostęp');
     expect(dialog).toHaveTextContent('Sprzedawca:');
-    expect(dialog.textContent?.replace(/ /g, ' ')).toContain('Paweł Perfect');
-    expect(dialog).not.toHaveTextContent('sp. z o.o.');
+    expect(dialog.textContent?.replace(/ /g, ' ')).toContain('POLUTEK sp. z o.o.');
+    expect(dialog).not.toHaveTextContent('Paweł Perfect');
     expect(dialog).not.toHaveTextContent('dane demo');
     expect(dialog.querySelector('[data-demo-ribbon]')).toBeNull();
   });

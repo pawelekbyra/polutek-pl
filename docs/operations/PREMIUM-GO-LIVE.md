@@ -32,22 +32,26 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 3. Co musi być prawdą przed włączeniem
 
+> **Zmiana sprzedawcy 2026-12-04.** Właściciel polecił: sprzedawcą jest **POLUTEK sp. z o.o.** (wcześniej plan JDG). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy plan JDG zostaje dla napiwków (konto Stripe osoby fizycznej).
+
 **Biznes i prawo (właściciel, księgowa, prawnik)**
-- [ ] JDG zarejestrowana (CEIDG, start 2027-01-01), jest NIP i adres do doręczeń. Zgłoszenie złożyć w grudniu z datą rozpoczęcia 1.01.2027.
+- [ ] POLUTEK sp. z o.o. wpisana do KRS; są NIP, REGON, KRS, adres siedziby i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`).
+- [ ] ~~JDG zarejestrowana (CEIDG, start 2027-01-01), jest NIP i adres do doręczeń.~~ Zastąpione wierszem wyżej (decyzja 2026-12-04), chyba że JDG zostaje dla napiwków.
 - [ ] Księgowa potwierdza: zwolnienie podmiotowe z VAT dla tej usługi (art. 113), sprzedaż do klientów z UE w EUR/GBP/CHF/USD (próg 10 000 EUR, potem VAT kraju klienta/OSS), zwolnienie z kasy fiskalnej przy płatności przez operatora, ewidencja przychodów, faktury na żądanie (Odoo) i ewentualnie KSeF.
 - [ ] Regulamin Strefy Premium ostateczny (dziś „(projekt)”, `PassTermsContent.tsx`, wersja `patron-2026-10-draft`), zatwierdzony przez prawnika; poprawiony regulamin serwisu i polityka prywatności (płatności, zgody, sprzedawca); podniesione `LEGAL_DOCUMENTS_VERSION` i `PASS_TERMS_VERSION`.
 - [ ] Brzmienie zgody na utratę prawa odstąpienia zatwierdzone przez prawnika. Dziś: „Chcę dostępu od razu. Wiem, że gdy zacznę oglądać, tracę prawo odstąpienia” (`PassPaymentStep.tsx`); dostęp startuje przy płatności, nie przy oglądaniu. Zgoda jest wymagana przez serwer i zapisywana w płatności (to działa).
 - [ ] Decyzja o zwrotach (np. zwrot na prośbę w 14 dni, jeśli klient nie oglądał) wpisana do regulaminu.
 
-**Dane w kodzie (dev, po JDG)**
-- [ ] `PATRON_SELLER.nip` i adres w `app/components/premium-pass/pass-copy.ts`; usunąć dopisek „(dane demo)” z `sellerName()` (ekran sukcesu).
+**Dane w kodzie (dev, po wpisie spółki)**
+- [x] Nazwa sprzedawcy POLUTEK sp. z o.o. w jednym miejscu (`SELLER_NAME`, `lib/modules/patron-zone/domain/seller.ts`), 2026-12-04.
+- [ ] `NEXT_PUBLIC_SELLER_NIP`, `NEXT_PUBLIC_SELLER_KRS`, `NEXT_PUBLIC_SELLER_ADDRESS` w `build.env` (nowy obraz). Dopisek „(dane demo)” znika sam przy komplecie; bez kompletu kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`).
 - [x] Mail „Potwierdzenie zakupu” (trwały nośnik, art. 21 u.p.k.): **zrobione** (#2136, 2026-11-26), opis w [`patron-zone.md`](../architecture/patron-zone.md), „Potwierdzenie zakupu”. Treść do akceptacji prawnika razem z regulaminem.
 - [ ] Napis o zwolnieniu z VAT („sprzedawca zwolniony z VAT”) zaakceptowany przez księgową.
 - [ ] Logotypy Visa/Mastercard (`PassTrustRow.tsx`) podmienione na oficjalne pliki od organizacji kartowych.
 - [ ] Testowe wiersze dostępu (DEMO i z kluczy testowych) usunięte z produkcji albo świadomie zostawione.
 
 **Stripe (właściciel, w panelu)**
-- [ ] Profil konta zaktualizowany na JDG: NIP, adres, strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
+- [ ] Konto Stripe dla POLUTEK sp. z o.o.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: KRS, NIP, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa POLUTEK sp. z o.o., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
 - [ ] Webhook live: dodać brakujące zdarzenia `payment_intent.canceled`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.updated`.
 - [ ] Metody: BLIK i P24 aktywne (są); sprawdzić w ustawieniach metod, że są włączone dla domyślnej konfiguracji; domena `www.pawelperfect.com` zarejestrowana dla Apple Pay.
 - [ ] Potwierdzenia e-mail Stripe dla klientów: włączone albo świadomie wyłączone (jeśli wysyłamy własny mail).

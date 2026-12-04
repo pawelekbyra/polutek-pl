@@ -105,7 +105,7 @@ describe('ensurePurchaseConfirmation', () => {
       paidAt: clock,
       waiverAt: new Date('2026-11-26T09:28:00.000Z'),
       vatExempt: true,
-      sellerName: 'Paweł Perfect P.S.A.',
+      sellerName: 'POLUTEK sp. z o.o.', // no registry data configured in tests: the name alone
       testMode: false,
     });
     expect(readConfirmationMarker(row.metadata)).toMatchObject({ state: 'sent', attempts: 1, sentAt: clock.toISOString() });

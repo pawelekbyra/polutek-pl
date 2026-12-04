@@ -12,7 +12,12 @@ import { PassPartyCard } from "./PassPartyCard";
 import type { PassPayMode } from "./PassTrustRow";
 
 export function PassSellerCard({ tx, compact, mode = "demo" }: { tx: Tx; compact?: boolean; mode?: PassPayMode }) {
-  const details = [PATRON_SELLER.nip ? tx("NIP: {0}", "Tax ID (NIP): {0}", PATRON_SELLER.nip) : null].filter((line): line is string => Boolean(line));
+  // Registry lines only for data the owner has configured (NEXT_PUBLIC_SELLER_*); nothing is shown for a missing field.
+  const details = [
+    PATRON_SELLER.address,
+    PATRON_SELLER.nip ? tx("NIP: {0}", "Tax ID (NIP): {0}", PATRON_SELLER.nip) : null,
+    PATRON_SELLER.krs ? tx("KRS: {0}", "Company register (KRS): {0}", PATRON_SELLER.krs) : null,
+  ].filter((line): line is string => Boolean(line));
   const badgeLabel = mode === "live" ? tx("Bezpieczna płatność", "Secure payment") : tx("Tryb testowy: bez prawdziwej płatności", "Test mode: no real payment");
   return (
     <PassPartyCard
