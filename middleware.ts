@@ -10,9 +10,6 @@ import { getRouteLocaleFromPathname, ROUTE_LOCALE_HEADER, SUPPORTED_LOCALES, UI_
 import { resolveEmbedLanguage } from "@/lib/i18n/accept-language";
 import { isChannelFeedPath, isEmbedPath } from "@/lib/embed/paths";
 
-/** Temporary owner preview of the video watermark (app/podglad-znaku). */
-const WATERMARK_PREVIEW_PATH = '/podglad-znaku';
-
 // The interface-only languages (de, es, ...) mirror the English public routes under their own prefix.
 const UI_ONLY_PUBLIC_ROUTES = UI_ONLY_LOCALES.flatMap((locale) => [
   `/${locale}`,
@@ -137,8 +134,7 @@ const isPublicRoute = createRouteMatcher([
 //   exemption the rewrite sent them to /pl/..., which has no matching page and 404s.
 // - /unsubscribe: the target of every e-mail unsubscribe link and List-Unsubscribe header; the page
 //   lives at the top level only.
-// - /podglad-znaku: temporary watermark preview for the owner (session + preview key; WATERMARK-BACKFILL.md).
-const LOCALE_EXEMPT_PATHS = new Set(['/manifest.json', '/robots.txt', '/sitemap.xml', '/sso-callback', '/reset-password', '/unsubscribe', WATERMARK_PREVIEW_PATH]);
+const LOCALE_EXEMPT_PATHS = new Set(['/manifest.json', '/robots.txt', '/sitemap.xml', '/sso-callback', '/reset-password', '/unsubscribe']);
 
 function shouldRewriteForPolish(pathname: string): boolean {
   if (LOCALE_EXEMPT_PATHS.has(pathname)) return false;
@@ -249,8 +245,6 @@ export default async function middleware(req: NextRequest) {
   response.headers.set('Content-Security-Policy', generateCSP({ embeddable: embedded }));
   // The embed is a playback surface, never a landing page: keep it out of search indexes whatever the site stage is.
   if (embedded) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  // The watermark preview is never indexed, whatever the site stage is.
-  if (req.nextUrl.pathname === WATERMARK_PREVIEW_PATH) response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   return response;
 }
 
