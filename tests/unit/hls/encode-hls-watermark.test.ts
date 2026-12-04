@@ -29,6 +29,11 @@ const ASPECT = PNG_W / PNG_H;
 type Rung = { name: string; width: number; height: number };
 type Placement = { width: number; height: number; x: number; y: number };
 const place = (r: { width: number; height: number }): Placement => watermarkPlacement(r.width, r.height, ASPECT);
+/** Gap between the VISIBLE letters and the top / right edge (the PNG has halo room around the letters). */
+const visibleGaps = (r: { width: number }, p: Placement) => {
+  const inset = p.height * WATERMARK_DEFAULTS.letterInsetPerHeight;
+  return { top: p.y + inset, right: r.width - (p.x + p.width) + inset };
+};
 
 describe('watermark asset', () => {
   it('is the generator output: one wide PNG (1200 px) with the SVG proportions', () => {
@@ -44,6 +49,20 @@ describe('watermark asset', () => {
     expect(pngSize(PNG)).toEqual({ width: 1200, height: PNG_H });
     expect(() => pngSize(Buffer.from('GIF89a not a png at all......'))).toThrow(/not a PNG/);
   });
+
+  it('has the white letters letterInsetPerHeight inside the image on every side (halo room, used for the corner gap)', async () => {
+    const { default: sharp } = await import('sharp');
+    const { data, info } = await sharp(PNG).raw().toBuffer({ resolveWithObject: true });
+    let x0 = info.width, y0 = info.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < info.width; x++) {
+        const i = (y * info.width + x) * info.channels;
+        if (data[i + 3] > 200 && data[i] > 200) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      }
+    }
+    const expected = WATERMARK_DEFAULTS.letterInsetPerHeight * info.height;
+    for (const inset of [y0, x0, info.width - 1 - x1, info.height - 1 - y1]) expect(Math.abs(inset - expected)).toBeLessThanOrEqual(1);
+  });
 });
 
 describe('watermarkPlacement', () => {
@@ -52,18 +71,23 @@ describe('watermarkPlacement', () => {
     expect(ladder.map((r) => r.name)).toEqual(['1080p', '720p', '540p', '360p', '234p']);
     const got = Object.fromEntries(ladder.map((r) => [r.name, place(r)]));
     expect(got).toEqual({
-      '1080p': { width: 310, height: 46, x: 1562, y: 48 },
-      '720p': { width: 202, height: 30, x: 1046, y: 32 },
-      '540p': { width: 155, height: 23, x: 780, y: 24 },
-      '360p': { width: 101, height: 15, x: 522, y: 16 },
-      '234p': { width: 67, height: 10, x: 338, y: 10 },
+      '1080p': { width: 310, height: 46, x: 1600, y: 10 },
+      '720p': { width: 202, height: 30, x: 1070, y: 8 },
+      '540p': { width: 155, height: 23, x: 800, y: 6 },
+      '360p': { width: 101, height: 15, x: 536, y: 4 },
+      '234p': { width: 67, height: 10, x: 344, y: 4 },
     });
+    // owner 2026-12-04: the letters close to the corner, 1.6 % of the short side (min 6 px), the same from top and right
+    const wanted = { '1080p': 17, '720p': 12, '540p': 9, '360p': 6, '234p': 6 } as Record<string, number>;
     for (const r of ladder) {
       const p = got[r.name];
-      // inside the frame, never touching an edge, top-right: right margin = top margin (+1 px for even offsets)
+      const gap = visibleGaps(r, p);
+      expect(Math.abs(gap.top - wanted[r.name])).toBeLessThanOrEqual(1);
+      expect(Math.abs(gap.right - wanted[r.name])).toBeLessThanOrEqual(1);
+      expect(Math.abs(gap.top - gap.right)).toBeLessThanOrEqual(1);
+      // inside the frame, top-right
       expect(p.x).toBeGreaterThan(r.width / 2);
       expect(p.x + p.width).toBeLessThan(r.width);
-      expect(Math.abs(r.width - (p.x + p.width) - p.y)).toBeLessThanOrEqual(1);
       expect(p.x % 2).toBe(0);
       expect(p.y % 2).toBe(0);
       // the image keeps its proportions (within the rounding of a few-pixel-high mark)
@@ -80,9 +104,9 @@ describe('watermarkPlacement', () => {
 
   it('sizes from the short side, so portrait and cinema frames get the same mark as 16:9', () => {
     const portrait = planLadder(1080, 1920) as Rung[];
-    expect(place(portrait[0])).toEqual({ width: 310, height: 46, x: 722, y: 48 });
+    expect(place(portrait[0])).toEqual({ width: 310, height: 46, x: 760, y: 10 });
     const cinema = planLadder(1920, 804) as Rung[];
-    expect(place(cinema[0])).toEqual({ width: 229, height: 34, x: 1654, y: 36 });
+    expect(place(cinema[0])).toEqual({ width: 229, height: 34, x: 1684, y: 8 });
     for (const r of [...portrait, ...cinema]) {
       const p = place(r);
       expect(p.x + p.width).toBeLessThan(r.width);
@@ -90,16 +114,19 @@ describe('watermarkPlacement', () => {
     }
   });
 
-  it('has one size knob (widthPerShortSide): the margin follows the mark, the old 19 % gives the old size', () => {
+  it('has one size knob (widthPerShortSide); the visible corner gap does not depend on it', () => {
     expect(WATERMARK_DEFAULTS.widthPerShortSide).toBe(0.285);
+    const frame = { width: 1920, height: 1080 };
     const at = (scale: number) => watermarkPlacement(1920, 1080, ASPECT, { ...WATERMARK_DEFAULTS, widthPerShortSide: scale });
-    expect(at(0.285)).toEqual(place({ width: 1920, height: 1080 }));
-    // the first version (2026-12-03): same width, margin now proportional to the mark (16 % of its width)
-    expect(at(0.19)).toMatchObject({ width: 202, height: 30, y: 32 });
+    expect(at(0.285)).toEqual(place(frame));
+    expect(at(0.19)).toMatchObject({ width: 202, height: 30 });
     const small = at(0.2);
     const big = at(0.4);
     expect(big.width).toBeGreaterThan(small.width * 1.9);
-    expect(big.y).toBeGreaterThan(small.y * 1.8);
+    for (const p of [small, big]) {
+      expect(Math.abs(visibleGaps(frame, p).top - 17)).toBeLessThanOrEqual(1);
+      expect(Math.abs(visibleGaps(frame, p).right - 17)).toBeLessThanOrEqual(1);
+    }
     // the 30 % cap still holds for a large knob on a portrait frame
     expect(watermarkPlacement(1080, 1920, ASPECT, { ...WATERMARK_DEFAULTS, widthPerShortSide: 0.45 }).width).toBeLessThanOrEqual(Math.round(1080 * 0.3) + 4);
   });
@@ -131,10 +158,10 @@ describe('watermark in the ffmpeg command', () => {
     expect(graph.match(/overlay=/g)).toHaveLength(5);
     expect(graph).toContain('[s0]scale=1920:1080:flags=lanczos,setsar=1,format=yuv420p[b0]');
     expect(graph).toContain('[w0]scale=310:46:flags=lanczos[m0]');
-    expect(graph).toContain('[b0][m0]overlay=x=1562:y=48:eof_action=repeat:format=yuv420,format=yuv420p[v0]');
+    expect(graph).toContain('[b0][m0]overlay=x=1600:y=10:eof_action=repeat:format=yuv420,format=yuv420p[v0]');
     expect(graph).toContain('[s4]fps=30,scale=416:234:flags=lanczos,setsar=1,format=yuv420p[b4]');
     expect(graph).toContain('[w4]scale=67:10:flags=lanczos[m4]');
-    expect(graph).toContain('[b4][m4]overlay=x=338:y=10:eof_action=repeat:format=yuv420,format=yuv420p[v4]');
+    expect(graph).toContain('[b4][m4]overlay=x=344:y=4:eof_action=repeat:format=yuv420,format=yuv420p[v4]');
     // every rung output exists exactly once and is mapped; audio still comes from the source
     for (let i = 0; i < 5; i++) {
       expect(graph.split(`[v${i}]`)).toHaveLength(2);
