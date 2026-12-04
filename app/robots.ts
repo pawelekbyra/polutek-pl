@@ -14,8 +14,6 @@ export default function robots(): MetadataRoute.Robots {
         // Search result pages are thin and infinite; the sitemap does not list them either.
         ...SUPPORTED_LOCALES.map((locale) => `/${locale}/search`),
         '/search',
-        // Temporary watermark preview (also noindex by header and meta).
-        '/podglad-znaku',
       ],
     },
     // Beta: pages are noindex, so no sitemap is advertised (it would list URLs we ask not to index).

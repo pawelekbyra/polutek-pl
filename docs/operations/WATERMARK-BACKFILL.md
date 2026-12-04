@@ -1,31 +1,25 @@
-# Znak wodny w istniejących filmach: plan przekodowania (do akceptacji właściciela)
+# Znak wodny w istniejących filmach: przekodowanie wykonane 2026-12-03/04
 
-Stan: **plan, nic nie wykonano.** Pomiar 2026-12-03 (same odczyty: baza produkcyjna, R2 przez `rclone size`). Nowe filmy po
-wydaniu gałęzi `feat/video-watermark` dostają znak same ([`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9 „Znak wodny”); ten
-dokument dotyczy filmów zakodowanych wcześniej, które znaku nie mają.
+Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-03/04), każdy nową wersją HLS obok starej:
 
-## 0. Podgląd na żywo (przed decyzją)
+| Film | Wersja bez znaku | Wersja ze znakiem (aktywna) |
+|---|---|---|
+| `czesc` (szkic) | v2 | v3 |
+| `dla-patronow` | v2 | v3 |
+| `czesc-all-star` | v1 | v2 |
+| `jj` | v2 | v3 |
+| `test-transkodowania` | v2 | v3 |
 
-Na prośbę właściciela trzy istniejące filmy zakodowano ze znakiem **obok** wersji, które grają (bez zmian w bazie i w
-istniejących plikach): `dla-patronow` (1080p, 23 s), `test-transkodowania` (720p, 60 s), szkic `czesc` (720p 60 kl./s, 36 s).
-Pionowego filmu w bibliotece nie ma (pion sprawdzono na klipie syntetycznym, `VIDEO-PIPELINE.md` §9).
+- **Plakaty i miniatury nie mają znaku** (decyzja właściciela 2026-12-03, §3): plakat to klatka z czystego oryginału.
+- **Ścieżka wycofania:** `scripts/ops/restore-video-version.ts` (§4 pkt 4) przywraca poprzednią wersję filmu jednym
+  poleceniem, bez kasowania czegokolwiek.
+- **Stare wersje HLS (bez znaku) zostają** jako okno cofnięcia. Skasować je wolno dopiero po zgodzie właściciela
+  (trwałe usunięcie, 24-48 h po przełączeniu; §4 pkt 5).
+- Tymczasowy podgląd (strona `/podglad-znaku`, kopie `v/wmprev/`) został usunięty po decyzji właściciela; opis niżej
+  (§1-§6) to plan sprzed wykonania, zachowany jako zapis decyzji i kosztów.
 
-- **Pliki:** `polutek-hls/videos/<id>/v/wmprev/` (ok. 0,12 GB razem). Prefiks leży w katalogu filmu, bo Worker `hls-edge`
-  czyta tylko `videos/<id>/v/<wersja>/`; nazwa `wmprev` nie zderza się z wersjami kolejki (`v<N>`), nic w bazie na nią
-  nie wskazuje, więc żaden widz jej nie dostanie, a crony jej nie ruszą (usunięcie całego filmu skasowałoby ją razem z nim).
-- **Strona:** `https://www.pawelperfect.com/podglad-znaku?k=<klucz>` (`app/podglad-znaku/`, wymaga wydania aplikacji).
-  Dostęp: zalogowana sesja (middleware) **i** klucz `k` = HMAC z `HLS_TOKEN_SECRET`
-  (`watermarkPreviewKey()` w `lib/modules/playback/application/watermark-preview.ts`; nowego sekretu nie ma, klucz
-  podaje agent właścicielowi, nie trafia do repo). Bez klucza 404. `noindex`: nagłówek `X-Robots-Tag`, meta robots,
-  `Disallow` w `robots.txt`. Odtwarzanie zwykłą drogą: tokeny HLS (6 h, chronione) i Worker `video.pawelperfect.com`;
-  przełącznik „bez znaku (dzisiaj) / ze znakiem” w tym samym miejscu filmu, wybór jakości 234p–1080p, natywny pełny ekran.
-- **Klucz na serwerze** (wypisuje tylko klucz, nie sekret):
-  `ssh serwerek 'cd /opt/serwerek/apps/polutek && S=$(grep ^HLS_TOKEN_SECRET= app.env | cut -d= -f2-); printf "watermark-preview:v1" | openssl dgst -sha256 -hmac "$S" -binary | basenc --base64url | cut -c1-32'`
-  (jeśli wartość w `app.env` jest w cudzysłowie, usuń cudzysłowy).
-- **Sprzątanie podglądu** (po decyzji; kasuje tylko próbne kopie):
-  `for id in aa229b35-e37d-46a2-959b-d016ad7b6a68 6f12ebad-5a0e-4eb4-99a1-b62b0a249bdd c52f0407-b0e8-4b5c-b6d3-a9f152653002; do rclone purge R2:polutek-hls/videos/$id/v/wmprev; done`
-  (rclone z kluczami R2 aplikacji jak w `backup.sh`), potem PR usuwający `app/podglad-znaku/`, `watermark-preview.ts`,
-  jego test i wpisy w `middleware.ts`/`app/robots.ts`.
+Pomiar 2026-12-03 (same odczyty: baza produkcyjna, R2 przez `rclone size`). Nowe filmy dostają znak same
+([`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9 „Znak wodny”); ten dokument dotyczył filmów zakodowanych wcześniej.
 
 ## 1. Co mamy (pomiar)
 
@@ -46,7 +40,7 @@ Wniosek: limit darmowego R2 (10 GB-miesiąc) przekraczają **kopie zapasowe** (o
 
 ## 2. Ile to kosztuje
 
-- **Czas kodowania (zmierzone):** podgląd (rozdz. 0) kodował prawdziwe oryginały w tymczasowym kontenerze ograniczonym do
+- **Czas kodowania (zmierzone):** podgląd (usunięty) kodował prawdziwe oryginały w tymczasowym kontenerze ograniczonym do
   2 CPU, preset `slow`: `dla-patronow` 23 s 1080p w 441 s (19× czasu filmu), `test-transkodowania` 60 s 720p w 328 s (5,5×),
   `czesc` 36 s 720p 60 kl./s w 341 s (9,5×); razem 119 s materiału w 18,5 min. Kontener `encoder` nie ma limitu CPU
   (tylko `cpu_shares`), więc na 4 vCPU będzie szybciej. Dla całej biblioteki (200 s): **ok. 20-35 minut pracy `encoder`
