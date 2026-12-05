@@ -8,8 +8,9 @@ export const LEGAL_EFFECTIVE_DATE = `Obowiązuje od ${formatLegalDatePl()} r.`;
 export const LEGAL_EFFECTIVE_DATE_EN = `Effective as of ${formatLegalDateEn()}.`;
 
 /**
- * The service is run by a private individual (see § 1 of the Terms). Every legal document —
- * Terms and Privacy Policy, PL and EN — names the same person and this one contact address.
+ * The service is owned by Paweł Perfect P.S.A., ul. Złota 7/28, 00-019 Warszawa (see § 1 of the Terms; the same entity and
+ * office as the Premium seller, SELLER_NAME/SELLER_ADDRESS in lib/modules/patron-zone/domain/seller.ts, a test checks).
+ * Every legal document (Terms and Privacy Policy, PL and EN) names the same owner and this one contact address.
  */
 export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
 
@@ -33,8 +34,9 @@ export function RegulaminContent() {
         <LegalSection nr="1" title="Informacje o serwisie">
           <ol className="list-decimal space-y-2 pl-5">
             <li>
-              Twórcą i administratorem serwisu WWW.PAWELPERFECT.COM jest Paweł Perfect (dalej: „Twórca”). Adres do
-              doręczeń: ul. Złota 75, 00-819 Warszawa, e-mail w sprawach technicznych:{' '}
+              Właścicielem i administratorem serwisu WWW.PAWELPERFECT.COM jest Paweł Perfect P.S.A. z siedzibą w Warszawie,
+              ul. Złota 7/28, 00-019 Warszawa (dalej: „Twórca”). Adres do doręczeń: ul. Złota 7/28, 00-019 Warszawa,
+              e-mail w sprawach technicznych:{' '}
               <a href="mailto:support@pawelperfect.com" className="underline hover:text-primary">support@pawelperfect.com</a>.
             </li>
             <li>
@@ -141,8 +143,8 @@ export function PolitykaContent() {
     <div className="space-y-10">
       <LegalSection nr="1" title="Administrator">
         <p>
-          Administratorem danych jest Paweł Perfect, osoba fizyczna prowadząca serwis WWW.PAWELPERFECT.COM,
-          ul. Złota 75, 00-819 Warszawa, e-mail: <ContactLink />.
+          Administratorem danych jest Paweł Perfect P.S.A. z siedzibą w Warszawie, ul. Złota 7/28, 00-019 Warszawa,
+          właściciel serwisu WWW.PAWELPERFECT.COM, e-mail: <ContactLink />.
         </p>
       </LegalSection>
 
@@ -258,8 +260,9 @@ export function TermsContentEn() {
         <LegalSection nr="1" title="Information about the service">
           <ol className="list-decimal space-y-2 pl-5">
             <li>
-              The creator and administrator of the service WWW.PAWELPERFECT.COM is Paweł Perfect (hereinafter: the &ldquo;Creator&rdquo;).
-              Address for service: ul. Złota 75, 00-819 Warsaw, Poland, email for technical matters:{' '}
+              The owner and administrator of the service WWW.PAWELPERFECT.COM is Paweł Perfect P.S.A., with its registered office in
+              Warsaw, ul. Złota 7/28, 00-019 Warsaw, Poland (hereinafter: the &ldquo;Creator&rdquo;). Address for service: ul. Złota 7/28,
+              00-019 Warsaw, Poland, email for technical matters:{' '}
               <a href="mailto:support@pawelperfect.com" className="underline hover:text-primary">support@pawelperfect.com</a>.
             </li>
             <li>
@@ -353,8 +356,8 @@ export function PrivacyContentEn() {
     <div className="space-y-10">
       <LegalSection nr="1" title="Controller">
         <p>
-          The controller of your data is Paweł Perfect, the private individual who runs the service WWW.PAWELPERFECT.COM,
-          ul. Złota 75, 00-819 Warsaw, Poland, email: <ContactLink />.
+          The controller of your data is Paweł Perfect P.S.A., with its registered office at ul. Złota 7/28, 00-019 Warsaw, Poland,
+          the owner of the service WWW.PAWELPERFECT.COM, email: <ContactLink />.
         </p>
       </LegalSection>
 

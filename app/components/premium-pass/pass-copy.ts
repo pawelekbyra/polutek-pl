@@ -11,17 +11,17 @@ import { describeTipMethod } from "../support/tip-flow-config";
 export { SELLER_NAME };
 
 /**
- * The seller shown on the seller card of the checkout (steps 1-3), in the terms and on the receipt. The name is SELLER_NAME;
- * NIP, KRS and the registered address come from build-time variables (NEXT_PUBLIC_SELLER_*, validated in
- * lib/modules/patron-zone/domain/seller.ts) and stay null until the owner supplies them (the card then shows no such line);
- * never put an invented number here.
+ * The seller shown on the seller card of the checkout (steps 1-3), in the terms and on the receipt. The name is SELLER_NAME
+ * and the registered office SELLER_ADDRESS (constants); NIP and KRS come from build-time variables (NEXT_PUBLIC_SELLER_*,
+ * validated in lib/modules/patron-zone/domain/seller.ts) and stay null until the owner supplies them (the card then shows
+ * no such line); never put an invented number here.
  */
-export const PATRON_SELLER: { name: string; nip: string | null; krs: string | null; address: string | null } = {
+export const PATRON_SELLER: { name: string; nip: string | null; krs: string | null; address: string } = {
   name: SELLER_NAME,
   ...getSellerRegistry(),
 };
 
-/** The seller shown in the terms and the receipt: with the "(demo data)" suffix while any registry field is still missing. */
+/** The seller shown in the terms and the receipt: with the "(demo data)" suffix while NIP or KRS is still missing. */
 export function sellerName(tx: Tx): string {
   return isSellerComplete(PATRON_SELLER) ? PATRON_SELLER.name : tx("{0} (dane demo)", "{0} (demo data)", PATRON_SELLER.name);
 }

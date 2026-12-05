@@ -17,7 +17,7 @@ Stan 2026-10-05. Osiem języków interfejsu, ich katalogi i procedury dodawania 
 
 ## Dokumenty prawne
 
-- Cztery dokumenty (Regulamin PL, Terms EN, Polityka prywatności PL, Privacy Policy EN) są w `app/components/legal/LegalDocs.tsx` z tym samym administratorem: **Paweł Perfect, osoba prywatna, ul. Złota 75, 00-819 Warszawa**,
+- Cztery dokumenty (Regulamin PL, Terms EN, Polityka prywatności PL, Privacy Policy EN) są w `app/components/legal/LegalDocs.tsx` z tym samym właścicielem serwisu i administratorem danych: **Paweł Perfect P.S.A. z siedzibą w Warszawie, ul. Złota 7/28, 00-019 Warszawa** (od 2026-12-05; ten sam podmiot co sprzedawca Premium, `SELLER_NAME`/`SELLER_ADDRESS`),
   kontakt `LEGAL_CONTACT_EMAIL` (`support@pawelperfect.com`; domyślny Reply-To). `tests/unit/legal-docs-consistency.test.ts` pilnuje, że wszystkie cztery wskazują tę samą osobę, adres i e-mail.
   Nie rozdzielaj danych właściciela per dokument.
 - Model: bezpłatny serwis, dobrowolne bezzwrotne wsparcie, które niczego nie daje (Regulamin: 5 punktów: kto prowadzi, co znajdziesz i wymagania, konto i zasady, wsparcie Twórcy, zmiany i prawo właściwe). Regulamin i Terms muszą pozostać
