@@ -25,7 +25,15 @@ Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-
   2026-12-04 (v5/v4), a stare wersje skasowano za zgodą właściciela.
 - **Odstęp 3% (2026-12-04):** w odtwarzaczu (ok. 708×397 px, zaokrąglone rogi) litery przy 1,6% stały ok. 7 px od prawej
   krawędzi i wyglądały na przyklejone. Nowy odstęp liter: 3% krótszego boku od góry i prawej (32 px w 1080p, 22 px w 720p,
-  min. 8 px; w odtwarzaczu ok. 12-13 px). Po wydaniu filmy trzeba przekodować jeszcze raz tą samą procedurą.
+  min. 8 px; w odtwarzaczu ok. 12-13 px). **Przekodowane 2026-12-04/05** (wydanie `c958c30e`): `czesc` v6, `dla-patronow` v6,
+  `czesc-all-star` v5, `jj` v6, `test-transkodowania` v6; zmierzone litery 33/33 px w 1080p, 22-23 px w 720p, 8-9 px w 234p.
+  Poprzednie wersje (v5/v4) zostają jako okno cofnięcia.
+- **Nowy napis WWW.PAWELPERFECT.COM (2026-12-05):** właściciel zmienił tekst znaku z POLUTEK.COM na WWW.PAWELPERFECT.COM.
+  Ten sam krój, otoczka i nieprzezroczystość 0,5, **ta sama wysokość liter** (46 px ramki / ok. 32 px liter w 1080p) i ten sam
+  odstęp 3% od rogu; napis jest dłuższy, więc znak ma ok. 30% szerokości kadru 16:9 (było ok. 16%), a w pionie 9:16 jest
+  ograniczony do 45% szerokości (tam litery ok. 83% wielkości z poziomu). Pokrętło `HLS_WATERMARK_SCALE` oznacza teraz
+  wysokość znaku (domyślnie 0,0423), nie szerokość ([`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9). Po wydaniu wszystkie
+  5 filmów trzeba przekodować jeszcze raz tą samą procedurą (§4), poprzednie wersje zostają jako okno cofnięcia.
 - Tymczasowy podgląd (strona `/podglad-znaku`, kopie `v/wmprev/`) został usunięty po decyzji właściciela; opis niżej
   (§1-§6) to plan sprzed wykonania, zachowany jako zapis decyzji i kosztów.
 

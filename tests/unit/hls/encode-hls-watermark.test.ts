@@ -1,5 +1,5 @@
 /**
- * Burned-in "POLUTEK.COM" watermark (scripts/hls/encode-hls.mjs, docs/operations/VIDEO-PIPELINE.md "Znak wodny"):
+ * Burned-in "WWW.PAWELPERFECT.COM" watermark (scripts/hls/encode-hls.mjs, docs/operations/VIDEO-PIPELINE.md "Znak wodny"):
  * size and position in every rung, the ffmpeg filter graph and arguments, the on/off switch and the committed asset.
  */
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ import { buildWatermarkSvg } from '@/scripts/brand/generate-watermark.mjs';
 import { readEncoderSettings, readWatermarkSetting } from '@/lib/modules/video-pipeline/infrastructure/encoder.adapter';
 
 const ASSETS = path.resolve('scripts/hls/assets');
-const PNG = readFileSync(path.join(ASSETS, 'watermark-polutek-com.png'));
+const PNG = readFileSync(path.join(ASSETS, 'watermark.png'));
 const { width: PNG_W, height: PNG_H } = pngSize(PNG);
 const ASPECT = PNG_W / PNG_H;
 
@@ -39,17 +39,22 @@ const visibleGaps = (r: { width: number }, p: Placement) => {
 };
 
 describe('watermark asset', () => {
-  it('is the generator output: one wide PNG (1200 px) with the SVG proportions', () => {
+  it('is the generator output: one wide PNG (178 px high) with the SVG proportions', () => {
     const { svg, width, height } = buildWatermarkSvg();
-    expect(readFileSync(path.join(ASSETS, 'watermark-polutek-com.svg'), 'utf8').replace(/\r\n/g, '\n')).toBe(svg);
-    expect(PNG_W).toBe(1200);
+    expect(readFileSync(path.join(ASSETS, 'watermark.svg'), 'utf8').replace(/\r\n/g, '\n')).toBe(svg);
+    expect(PNG_H).toBe(178);
     expect(Math.abs(ASPECT - width / height) / (width / height)).toBeLessThan(0.01);
-    expect(svg).toContain('<title>POLUTEK.COM</title>');
+    // owner 2026-12-05: the mark reads WWW.PAWELPERFECT.COM (was POLUTEK.COM)
+    expect(svg).toContain('<title>WWW.PAWELPERFECT.COM</title>');
+    expect(svg).not.toContain('POLUTEK');
+    // a long, low strip: about 12.6 : 1
+    expect(ASPECT).toBeGreaterThan(12);
+    expect(ASPECT).toBeLessThan(13.2);
     expect(svg).not.toContain('<text'); // pure geometry, no font on the encoder
   });
 
   it('reads PNG sizes from the header and refuses other files', () => {
-    expect(pngSize(PNG)).toEqual({ width: 1200, height: PNG_H });
+    expect(pngSize(PNG)).toEqual({ width: PNG_W, height: 178 });
     expect(() => pngSize(Buffer.from('GIF89a not a png at all......'))).toThrow(/not a PNG/);
   });
 
@@ -74,11 +79,11 @@ describe('watermarkPlacement', () => {
     expect(ladder.map((r) => r.name)).toEqual(['1080p', '720p', '540p', '360p', '234p']);
     const got = Object.fromEntries(ladder.map((r) => [r.name, place(r)]));
     expect(got).toEqual({
-      '1080p': { width: 310, height: 46, x: 1584, y: 26 },
-      '720p': { width: 202, height: 30, x: 1060, y: 18 },
-      '540p': { width: 155, height: 23, x: 792, y: 12 },
-      '360p': { width: 101, height: 15, x: 530, y: 8 },
-      '234p': { width: 67, height: 10, x: 342, y: 6 },
+      '1080p': { width: 580, height: 46, x: 1314, y: 26 },
+      '720p': { width: 378, height: 30, x: 884, y: 18 },
+      '540p': { width: 290, height: 23, x: 658, y: 12 },
+      '360p': { width: 189, height: 15, x: 442, y: 8 },
+      '234p': { width: 126, height: 10, x: 284, y: 6 },
     });
     // owner 2026-12-04: the letters 3 % of the short side from the corner (min 8 px), the same from top and right
     // (55 px was too far, 1.6 % / 17 px looked glued to the edge in the player's rounded frame)
@@ -96,47 +101,56 @@ describe('watermarkPlacement', () => {
       expect(p.y % 2).toBe(0);
       // the image keeps its proportions (within the rounding of a few-pixel-high mark)
       expect(Math.abs(p.width / p.height - ASPECT) / ASPECT).toBeLessThan(0.06);
-      // about 16 % of the frame width in EVERY rung (owner 2026-12-04: 10.5 % was too small), 234p included
+      // the same height as the POLUTEK.COM mark the owner approved on 2026-12-04 (46 px at 1080p), so the longer text is
+      // about 30 % of a 16:9 frame's width in EVERY rung, 234p included
       const share = p.width / r.width;
-      expect(share).toBeGreaterThan(0.155);
-      expect(share).toBeLessThan(0.165);
+      expect(share).toBeGreaterThan(0.29);
+      expect(share).toBeLessThan(0.31);
       // readable even in 234p: at least 10 px high; and it stays a corner mark (top 1/10 of the frame)
       expect(p.height).toBeGreaterThanOrEqual(10);
       expect(p.y + p.height).toBeLessThan(r.height / 10 + 1);
     }
   });
 
-  it('sizes from the short side, so portrait and cinema frames get the same mark as 16:9', () => {
+  it('sizes from the short side; a portrait frame caps the width at 45 % and only then shrinks the mark', () => {
     const portrait = planLadder(1080, 1920) as Rung[];
-    expect(place(portrait[0])).toEqual({ width: 310, height: 46, x: 744, y: 26 });
+    // 46 px high would be 580 px = 54 % of a 1080 px wide frame: capped to 45 %, so 38 px high
+    expect(place(portrait[0])).toEqual({ width: 479, height: 38, x: 574, y: 26 });
     const cinema = planLadder(1920, 804) as Rung[];
-    expect(place(cinema[0])).toEqual({ width: 229, height: 34, x: 1672, y: 18 });
+    expect(place(cinema[0])).toEqual({ width: 429, height: 34, x: 1472, y: 18 });
     for (const r of [...portrait, ...cinema]) {
       const p = place(r);
       expect(p.x + p.width).toBeLessThan(r.width);
+      expect(p.width).toBeLessThanOrEqual(r.width * 0.45);
       expect(p.y + p.height).toBeLessThan(r.height / 4);
+      // the corner gap stays 3 % of the short side (min 8 px) even for a capped mark
+      const gap = visibleGaps(r, p);
+      const wanted = Math.max(8, Math.round(Math.min(r.width, r.height) * 0.03));
+      expect(Math.abs(gap.top - wanted)).toBeLessThanOrEqual(1 + 1e-9);
+      expect(Math.abs(gap.right - wanted)).toBeLessThanOrEqual(1 + 1e-9);
     }
   });
 
-  it('has one size knob (widthPerShortSide); the visible corner gap does not depend on it', () => {
-    expect(WATERMARK_DEFAULTS.widthPerShortSide).toBe(0.285);
+  it('has one size knob (heightPerShortSide, the letter size); the visible corner gap does not depend on it', () => {
+    // the height of the approved POLUTEK.COM mark: 28.5 % of the short side wide at 1200 x 178 px
+    expect(WATERMARK_DEFAULTS.heightPerShortSide).toBeCloseTo((0.285 * 178) / 1200, 4);
     const frame = { width: 1920, height: 1080 };
-    const at = (scale: number) => watermarkPlacement(1920, 1080, ASPECT, { ...WATERMARK_DEFAULTS, widthPerShortSide: scale });
-    expect(at(0.285)).toEqual(place(frame));
-    expect(at(0.19)).toMatchObject({ width: 202, height: 30 });
-    const small = at(0.2);
-    const big = at(0.4);
-    expect(big.width).toBeGreaterThan(small.width * 1.9);
+    const at = (scale: number) => watermarkPlacement(1920, 1080, ASPECT, { ...WATERMARK_DEFAULTS, heightPerShortSide: scale });
+    expect(at(0.0423)).toEqual(place(frame));
+    expect(at(0.028)).toMatchObject({ height: 30 });
+    const small = at(0.02);
+    const big = at(0.04);
+    expect(big.height).toBeGreaterThan(small.height * 1.9);
     for (const p of [small, big]) {
       expect(Math.abs(visibleGaps(frame, p).top - 32)).toBeLessThanOrEqual(1 + 1e-9);
       expect(Math.abs(visibleGaps(frame, p).right - 32)).toBeLessThanOrEqual(1 + 1e-9);
     }
-    // the 30 % cap still holds for a large knob on a portrait frame
-    expect(watermarkPlacement(1080, 1920, ASPECT, { ...WATERMARK_DEFAULTS, widthPerShortSide: 0.45 }).width).toBeLessThanOrEqual(Math.round(1080 * 0.3) + 4);
+    // the 45 % cap still holds for a large knob on a 16:9 frame
+    expect(at(0.067).width).toBeLessThanOrEqual(1920 * 0.45);
   });
 
-  it('never covers more than 30 % of a tiny frame and rejects nonsense sizes', () => {
-    expect(place({ width: 100, height: 100 }).width).toBeLessThanOrEqual(30);
+  it('never covers more than 45 % of a tiny frame and rejects nonsense sizes', () => {
+    expect(place({ width: 100, height: 100 }).width).toBeLessThanOrEqual(45);
     expect(() => watermarkPlacement(0, 1080, ASPECT)).toThrow();
     expect(() => watermarkPlacement(1920, 1080, 0)).toThrow();
   });
@@ -149,7 +163,7 @@ describe('watermark in the ffmpeg command', () => {
       color: { transfer: 'bt709', primaries: 'bt709', matrix: 'bt709' }, hasAudio: true, loudness: null,
       opts: DEFAULTS, outDir: 'o', watermark: watermark as never,
     }) as string[];
-  const wm = { ...WATERMARK_DEFAULTS, file: '/app/scripts/hls/assets/watermark-polutek-com.png', opacity: 0.5, aspect: ASPECT };
+  const wm = { ...WATERMARK_DEFAULTS, file: '/app/scripts/hls/assets/watermark.png', opacity: 0.5, aspect: ASPECT };
 
   it('adds the PNG as the second input and overlays it in every rung after that rung is scaled', () => {
     const args = encodeArgs(wm);
@@ -161,11 +175,11 @@ describe('watermark in the ffmpeg command', () => {
     expect(graph).toContain('[1:v:0]format=rgba,colorchannelmixer=aa=0.5,split=5[w0][w1][w2][w3][w4]');
     expect(graph.match(/overlay=/g)).toHaveLength(5);
     expect(graph).toContain('[s0]scale=1920:1080:flags=lanczos,setsar=1,format=yuv420p[b0]');
-    expect(graph).toContain('[w0]scale=310:46:flags=lanczos[m0]');
-    expect(graph).toContain('[b0][m0]overlay=x=1584:y=26:eof_action=repeat:format=yuv420,format=yuv420p[v0]');
+    expect(graph).toContain('[w0]scale=580:46:flags=lanczos[m0]');
+    expect(graph).toContain('[b0][m0]overlay=x=1314:y=26:eof_action=repeat:format=yuv420,format=yuv420p[v0]');
     expect(graph).toContain('[s4]fps=30,scale=416:234:flags=lanczos,setsar=1,format=yuv420p[b4]');
-    expect(graph).toContain('[w4]scale=67:10:flags=lanczos[m4]');
-    expect(graph).toContain('[b4][m4]overlay=x=342:y=6:eof_action=repeat:format=yuv420,format=yuv420p[v4]');
+    expect(graph).toContain('[w4]scale=126:10:flags=lanczos[m4]');
+    expect(graph).toContain('[b4][m4]overlay=x=284:y=6:eof_action=repeat:format=yuv420,format=yuv420p[v4]');
     // every rung output exists exactly once and is mapped; audio still comes from the source
     for (let i = 0; i < 5; i++) {
       expect(graph.split(`[v${i}]`)).toHaveLength(2);
@@ -192,10 +206,10 @@ describe('watermark in the ffmpeg command', () => {
     expect(await resolveWatermark(false)).toBeNull();
     expect((await resolveWatermark({ opacity: 0.3 }))?.opacity).toBe(0.3);
     expect((await resolveWatermark({ opacity: 7 }))?.opacity).toBe(1);
-    expect(on?.widthPerShortSide).toBe(0.285);
-    expect((await resolveWatermark({ widthPerShortSide: 0.3 }))?.widthPerShortSide).toBe(0.3);
-    expect((await resolveWatermark({ widthPerShortSide: 5 }))?.widthPerShortSide).toBe(0.45);
-    await expect(resolveWatermark({ file: path.join(ASSETS, 'watermark-polutek-com.svg') })).rejects.toThrow(/not a PNG/);
+    expect(on?.heightPerShortSide).toBe(0.0423);
+    expect((await resolveWatermark({ heightPerShortSide: 0.03 }))?.heightPerShortSide).toBe(0.03);
+    expect((await resolveWatermark({ heightPerShortSide: 5 }))?.heightPerShortSide).toBe(0.067);
+    await expect(resolveWatermark({ file: path.join(ASSETS, 'watermark.svg') })).rejects.toThrow(/not a PNG/);
   });
 
   it('clamps the opacity to 0.1..1 and falls back on garbage', () => {
@@ -207,13 +221,13 @@ describe('watermark in the ffmpeg command', () => {
     expect(clampWatermarkOpacity('')).toBe(0.5);
   });
 
-  it('clamps the size knob to 0.1..0.45 and falls back on garbage', () => {
-    expect(clampWatermarkScale('0.3')).toBe(0.3);
-    expect(clampWatermarkScale('0.01')).toBe(0.1);
-    expect(clampWatermarkScale('1')).toBe(0.45);
-    expect(clampWatermarkScale('big')).toBe(0.285);
-    expect(clampWatermarkScale(undefined)).toBe(0.285);
-    expect(clampWatermarkScale('')).toBe(0.285);
+  it('clamps the size knob to 0.015..0.067 and falls back on garbage', () => {
+    expect(clampWatermarkScale('0.03')).toBe(0.03);
+    expect(clampWatermarkScale('0.001')).toBe(0.015);
+    expect(clampWatermarkScale('0.285')).toBe(0.067); // the old width-based value cannot blow the mark up
+    expect(clampWatermarkScale('big')).toBe(0.0423);
+    expect(clampWatermarkScale(undefined)).toBe(0.0423);
+    expect(clampWatermarkScale('')).toBe(0.0423);
   });
 
   const cli = (argv: string[]) => parseArgs(argv) as { watermark?: unknown };
@@ -221,8 +235,8 @@ describe('watermark in the ffmpeg command', () => {
     expect(cli(['--input', 'a', '--out', 'b']).watermark).toBeUndefined();
     expect(cli(['--no-watermark']).watermark).toBeNull();
     expect(cli(['--watermark-opacity', '0.3']).watermark).toEqual({ opacity: 0.3 });
-    expect(cli(['--watermark-scale', '0.2']).watermark).toEqual({ widthPerShortSide: 0.2 });
-    expect(cli(['--watermark-opacity', '0.4', '--watermark-scale', '9']).watermark).toEqual({ opacity: 0.4, widthPerShortSide: 0.45 });
+    expect(cli(['--watermark-scale', '0.03']).watermark).toEqual({ heightPerShortSide: 0.03 });
+    expect(cli(['--watermark-opacity', '0.4', '--watermark-scale', '9']).watermark).toEqual({ opacity: 0.4, heightPerShortSide: 0.067 });
   });
 });
 
@@ -254,7 +268,7 @@ describe('poster without the watermark (owner 2026-12-03: posters and thumbnails
 
 describe('worker setting (HLS_WATERMARK, HLS_WATERMARK_OPACITY, HLS_WATERMARK_SCALE)', () => {
   const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
-  const DEFAULT = { opacity: 0.5, widthPerShortSide: 0.285 };
+  const DEFAULT = { opacity: 0.5, heightPerShortSide: 0.0423 };
   it('is on by default and only an explicit "off" turns it off', () => {
     expect(readWatermarkSetting(env({}))).toEqual(DEFAULT);
     for (const off of ['off', 'OFF ', '0', 'false', 'no']) expect(readWatermarkSetting(env({ HLS_WATERMARK: off }))).toBeNull();
@@ -264,8 +278,8 @@ describe('worker setting (HLS_WATERMARK, HLS_WATERMARK_OPACITY, HLS_WATERMARK_SC
   });
 
   it('reads the size knob, clamped, with the default on garbage', () => {
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '0.25' }))).toEqual({ ...DEFAULT, widthPerShortSide: 0.25 });
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '3' }))).toEqual({ ...DEFAULT, widthPerShortSide: 0.45 });
+    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '0.03' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.03 });
+    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '3' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.067 });
     expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: 'duzy' }))).toEqual(DEFAULT);
   });
 });
