@@ -28,10 +28,9 @@ ARG NEXT_PUBLIC_SUPPORT_EMAIL=
 ARG NEXT_PUBLIC_SITE_BETA=
 # VAT status of the seller (lib/config/vat.ts): empty = exempt (the default). build.env: NEXT_PUBLIC_PLATFORM_VAT_STATUS=active|exempt.
 ARG NEXT_PUBLIC_PLATFORM_VAT_STATUS=
-# Registry data of the Premium seller (lib/modules/patron-zone/domain/seller.ts): empty = not supplied yet.
+# Registry numbers of the Premium seller (lib/modules/patron-zone/domain/seller.ts): empty = not supplied yet.
 ARG NEXT_PUBLIC_SELLER_NIP=
 ARG NEXT_PUBLIC_SELLER_KRS=
-ARG NEXT_PUBLIC_SELLER_ADDRESS=
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
     NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY \

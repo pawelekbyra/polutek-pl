@@ -10,8 +10,8 @@ import {
 } from "@/lib/modules/patron-zone";
 
 const live = { STRIPE_SECRET_KEY: "sk_live_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
-// Complete registry data of the seller (a checksum-valid example NIP, not a real company): needed for LIVE sales.
-const seller = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18", NEXT_PUBLIC_SELLER_KRS: "0000123456", NEXT_PUBLIC_SELLER_ADDRESS: "ul. Przykładowa 1, 00-001 Warszawa" };
+// Registry numbers of the seller (a checksum-valid example NIP, not a real entity): needed for LIVE sales.
+const seller = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18", NEXT_PUBLIC_SELLER_KRS: "0000123456" };
 const test = { STRIPE_SECRET_KEY: "sk_test_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
 
 describe("PREMIUM_PASS_PAYMENTS", () => {
@@ -51,7 +51,6 @@ describe("PREMIUM_PASS_PAYMENTS", () => {
     expect(resolvePremiumPayments(open)).toEqual({ mode: "stripe", available: false, reason: "SELLER_INCOMPLETE" });
     expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_NIP: "1234567890" })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
     expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_KRS: "" })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
-    expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_ADDRESS: " " })).toMatchObject({ available: false, reason: "SELLER_INCOMPLETE" });
     expect(resolvePremiumPayments({ ...test, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toMatchObject({ available: true, stripeMode: "test" });
   });
 

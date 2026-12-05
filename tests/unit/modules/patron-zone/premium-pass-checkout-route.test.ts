@@ -74,8 +74,8 @@ const row = (over: Record<string, unknown>) => JSON.stringify({
   consents: { termsVersion: "x", waiverAt: new Date().toISOString() }, ...over,
 });
 
-// Complete registry data of the seller (example values, checksum-valid NIP, not a real company): live sales need it.
-const SELLER_ENV = { NEXT_PUBLIC_SELLER_NIP: "1234563218", NEXT_PUBLIC_SELLER_KRS: "0000123456", NEXT_PUBLIC_SELLER_ADDRESS: "ul. Przykładowa 1, 00-001 Warszawa" };
+// Registry numbers of the seller (example values, checksum-valid NIP, not a real entity): live sales need it.
+const SELLER_ENV = { NEXT_PUBLIC_SELLER_NIP: "1234563218", NEXT_PUBLIC_SELLER_KRS: "0000123456" };
 const STRIPE_ENV = ["PREMIUM_PASS_PAYMENTS", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "PLATFORM_GATE_SALES", ...(Object.keys(SELLER_ENV) as Array<keyof typeof SELLER_ENV>)] as const;
 function setStripe(mode: "test" | "live", gate?: "on", seller = true) {
   process.env.PREMIUM_PASS_PAYMENTS = "stripe";

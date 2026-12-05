@@ -38,8 +38,9 @@ describe('legal documents consistency', () => {
     expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('Paweł Perfect');
-      expect(rendered, name).toContain('Złota 75');
+      expect(rendered, name).toContain('Paweł Perfect P.S.A.');
+      expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
+      expect(rendered, name).not.toMatch(/Złota 75|00-819|osoba fizyczna|private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
       expect(rendered, name).not.toMatch(/Kutashi|LLC ID|EIN\b/);
     }

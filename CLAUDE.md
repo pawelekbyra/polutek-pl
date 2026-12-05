@@ -27,7 +27,7 @@ Profil produktu (decyzja właściciela 2026-11-30, jedyny obowiązujący; pełny
 - **Nie sprzedajemy cudzych treści i nie robimy wypłat:** `PLATFORM_GATE_SALES` i `PLATFORM_GATE_PAYOUTS` zostają wyłączone. Platforma wielu twórców jest zbudowana etapami, zakładanie kanałów „na zaproszenie” (`PLATFORM_GATE_CHANNEL_CREATION=invite`), filmy twórców są darmowe ([`multi-creator-platform.md`](docs/architecture/multi-creator-platform.md)).
 - Poziomy dostępu filmu: `PUBLIC` i `LOGGED_IN` (plus `PAID` etapu 6, nieużywany). Komentarze czytają wszyscy, pisanie i reakcje wymagają konta.
 - VAT: sprzedawca zwolniony (`VAT_STATUS` w `lib/config/vat.ts`, przełączenie jedną linią); kwoty Stripe nie zależą od tej flagi ([`INVARIANTS.md`](docs/architecture/INVARIANTS.md), dodatek A).
-- Sprzedawca Premium: POLUTEK sp. z o.o. (decyzja właściciela 2026-12-04), nazwa tylko w `SELLER_NAME` (`lib/modules/patron-zone/domain/seller.ts`); NIP, KRS i adres wyłącznie z `NEXT_PUBLIC_SELLER_*` (walidowane, nigdy wymyślane); bez kompletu kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`).
+- Sprzedawca Premium i właściciel serwisu: Paweł Perfect P.S.A., ul. Złota 7/28, 00-019 Warszawa (decyzja właściciela 2026-12-05), nazwa i siedziba tylko w `SELLER_NAME`/`SELLER_ADDRESS` (`lib/modules/patron-zone/domain/seller.ts`), te same w `LegalDocs.tsx` i stopce maili (test pilnuje); NIP i KRS wyłącznie z `NEXT_PUBLIC_SELLER_*` (walidowane, nigdy wymyślane); bez nich kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`).
 
 ## 2. Stos
 

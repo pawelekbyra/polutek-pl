@@ -12,7 +12,7 @@ import { PassPartyCard } from "./PassPartyCard";
 import type { PassPayMode } from "./PassTrustRow";
 
 export function PassSellerCard({ tx, compact, mode = "demo" }: { tx: Tx; compact?: boolean; mode?: PassPayMode }) {
-  // Registry lines only for data the owner has configured (NEXT_PUBLIC_SELLER_*); nothing is shown for a missing field.
+  // The registered office always; NIP and KRS only once configured (NEXT_PUBLIC_SELLER_*), nothing for a missing number.
   const details = [
     PATRON_SELLER.address,
     PATRON_SELLER.nip ? tx("NIP: {0}", "Tax ID (NIP): {0}", PATRON_SELLER.nip) : null,
