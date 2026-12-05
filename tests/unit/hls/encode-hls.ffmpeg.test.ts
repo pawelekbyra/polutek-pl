@@ -82,15 +82,16 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     expect(issues).toEqual([]);
     type Placement = { width: number; height: number; x: number; y: number };
     const wm = (meta as { watermark: { scale: number; placements: Record<string, Placement> } }).watermark;
-    expect(wm.scale).toBe(0.285);
+    expect(wm.scale).toBe(0.0423);
     const at = wm.placements['720p'];
-    // about 16 % of the frame width (owner 2026-12-04), at 720p 202 px instead of the first 135 px
-    expect(at.width / 1280).toBeGreaterThan(0.155);
+    // WWW.PAWELPERFECT.COM (owner 2026-12-05) with the letter height approved on 2026-12-04: 378 x 30 px at 720p, ~30 % wide
+    expect(at).toMatchObject({ width: 378, height: 30 });
+    expect(at.width / 1280).toBeGreaterThan(0.29);
     const brightest = (file: string, seek: string[] = [], box: Placement = at) =>
       Math.max(...execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...seek, '-i', file, '-frames:v', '1', '-vf', `crop=${box.width}:${box.height}:${box.x}:${box.y},format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 }));
     const rung = path.join(out, '720p', 'index.m3u8');
     expect(brightest(rung, ['-ss', '1'])).toBeGreaterThan(100);
-    // the burned letters really fill the larger box: its left third (outside the old 135 px mark) is lit too ...
+    // the burned letters really fill the long box: its left third is lit too ...
     expect(brightest(rung, ['-ss', '1'], { ...at, width: Math.floor(at.width / 3) })).toBeGreaterThan(100);
     // ... and nothing is drawn left of it
     expect(brightest(rung, ['-ss', '1'], { width: 200, height: at.height, x: at.x - 210, y: at.y })).toBeLessThan(40);
@@ -99,14 +100,17 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     const corner = { width: 400, height: 80, x: 1280 - 400, y: 0 };
     const pixels = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', rung, '-frames:v', '1', '-vf', `crop=${corner.width}:${corner.height}:${corner.x}:0,format=gray`, '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 1 << 20 });
     let top = corner.height;
+    let bottom = -1;
     let right = corner.width;
     for (let y = 0; y < corner.height; y++) {
       for (let x = 0; x < corner.width; x++) {
-        if (pixels[y * corner.width + x] > 100) { top = Math.min(top, y); right = Math.min(right, corner.width - 1 - x); }
+        if (pixels[y * corner.width + x] > 100) { top = Math.min(top, y); bottom = Math.max(bottom, y); right = Math.min(right, corner.width - 1 - x); }
       }
     }
     expect(Math.abs(top - 22)).toBeLessThanOrEqual(2);
     expect(Math.abs(right - 22)).toBeLessThanOrEqual(2);
+    // the letters are as high as in the approved POLUTEK.COM mark: about 21 px at 720p
+    expect(Math.abs(bottom - top + 1 - 21)).toBeLessThanOrEqual(2);
   }, 180_000);
 
   it('keeps the full width of a portrait 60 fps clip and halves the frame rate of small rungs', async () => {
