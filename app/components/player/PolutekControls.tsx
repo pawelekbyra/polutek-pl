@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { SpinnerArcIcon } from "../icons/MarkerUiIcons";
 import { CaptionsSync, CaptionsToggleButton } from "./CaptionsToggle";
 import { PlayerSettingsMenu } from "./PlayerSettingsMenu";
+import { PlayerWatermark } from "./PlayerWatermark";
 import { ChaptersMenu } from "./chapters/ChaptersMenu";
 import { ChaptersMenuProvider } from "./chapters/chapters-menu-context";
 import {
@@ -66,6 +67,9 @@ function CenterStage() {
  * screens drop the duration, the slider part of the volume, the chapters and picture-in-picture buttons (both stay
  * reachable from the settings menu), so a 360px phone keeps a long track. Visibility follows Vidstack's
  * `controlsVisible` (auto-hide after `controlsDelay`, shown on pointer activity and while paused).
+ * The site address (PlayerWatermark) sits inside the sliding bottom box, so it moves with the bar; the captions sit in
+ * the same box as the controls (a size container: the address and the captions share its cq units) and stay above
+ * the address in both states.
  */
 export default function PolutekControls({ className }: { className?: string }) {
   const controlsVisible = useMediaState("controlsVisible");
@@ -75,11 +79,12 @@ export default function PolutekControls({ className }: { className?: string }) {
       <InstantTapToggle />
       <Gesture className="mc-gesture" event="dblpointerup" action="toggle:fullscreen" />
       <CaptionsSync />
-      <CaptionsLayer className="vds-captions" />
       <CenterStage />
       <div className={cn("mc-controls", controlsVisible && "mc-controls--visible", className)}>
         <div className="mc-scrim" />
+        <CaptionsLayer className="vds-captions" />
         <div className="mc-bottom">
+          <PlayerWatermark />
           <div className="mc-bar">
             <PlayPauseButton />
             <div className="mc-track-area">

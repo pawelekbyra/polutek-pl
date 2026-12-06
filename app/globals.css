@@ -653,7 +653,20 @@
     --mc-btn: 36px;
     --mc-pad-x: 12px;
     --mc-pad-b: 6px;
+    /* The site address over the picture (PlayerWatermark, owner 2026-12-06). Its size follows the player WIDTH (12-13px
+       at a 708px player, proportionally larger in fullscreen); the gaps follow the player's SHORT side, so they keep
+       clear of the rounded frame corners. cq units resolve against this box (a size container, below). */
+    --pp-wm-font: clamp(10px, 1.8cqw, 32px);
+    --pp-wm-line: calc(var(--pp-wm-font) * 1.25);
+    /* above the control row (visible) / above the frame's bottom edge (controls hidden) */
+    --pp-wm-gap-visible: 4px;
+    --pp-wm-gap-hidden: max(8px, 3cqmin);
+    /* right edge of the letters = right ink edge of the fullscreen icon (a 20px glyph centred in its button) */
+    --pp-wm-right: max(10px, calc(var(--mc-pad-x) + (var(--mc-btn) - 20px) / 2));
     position:absolute; inset:0; z-index:20;
+    /* Size container for the cq units above. The box is absolutely positioned with inset:0, so containment never
+       changes its size; no descendant is position:fixed. */
+    container-type: size;
     pointer-events:none;
     color: var(--mc-fg);
     font-family: var(--font-geist-sans, ui-sans-serif), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
@@ -698,6 +711,39 @@
     pointer-events:auto;
     transition: transform .36s var(--mc-ease), visibility 0s linear 0s;
   }
+  /* Above the captions layer (z-index 1, Vidstack), so an open menu is never painted under a caption. */
+  .mc-bottom { z-index:2; }
+
+  /* Player watermark overlay (PlayerWatermark.tsx): the site address in the bottom-right corner, right-aligned with
+     the control row, just above it. It is a child of .mc-bottom, so it rides the bar's own slide (same transform,
+     .36s, --mc-ease: no timer, no state of its own). The bar slides down by its full height when the controls hide;
+     the address adds a small counter-move with the SAME duration and curve, so the sum is one smooth motion that stops
+     with the letters --pp-wm-gap-hidden above the frame's bottom edge instead of leaving the frame. It stays visible
+     while the bar is hidden (visibility:visible overrides the parent's backstop). Menus, the time chip and the bar come
+     later in the DOM and paint over it. */
+  .pp-wm {
+    position:absolute;
+    right: var(--pp-wm-right);
+    bottom: calc(100% + var(--pp-wm-gap-visible));
+    z-index:0;
+    visibility:visible;
+    pointer-events:none;
+    user-select:none; -webkit-user-select:none;
+    white-space:nowrap;
+    font-size: var(--pp-wm-font);
+    line-height: 1.25;
+    font-weight:600;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color: rgba(255,255,255,.82);
+    text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.35);
+    /* Visible: the box above the row, H + gap-visible over the frame's bottom edge (H = the bar box height: row + bottom
+       padding + safe area). Hidden: the parent moved down by H, which would leave the box gap-visible over the edge,
+       so it is lifted by the difference to rest gap-hidden over it. */
+    transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden)));
+    transition: transform .36s var(--mc-ease);
+  }
+  .mc-controls--visible .pp-wm { transform: translateY(0); }
 
   .mc-bar {
     position:relative;
@@ -1100,7 +1146,7 @@
   }
 
   @media (prefers-reduced-motion:reduce) {
-    .mc-scrim, .mc-bottom, .mc-btn, .mc-hero, .mc-chip, .mc-glyph-swap > svg,
+    .mc-scrim, .mc-bottom, .pp-wm, .mc-btn, .mc-hero, .mc-chip, .mc-glyph-swap > svg,
     .mc-vol-slider, .mc-scrub-track, .mc-scrub-thumb { transition:none; }
     /* Reduced motion: a slow turn, still clearly alive (a frozen arc would look like a broken icon). */
     .mc-spinner-arc { animation-duration:3.2s; }
@@ -1112,7 +1158,10 @@
    unlayered, so a layered rule here would always lose to its `inset:0` (cascade layers beat
    specificity). White text on a dark box (contrast > 10:1 over any picture); the size follows the
    player WIDTH (the height changes when the box moves up, which would make the text jump); the
-   captions rise above the control bar while it is visible ([data-controls] on the player). */
+   captions rise above the control bar while it is visible ([data-controls] on the player). The captions sit in
+   .mc-controls (a size container, PolutekControls.tsx) and always stay ABOVE the site address (.pp-wm), which shares
+   the bottom-right band with them: controls hidden = above the address resting on the bottom edge; controls visible =
+   above the address over the control row. */
 .polutek-vidstack-player .vds-captions {
   --media-cue-font-size: clamp(13px, calc(var(--overlay-width, 640px) / 100 * 2.6), 40px);
   --media-cue-bg: rgba(0,0,0,.78);
@@ -1120,11 +1169,13 @@
   --media-cue-border-radius: 4px;
   --media-user-font-family: var(--font-geist-sans, ui-sans-serif), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
   --cue-text-shadow: 0 1px 2px rgba(0,0,0,.85);
-  bottom: 1%;
+  bottom: calc(var(--pp-wm-gap-hidden, 8px) + var(--pp-wm-line, 16px) + 2px);
   font-weight: 500;
-  transition: bottom .25s ease;
+  transition: bottom .36s cubic-bezier(.2, 0, 0, 1);
 }
-.polutek-vidstack-player[data-controls] .vds-captions { bottom: 64px; }
+.polutek-vidstack-player[data-controls] .vds-captions {
+  bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) + var(--pp-wm-gap-visible, 4px) + var(--pp-wm-line, 16px) + 2px);
+}
 /* iPhone native fullscreen draws captions itself (Vidstack switches to the native renderer). */
 .polutek-vidstack-player video::cue {
   color: #fff;

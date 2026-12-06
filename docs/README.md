@@ -204,8 +204,8 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 
 | Dokument | Opis |
 |---|---|
-| [`VIDEO-PIPELINE.md`](operations/VIDEO-PIPELINE.md), [`HLS-SELF-HOSTED.md`](operations/HLS-SELF-HOSTED.md) | upload, kodowanie (ze znakiem wodnym WWW.PAWELPERFECT.COM), dostarczanie HLS, Worker, R2 |
-| [`WATERMARK-BACKFILL.md`](operations/WATERMARK-BACKFILL.md) | plan przekodowania istniejących filmów ze znakiem wodnym: pomiar biblioteki i R2, koszt, kolejność, cofnięcie (do akceptacji właściciela) |
+| [`VIDEO-PIPELINE.md`](operations/VIDEO-PIPELINE.md), [`HLS-SELF-HOSTED.md`](operations/HLS-SELF-HOSTED.md) | upload, kodowanie (bez wypalonego znaku; znak WWW.PAWELPERFECT.COM to nakładka w odtwarzaczu, §9), dostarczanie HLS, Worker, R2 |
+| [`WATERMARK-BACKFILL.md`](operations/WATERMARK-BACKFILL.md) | historia wypalania znaku wodnego (wycofane 2026-12-06) i przekodowanie istniejących filmów bez znaku: pomiar, koszt, kolejność, cofnięcie |
 | [`PLAYER-SOUND.md`](operations/PLAYER-SOUND.md) | dźwięk odtwarzacza i przycisk logo |
 | [`PAYMENTS-REFUND-DISPUTE-TEST-PLAN.md`](operations/PAYMENTS-REFUND-DISPUTE-TEST-PLAN.md) | test zwrotów i sporów w Stripe test-mode |
 | [`EMAIL_SES.md`](operations/EMAIL_SES.md) | Amazon SES (główny dostawca) |

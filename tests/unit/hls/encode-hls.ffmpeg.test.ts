@@ -74,11 +74,26 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     expect((meta as { rungs: unknown[] }).rungs).toHaveLength(4);
   }, 180_000);
 
-  it('burns the watermark into the rungs but keeps the poster clean (owner 2026-12-03)', async () => {
+  it('by default burns NO watermark (owner 2026-12-06: the mark is a player overlay) and says so in meta.json', async () => {
+    // Black frames: any bright pixel anywhere can only be a watermark.
+    const src = makeClip('black-clean.mp4', ['-f', 'lavfi', '-i', 'color=c=black:size=1280x720:rate=30:duration=4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
+    const out = path.join(work, 'black-clean');
+    const { meta, issues } = await encodeHls({ input: src, out, opts: FAST });
+    expect(issues).toEqual([]);
+    expect((meta as { watermark: unknown }).watermark).toBe(false);
+    expect(JSON.parse(readFileSync(path.join(out, 'meta.json'), 'utf8')).watermark).toBe(false);
+    const frame = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', '1', '-i', path.join(out, '720p', 'index.m3u8'), '-frames:v', '1', '-vf', 'format=gray', '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 4 << 20 });
+    expect(frame.length).toBe(1280 * 720);
+    let brightest = 0;
+    for (const v of frame) brightest = Math.max(brightest, v);
+    expect(brightest).toBeLessThan(40);
+  }, 180_000);
+
+  it('with the legacy switch burns the watermark into the rungs but keeps the poster clean (owner 2026-12-03)', async () => {
     // Black frames: any bright pixel in the top-right corner can only be the watermark.
     const src = makeClip('black.mp4', ['-f', 'lavfi', '-i', 'color=c=black:size=1280x720:rate=30:duration=4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
     const out = path.join(work, 'black');
-    const { meta, issues } = await encodeHls({ input: src, out, opts: FAST });
+    const { meta, issues } = await encodeHls({ input: src, out, opts: FAST, watermark: true });
     expect(issues).toEqual([]);
     type Placement = { width: number; height: number; x: number; y: number };
     const wm = (meta as { watermark: { scale: number; placements: Record<string, Placement> } }).watermark;

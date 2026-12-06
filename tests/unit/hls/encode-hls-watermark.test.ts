@@ -1,6 +1,7 @@
 /**
- * Burned-in "WWW.PAWELPERFECT.COM" watermark (scripts/hls/encode-hls.mjs, docs/operations/VIDEO-PIPELINE.md "Znak wodny"):
- * size and position in every rung, the ffmpeg filter graph and arguments, the on/off switch and the committed asset.
+ * Legacy burned-in "WWW.PAWELPERFECT.COM" watermark (scripts/hls/encode-hls.mjs, docs/operations/VIDEO-PIPELINE.md "Znak wodny"):
+ * OFF by default since 2026-12-06 (the mark is a player overlay); behind the switch it keeps its size and position in every
+ * rung, the ffmpeg filter graph and arguments. Also: the on/off switch and the committed asset.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -197,8 +198,9 @@ describe('watermark in the ffmpeg command', () => {
     expect(off.join(' ')).not.toContain('watermark');
   });
 
-  it('resolves the option: default on with the committed PNG, null/false off, overrides kept', async () => {
-    const on = await resolveWatermark(undefined);
+  it('resolves the option: default OFF (undefined/null/false), true = the committed PNG, overrides turn it on', async () => {
+    expect(await resolveWatermark(undefined)).toBeNull();
+    const on = await resolveWatermark(true);
     expect(on?.file).toBe(WATERMARK_DEFAULTS.file);
     expect(on?.opacity).toBe(0.5);
     expect(on?.aspect).toBeCloseTo(ASPECT, 6);
@@ -231,9 +233,12 @@ describe('watermark in the ffmpeg command', () => {
   });
 
   const cli = (argv: string[]) => parseArgs(argv) as { watermark?: unknown };
-  it('has CLI switches', () => {
+  it('has CLI switches (no flag = no watermark; --watermark = the legacy burned-in mark)', () => {
     expect(cli(['--input', 'a', '--out', 'b']).watermark).toBeUndefined();
+    expect(cli(['--watermark']).watermark).toBe(true);
+    expect(cli(['--watermark', '--no-watermark']).watermark).toBeNull();
     expect(cli(['--no-watermark']).watermark).toBeNull();
+    expect(cli(['--watermark-opacity', '0.3', '--watermark']).watermark).toEqual({ opacity: 0.3 });
     expect(cli(['--watermark-opacity', '0.3']).watermark).toEqual({ opacity: 0.3 });
     expect(cli(['--watermark-scale', '0.03']).watermark).toEqual({ heightPerShortSide: 0.03 });
     expect(cli(['--watermark-opacity', '0.4', '--watermark-scale', '9']).watermark).toEqual({ opacity: 0.4, heightPerShortSide: 0.067 });
@@ -266,20 +271,25 @@ describe('poster without the watermark (owner 2026-12-03: posters and thumbnails
   });
 });
 
-describe('worker setting (HLS_WATERMARK, HLS_WATERMARK_OPACITY, HLS_WATERMARK_SCALE)', () => {
+describe('worker setting (HLS_WATERMARK_ENABLED, HLS_WATERMARK_OPACITY, HLS_WATERMARK_SCALE)', () => {
   const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
   const DEFAULT = { opacity: 0.5, heightPerShortSide: 0.0423 };
-  it('is on by default and only an explicit "off" turns it off', () => {
-    expect(readWatermarkSetting(env({}))).toEqual(DEFAULT);
-    for (const off of ['off', 'OFF ', '0', 'false', 'no']) expect(readWatermarkSetting(env({ HLS_WATERMARK: off }))).toBeNull();
-    for (const on of ['on', '1', 'yes', 'banana', '']) expect(readWatermarkSetting(env({ HLS_WATERMARK: on }))).toEqual(DEFAULT);
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_OPACITY: '0.35' }))).toEqual({ ...DEFAULT, opacity: 0.35 });
-    expect(readEncoderSettings(env({}))).toEqual({ preset: 'slow', nice: 10, watermark: DEFAULT });
+  const ON = { HLS_WATERMARK_ENABLED: '1' };
+  it('is OFF by default (owner 2026-12-06: the mark is a player overlay); only an explicit 1/true/yes/on turns it on', () => {
+    expect(readWatermarkSetting(env({}))).toBeNull();
+    expect(readEncoderSettings(env({}))).toEqual({ preset: 'slow', nice: 10, watermark: null });
+    for (const off of ['', '0', 'false', 'no', 'off', 'banana']) expect(readWatermarkSetting(env({ HLS_WATERMARK_ENABLED: off }))).toBeNull();
+    for (const on of ['1', 'true', 'TRUE ', 'yes', 'on']) expect(readWatermarkSetting(env({ HLS_WATERMARK_ENABLED: on }))).toEqual(DEFAULT);
+    // the former switch (default on) is not read any more: it cannot turn burning back on by accident
+    expect(readWatermarkSetting(env({ HLS_WATERMARK: 'on' }))).toBeNull();
+    // the knobs alone do not turn it on
+    expect(readWatermarkSetting(env({ HLS_WATERMARK_OPACITY: '0.35' }))).toBeNull();
+    expect(readWatermarkSetting(env({ ...ON, HLS_WATERMARK_OPACITY: '0.35' }))).toEqual({ ...DEFAULT, opacity: 0.35 });
   });
 
-  it('reads the size knob, clamped, with the default on garbage', () => {
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '0.03' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.03 });
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: '3' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.067 });
-    expect(readWatermarkSetting(env({ HLS_WATERMARK_SCALE: 'duzy' }))).toEqual(DEFAULT);
+  it('reads the size knob when enabled, clamped, with the default on garbage', () => {
+    expect(readWatermarkSetting(env({ ...ON, HLS_WATERMARK_SCALE: '0.03' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.03 });
+    expect(readWatermarkSetting(env({ ...ON, HLS_WATERMARK_SCALE: '3' }))).toEqual({ ...DEFAULT, heightPerShortSide: 0.067 });
+    expect(readWatermarkSetting(env({ ...ON, HLS_WATERMARK_SCALE: 'duzy' }))).toEqual(DEFAULT);
   });
 });
