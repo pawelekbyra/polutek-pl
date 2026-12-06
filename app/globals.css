@@ -649,22 +649,32 @@
     --mc-text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.3);
     --mc-hover: rgba(255,255,255,.14);
     --mc-glass: rgba(14,15,18,.66);
-    --mc-row: 40px;
+    /* Row 36px with no padding under it (owner 2026-12-06: the bar sat too high over the bottom edge): the 20px icons
+       stand 8px above the frame's bottom edge (were 16px: a 40px row plus 6px padding). Touch keeps its 44px row,
+       phones add the safe-area inset (below). */
+    --mc-row: 36px;
     --mc-btn: 36px;
     --mc-pad-x: 12px;
-    --mc-pad-b: 6px;
-    /* The site address over the picture (PlayerWatermark, owner 2026-12-06). Its size follows the player WIDTH (12-13px
-       at a 708px player, proportionally larger in fullscreen); so do the vertical gaps (shares of the letter size).
+    --mc-pad-b: 0px;
+    /* The site address over the picture (PlayerWatermark, owner 2026-12-06). Fallback size: the player WIDTH (12-13px
+       at a 708px player, proportionally larger in fullscreen); the vertical gaps are shares of the letter size.
        cq units resolve against this box (a size container, below). The gaps are measured to the LETTERS (their
        baseline; capitals have no descenders), not to the text box (owner 2026-12-06: the first version, gaps to the
        box with 1.25 line height, stood too high in both states). */
     --pp-wm-font: clamp(10px, 1.8cqw, 32px);
-    /* controls visible: letters' baseline -> top of the 20px control icons (8.9px at a 708px player) */
-    --pp-wm-gap-visible: calc(var(--pp-wm-font) * .7);
-    /* controls hidden: letters' baseline -> the frame's bottom edge (7px at a 708px player, 5.5px at the 10px minimum) */
-    --pp-wm-gap-hidden: calc(var(--pp-wm-font) * .55);
+    /* The LETTER size and the right edge are fitted to the right group of the control row by PlayerWatermark.tsx
+       (--pp-wm-fit-font, --pp-wm-fit-right, set on this element; owner 2026-12-06: the address as wide as the group
+       from the sound icon to the fullscreen icon). --pp-wm-font is only the fallback size until the first measurement.
+       The vertical gaps follow the size actually shown, but never below their 12.8px-letter values (9px / 7px): the
+       fitted letters are about 12px at every player width (the icon group does not grow), and a 9px address on a
+       narrow phone keeps the same air as everywhere else. */
+    --pp-wm-gap-base: max(var(--pp-wm-fit-font, var(--pp-wm-font)), 12.8px);
+    /* controls visible: letters' baseline -> top of the 20px control icons (9px; more only above 12.8px letters) */
+    --pp-wm-gap-visible: calc(var(--pp-wm-gap-base) * .7);
+    /* controls hidden: letters' baseline -> the frame's bottom edge (7px; more only above 12.8px letters) */
+    --pp-wm-gap-hidden: calc(var(--pp-wm-gap-base) * .55);
     /* text box bottom below the baseline at line-height 1 (Geist: (1em - ascent - descent) / 2 + descent, measured) */
-    --pp-wm-descent: calc(var(--pp-wm-font) * .15);
+    --pp-wm-descent: calc(var(--pp-wm-fit-font, var(--pp-wm-font)) * .15);
     /* top of a 20px icon below the top of the control row (icons are centred in the row) */
     --pp-wm-icon-top: calc(var(--mc-row) / 2 - 10px);
     /* right edge of the letters = right ink edge of the fullscreen icon (a 20px glyph centred in its button) */
@@ -730,14 +740,14 @@
      later in the DOM and paint over it. */
   .pp-wm {
     position:absolute;
-    right: var(--pp-wm-right);
+    right: var(--pp-wm-fit-right, var(--pp-wm-right));
     bottom: calc(100% - var(--pp-wm-icon-top) + var(--pp-wm-gap-visible) - var(--pp-wm-descent));
     z-index:0;
     visibility:visible;
     pointer-events:none;
     user-select:none; -webkit-user-select:none;
     white-space:nowrap;
-    font-size: var(--pp-wm-font);
+    font-size: var(--pp-wm-fit-font, var(--pp-wm-font));
     line-height: 1;
     font-weight:600;
     letter-spacing:.04em;
@@ -808,7 +818,7 @@
   /* Play/pause: a plain icon button in the language of the other controls (no pill, no outline). It is the main
      action, so the glyph is ~30% larger (26px) and the box 40px; hover wash, focus ring and press come from
      .mc-btn. */
-  .mc-play { --mc-play-glyph: 26px; width:40px; height:40px; }
+  .mc-play { --mc-play-glyph: 26px; width:40px; height:var(--mc-row); }
   .mc-glyph-swap { position:relative; display:block; width:var(--mc-play-glyph, 20px); height:var(--mc-play-glyph, 20px); }
   .mc-glyph-swap > svg {
     position:absolute; inset:0; width:100%; height:100%;
@@ -1177,13 +1187,13 @@
   --media-user-font-family: var(--font-geist-sans, ui-sans-serif), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
   --cue-text-shadow: 0 1px 2px rgba(0,0,0,.85);
   /* top of the resting address (box bottom gap-hidden - descent, plus 1em of line) + 4px */
-  bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-font, 12px) + 4px);
+  bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-fit-font, var(--pp-wm-font, 12px)) + 4px);
   font-weight: 500;
   transition: bottom .36s cubic-bezier(.2, 0, 0, 1);
 }
 .polutek-vidstack-player[data-controls] .vds-captions {
   /* top of the address over the row (row + bottom padding - icon top + gap-visible - descent + 1em) + 4px */
-  bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-font, 12px) + 4px);
+  bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-fit-font, var(--pp-wm-font, 12px)) + 4px);
 }
 /* iPhone native fullscreen draws captions itself (Vidstack switches to the native renderer). */
 .polutek-vidstack-player video::cue {

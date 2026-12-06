@@ -143,7 +143,10 @@ describe("player icon set (Marker)", () => {
     expect(css).toMatch(/\.mc-hero-icon\s*\{ display:block; width:calc\(var\(--mc-hero-size\) \* \.42\); height:calc\(var\(--mc-hero-size\) \* \.42\); \}/);
     expect(css).toContain(".mc-menu-check, .mc-menu-hint-icon { width:16px; height:16px;");
     expect(css).not.toContain('content:"\\2713"');
-    expect(css).toMatch(/\.mc-play \{ --mc-play-glyph: 26px; width:40px; height:40px; \}/);
+    expect(css).toMatch(/\.mc-play \{ --mc-play-glyph: 26px; width:40px; height:var\(--mc-row\); \}/);
+    // owner 2026-12-06: the bar sits low, 36px row with no padding under it (icons 8px above the bottom edge)
+    expect(css).toContain("--mc-row: 36px;");
+    expect(css).toContain("--mc-pad-b: 0px;");
     expect(css).toMatch(/\.mc-icon--volume \{ width:26px; height:26px; stroke-width:1\.85; \}/);
     expect(css).toMatch(/\.mc-glyph-swap > svg,\s*\n\s*\.mc-vol-slider/);
     expect(css).toContain("env(safe-area-inset-bottom, 0px)");
