@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isUpcomingPremiere } from "@/lib/premiere";
 import { usePremiereClock } from "@/lib/hooks/usePremiereClock";
 import { useRenderClock } from "../RenderClock";
+import { isGuestWallTile } from "./sidebar-guest-wall";
 import {
   acquireSidebarLayout,
   fetchSidebarSectionPage,
@@ -190,9 +191,14 @@ export function SidebarPlaylist({
     const isUpcoming = inUpcomingSection || isUpcomingPremiere(video, premiereNow);
     // Otherwise signing in is the only gate (CLAUDE.md §4.4).
     const premium = (video as { premium?: boolean }).premium === true; // patron zone
-    const lockState = isUpcoming
-      ? isSignedIn ? "COMING_SOON" : "LOGIN_REQUIRED"
-      : !hasAccess && !premium ? "LOGIN_REQUIRED" : null;
+    // A guest never sees the real thumbnail of anything but a PUBLIC, non-premium video: "Dla zalogowanych",
+    // "Premium" and "Już wkrótce" show the sign-in wall whether or not the tile is the selected one (sidebar-playlist-sections.ts).
+    const guestWall = isGuestWallTile(isSignedIn === true, { tier: video.tier, premium, isUpcoming });
+    const lockState = guestWall
+      ? "LOGIN_REQUIRED"
+      : isUpcoming
+        ? "COMING_SOON"
+        : !hasAccess && !premium ? "LOGIN_REQUIRED" : null;
     // Intent (pointer over the tile, touch on it, keyboard focus) warms what a click will need:
     // the playback plan, the first seconds of the stream and the first page of comments.
     const warmVideoOnIntent = (input: WarmupInput) => {
@@ -250,7 +256,7 @@ export function SidebarPlaylist({
             />
           )}
           <div className="w-[130px] h-[73px] shrink-0 rounded-[12px] bg-black relative overflow-hidden group/thumb lg:w-[135px] lg:h-[76px] xl:w-[145px] xl:h-[82px]">
-              {video.thumbnailUrl ? (
+              {video.thumbnailUrl && !guestWall ? (
                 <Image
                   src={video.thumbnailUrl}
                   alt=""
@@ -272,7 +278,7 @@ export function SidebarPlaylist({
                 </div>
               )}
 
-              {premium && !isUpcoming && <PremiumThumbBadge locked={!hasAccess} />}
+              {premium && !isUpcoming && <PremiumThumbBadge locked={!hasAccess && !guestWall} />}
               {video.duration && !lockState && (
                 <div className="absolute bottom-[5px] right-[5px] bg-black/80 text-white text-[10px] font-bold px-[5px] py-0.5 rounded-[4px] z-30 pointer-events-none font-mono">
                   {video.duration}
@@ -325,6 +331,7 @@ export function SidebarPlaylist({
   // Section titles follow the viewer's language (the server layout only carries Polish ones).
   const publicSectionTitle = tx("Publiczne", "Public");
   const loggedInSectionTitle = tx("Dla zalogowanych", "For signed-in users");
+  const premiumSectionTitle = tx("Premium", "Premium");
   const upcomingSectionTitle = tx("Już wkrótce", "Coming soon");
   const amberDot = (
     <span
@@ -352,6 +359,7 @@ export function SidebarPlaylist({
       <div className="flex flex-col gap-1 lg:h-full lg:gap-1.5" aria-busy="true">
         {renderSkeletonSection(publicSectionTitle)}
         {renderSkeletonSection(loggedInSectionTitle)}
+        {renderSkeletonSection(premiumSectionTitle)}
         {renderSkeletonSection(upcomingSectionTitle)}
       </div>
     );
@@ -395,6 +403,7 @@ export function SidebarPlaylist({
 
   const publicSection = layout.sections.find((s) => s.type === "FREE");
   const loggedInSection = layout.sections.find((s) => s.type === "LOGGED_IN");
+  const premiumSection = layout.sections.find((s) => s.type === "PREMIUM");
   const upcomingSection = layout.sections.find((s) => s.type === "UPCOMING");
 
   return (
@@ -411,6 +420,14 @@ export function SidebarPlaylist({
           {renderSectionHeader(loggedInSectionTitle)}
           {loggedInSection.items.map((v, i) => renderVideoItem(v, false, false, i))}
           {renderMoreButton(loggedInSection)}
+        </div>
+      )}
+
+      {premiumSection && premiumSection.items.length > 0 && (
+        <div className="mb-0.5 last:mb-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col" data-testid="sidebar-premium-section">
+          {renderSectionHeader(premiumSectionTitle, amberDot)}
+          {premiumSection.items.map((v, i) => renderVideoItem(v, false, false, i))}
+          {renderMoreButton(premiumSection)}
         </div>
       )}
 

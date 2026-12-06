@@ -1148,5 +1148,7 @@
  "Could not discard the upload.": "Impossible d’abandonner le téléversement.",
  "Delete the unfinished upload and its stored parts?": "Supprimer le téléversement inachevé et les parties enregistrées ?",
  "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "Vous avez une chaîne ? Elle disparaît immédiatement, et le compte, la chaîne et les vidéos sont définitivement supprimés au bout de 30 jours. D'ici là, il suffit de vous connecter pour tout récupérer (nous vous enverrons les détails par e-mail).",
- "You own the main channel. Transfer the channel to someone else first.": "Vous êtes propriétaire de la chaîne principale. Transférez d'abord la chaîne à quelqu'un d'autre."
+ "You own the main channel. Transfer the channel to someone else first.": "Vous êtes propriétaire de la chaîne principale. Transférez d'abord la chaîne à quelqu'un d'autre.",
+ "Premium": "Premium",
+ "Sign in to view": "Connectez-vous pour regarder"
 }

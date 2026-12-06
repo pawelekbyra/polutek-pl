@@ -1148,5 +1148,7 @@
  "Could not discard the upload.": "Impossibile eliminare il caricamento.",
  "Delete the unfinished upload and its stored parts?": "Eliminare il caricamento incompleto e le parti salvate?",
  "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "Hai un canale? Scompare subito, e l'account, il canale e i video vengono eliminati definitivamente dopo 30 giorni. Fino ad allora basta accedere per ripristinare tutto (ti invieremo i dettagli via e-mail).",
- "You own the main channel. Transfer the channel to someone else first.": "Sei il proprietario del canale principale. Trasferisci prima il canale a qualcun altro."
+ "You own the main channel. Transfer the channel to someone else first.": "Sei il proprietario del canale principale. Trasferisci prima il canale a qualcun altro.",
+ "Premium": "Premium",
+ "Sign in to view": "Accedi per guardare"
 }

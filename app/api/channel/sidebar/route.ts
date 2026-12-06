@@ -6,7 +6,7 @@ import { handleApiError } from '@/lib/errors';
 
 export const dynamic = 'force-dynamic';
 
-const PAGED_SECTIONS: readonly SidebarSectionType[] = ['FREE', 'LOGGED_IN', 'UPCOMING'];
+const PAGED_SECTIONS: readonly SidebarSectionType[] = ['FREE', 'LOGGED_IN', 'PREMIUM', 'UPCOMING'];
 
 function readInt(value: string | null, max: number): number | undefined {
   if (value === null || !/^\d{1,7}$/.test(value)) return undefined;

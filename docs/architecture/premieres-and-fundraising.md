@@ -12,7 +12,7 @@ Stan 2026-10-05. Kod: `lib/modules/video/domain/premiere.ts` (re-export `lib/pre
 - **Bramka serwerowa (bezpieczeństwo):** `PlaybackService.createPlaybackPlanWithContext()` sprawdza premierę przed jakimkolwiek źródłem, tokenem, identyfikatorem dostawcy czy sesją: gość dostaje `LOGIN_REQUIRED`,
   zalogowany plan `COMING_SOON` z `premiereAt` (ISO); bez sesji, bez liczenia wyświetleń. Dotyczy obu poziomów dostępu i nie dotyka `checkVideoAccess()`. Administratorzy przechodzą (ich sesje mają `isAdminPreview`), jak przy podglądzie szkiców.
 - **Dane publiczne:** `premiereAt` (ISO lub null) jest w `PublicVideoDTO`, `toPublicVideoDto` i pozycjach sidebara. Układ sidebara ma sekcję `UPCOMING` („Już wkrótce”) z każdym nadchodzącym filmem `showInSidebar`, najbliższym pierwszym;
-  nadchodzące nigdy nie trafiają do sekcji FREE/LOGGED_IN. Nie ma sekcji PATRON.
+  nadchodzące nigdy nie trafiają do sekcji FREE/LOGGED_IN/PREMIUM. Nie ma sekcji PATRON.
 - **Klient:** `PremiumWrapper` decyduje z `premiereAt` przed pobraniem planu: zalogowany → `AccessLockOverlay state="COMING_SOON"` (kokpit), gość → blokada logowania; renderuje też defensywnie plan `COMING_SOON` i ponawia, gdy zegar serwera się rozjeżdża.
   `SidebarPlaylist`: gość → ściana logowania, zalogowany → kompaktowy kafel PREMIERA z datą. `usePremiereClock()` przestawia stan w dokładnej chwili premiery na otwartej stronie (odtwarzacz prosi o plan, sidebar odświeża układ, bez przeładowania).
 - **Panel:** karta „Publikacja” („Natychmiast” / „Premiera” + `datetime-local` w czasie lokalnym administratora, wysyłane jako ISO UTC). Nowa lub przesunięta premiera musi być w przyszłości (`isAllowedPremiereChange()`, `VIDEO_INVALID_PREMIERE`);

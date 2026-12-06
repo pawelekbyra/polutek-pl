@@ -8,7 +8,7 @@ export type SidebarLayoutItem = PublicVideoDTO & {
 
 export type SidebarLayoutSection = {
   id: string;
-  type: "FREE" | "LOGGED_IN" | "UPCOMING" | "ANNOUNCEMENT";
+  type: "FREE" | "LOGGED_IN" | "PREMIUM" | "UPCOMING" | "ANNOUNCEMENT";
   title: string;
   items: SidebarLayoutItem[];
   /** The whole section's size when only a window of it is in `items` (absent = items is all of it). */
