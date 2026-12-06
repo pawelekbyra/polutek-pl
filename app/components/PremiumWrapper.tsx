@@ -402,7 +402,7 @@ interface PlaybackPlanStateOverlayProps {
   passView?: PassView | null; // patron zone
 }
 
-function PlaybackPlanStateOverlay({
+export function PlaybackPlanStateOverlay({
   state,
   onRetry,
   variant,
@@ -410,6 +410,7 @@ function PlaybackPlanStateOverlay({
   passView,
 }: PlaybackPlanStateOverlayProps) {
   const tx = useOptionalTx();
+  const { userId: viewerId } = useAuth();
   const safeState = BLOCKED_PLAYBACK_STATES.has(state) ? state : "ERROR";
   const content =
     playbackPlanStateMessages(tx)[
@@ -426,6 +427,11 @@ function PlaybackPlanStateOverlay({
   }
 
   // patron zone: the locked stage with the demo offer (never the player, never a stream request).
+  // A guest never sees the Premium offer card: the same sign-in wall as for a signed-in-only video (clicking it opens
+  // the sign-in). After signing in the plan is requested again and the signed-in viewer gets the card below.
+  if (safeState === "PASS_REQUIRED" && passView && !(viewerId && passView.offer.signedIn)) {
+    return <AccessLockOverlay state="LOGIN_REQUIRED" variant={variant} />;
+  }
   if (safeState === "PASS_REQUIRED" && passView) return <PremiumPassOverlay {...passView} variant={variant} onRefresh={() => onRetry?.()} />;
 
   return (

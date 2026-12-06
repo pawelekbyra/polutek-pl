@@ -65,8 +65,16 @@ describe("SidebarPlaylist sections by access level", () => {
       expect(within(tile(title)).getByTestId("lock-overlay").getAttribute("data-state")).toBe("LOGIN_REQUIRED");
       expect(within(tile(title)).queryByTestId("real-thumb")).toBeNull();
     }
-    // The PREMIUM plate stays on the wall of the premium tile.
-    expect(within(tile("Title prem")).getByTestId("premium-badge")).toBeTruthy();
+    // The guest's wall is bare: no PREMIUM plate over it.
+    expect(within(tile("Title prem")).queryByTestId("premium-badge")).toBeNull();
+  });
+
+  it("section header dots: public green, signed-in blue, premium amber, coming soon grey", async () => {
+    mocks.auth.isSignedIn = true; mocks.auth.userId = "user_1";
+    render(<SidebarPlaylist {...baseProps} initialLayout={layout("LOGGED_IN", { premiumLocked: true }) as never} initialLayoutViewerKey="user_1:in" />);
+    await act(async () => {});
+    const dots = screen.getAllByRole("heading", { level: 3 }).map((h) => h.previousElementSibling?.getAttribute("data-dot"));
+    expect(dots).toEqual(["green", "blue", "amber", "gray"]);
   });
 
   it("guest: the wall does not depend on which tile is selected", async () => {
