@@ -126,7 +126,7 @@ export function AccessLockOverlay({ state, variant, premiereAt }: AccessLockOver
             variant === "thumbnailCompact" && styles.compactTiny,
           )}
           role="img"
-          aria-label={tx("Zaloguj się", "Sign in")}
+          aria-label={tx("Zaloguj się, aby zobaczyć", "Sign in to view")}
         >
           <img
             src={tx("/wall-login-pl.png", "/wall-login-en.png")}

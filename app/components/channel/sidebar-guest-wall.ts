@@ -1,0 +1,12 @@
+/**
+ * Which tiles of the "next videos" panel a guest sees as the sign-in wall ("ZALOGUJ SIĘ", The Wall) instead of the
+ * real thumbnail: everything that is not a plain PUBLIC video, i.e. "Dla zalogowanych", "Premium" and "Już wkrótce".
+ * Independent of which tile is selected. Signed-in viewers never get it (they see their own lock states).
+ */
+export function isGuestWallTile(
+  signedIn: boolean,
+  video: { tier?: string | null; premium: boolean; isUpcoming: boolean },
+): boolean {
+  if (signedIn) return false;
+  return video.isUpcoming || video.premium || video.tier !== "PUBLIC";
+}

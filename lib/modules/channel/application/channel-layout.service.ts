@@ -39,7 +39,7 @@ export type SidebarItem = {
     };
 };
 
-export type SidebarSectionType = "FREE" | "LOGGED_IN" | "UPCOMING" | "ANNOUNCEMENT";
+export type SidebarSectionType = "FREE" | "LOGGED_IN" | "PREMIUM" | "UPCOMING" | "ANNOUNCEMENT";
 
 export type SidebarSection = {
     id: string;
@@ -139,9 +139,14 @@ export class ChannelLayoutService {
             .sort((a, b) => toPremiereDate(a.premiereAt)!.getTime() - toPremiereDate(b.premiereAt)!.getTime());
         const releasedVideos = sortedVideos.filter(v => !isUpcomingPremiere(v, now));
 
+        // Premium (patron zone) is decided by the pass config (slug list), not by the stored tier, and wins over the
+        // tier: a premium video is never listed under "Dla zalogowanych" (or "Publiczne"). When the patron zone is
+        // invisible to this viewer (`pass` null) nothing is premium and the two tier sections hold everything.
+        const premiumVideos = releasedVideos.filter(v => pass?.isPremium(v));
+        const tierVideos = releasedVideos.filter(v => !pass?.isPremium(v));
         // Two levels (lib/access-tier.ts).
-        const freeVideos = releasedVideos.filter(v => toVideoAccessTier(v.tier) === "PUBLIC");
-        const loggedInVideos = releasedVideos.filter(v => toVideoAccessTier(v.tier) === "LOGGED_IN");
+        const freeVideos = tierVideos.filter(v => toVideoAccessTier(v.tier) === "PUBLIC");
+        const loggedInVideos = tierVideos.filter(v => toVideoAccessTier(v.tier) === "LOGGED_IN");
 
         const mapItem = (v: any): SidebarItem => ({
             id: v.id,
@@ -183,6 +188,7 @@ export class ChannelLayoutService {
 
         addSection('section-free', 'FREE', 'Publiczne', freeVideos);
         addSection('section-logged-in', 'LOGGED_IN', 'Dla zalogowanych', loggedInVideos);
+        addSection('section-premium', 'PREMIUM', 'Premium', premiumVideos);
         addSection('section-upcoming', 'UPCOMING', 'Już wkrótce', upcomingVideos);
 
         return {

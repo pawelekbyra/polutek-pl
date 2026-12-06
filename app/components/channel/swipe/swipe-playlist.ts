@@ -5,7 +5,8 @@ import type { SidebarLayout, SidebarLayoutItem } from "../sidebar-layout-request
 /**
  * The loop of videos the horizontal swipe walks through (docs/architecture/public-shell-and-player.md,
  * "Przesuwanie filmów palcem"). It is exactly the open part of the "next videos" panel, in the panel's order:
- * the "Publiczne" section, then "Dla zalogowanych". Skipped: "Już wkrótce" and announcements (not playable),
+ * the "Publiczne" section, then "Dla zalogowanych", then "Premium" (only what the viewer's pass opens: a locked premium video is
+ * skipped like any locked one). Skipped: "Już wkrótce" and announcements (not playable),
  * any video the viewer cannot open (`isLocked`), a scheduled premiere that is not reached yet and, for a guest,
  * anything but a PUBLIC video. The list is the one the panel already loaded: nothing is requested for it.
  */
@@ -43,7 +44,7 @@ export function buildSwipePlaylist<T extends SwipeVideo>(input: {
   if (layout) {
     // A layout built for a guest never makes a signed-in-only video swipeable, whatever its items say.
     const signedIn = layout.viewerState !== "ANONYMOUS";
-    for (const type of ["FREE", "LOGGED_IN"] as const) {
+    for (const type of ["FREE", "LOGGED_IN", "PREMIUM"] as const) {
       for (const section of layout.sections) if (section.type === type) take(section.items, signedIn);
     }
   } else {

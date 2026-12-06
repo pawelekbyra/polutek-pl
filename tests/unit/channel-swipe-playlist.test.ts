@@ -22,6 +22,17 @@ describe("buildSwipePlaylist", () => {
     expect(ids(buildSwipePlaylist({ layout: l, fallback: [], signedIn: true, now: NOW }))).toEqual(["a", "b", "c", "d"]);
   });
 
+  it("walks Publiczne, Dla zalogowanych, then Premium, and only opens a premium video the viewer's pass allows", () => {
+    const sections = [
+      section("PREMIUM", [item("p-open", { tier: "LOGGED_IN", premium: true } as never), item("p-locked", { tier: "LOGGED_IN", isLocked: true, premium: true } as never)]),
+      section("LOGGED_IN", [item("m", { tier: "LOGGED_IN" })]),
+      section("FREE", [item("a")]),
+    ];
+    expect(ids(buildSwipePlaylist({ layout: layout("LOGGED_IN", sections), fallback: [], signedIn: true, now: NOW }))).toEqual(["a", "m", "p-open"]);
+    const guest = [section("FREE", [item("a")]), section("PREMIUM", [item("p", { isLocked: true, premium: true } as never)])];
+    expect(ids(buildSwipePlaylist({ layout: layout("ANONYMOUS", guest), fallback: [], signedIn: false, now: NOW }))).toEqual(["a"]);
+  });
+
   it("skips coming-soon, announcements, locked videos and premieres that are not reached yet", () => {
     const l = layout("LOGGED_IN", [
       section("FREE", [item("a"), item("locked", { isLocked: true }), item("soon", { premiereAt: "2026-12-07T00:00:00Z" } as never), item("past", { premiereAt: "2026-12-01T00:00:00Z" } as never)]),

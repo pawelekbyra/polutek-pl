@@ -1148,5 +1148,7 @@
  "Could not discard the upload.": "Der Upload konnte nicht verworfen werden.",
  "Delete the unfinished upload and its stored parts?": "Den unvollständigen Upload und seine gespeicherten Teile löschen?",
  "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "Sie haben einen Kanal? Er verschwindet sofort, und Konto, Kanal und Videos werden nach 30 Tagen endgültig gelöscht. Bis dahin genügt eine Anmeldung, um alles wiederherzustellen (die Einzelheiten senden wir Ihnen per E-Mail).",
- "You own the main channel. Transfer the channel to someone else first.": "Ihnen gehört der Hauptkanal. Übertragen Sie den Kanal zuerst an jemand anderen."
+ "You own the main channel. Transfer the channel to someone else first.": "Ihnen gehört der Hauptkanal. Übertragen Sie den Kanal zuerst an jemand anderen.",
+ "Premium": "Premium",
+ "Sign in to view": "Melden Sie sich an, um das Video anzusehen"
 }
