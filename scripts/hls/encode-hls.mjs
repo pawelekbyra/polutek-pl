@@ -11,7 +11,7 @@
  * the folder from any prefix):
  *   master.m3u8
  *   540p/index.m3u8, 540p/init.mp4, 540p/seg_00001.m4s, ...
- *   poster.jpg           (frame of the clean source: never carries the watermark)
+ *   poster.jpg           (frame of the clean source: never carries a watermark)
  *   meta.json            (what was encoded, timings, sizes, validation result)
  *
  * Choices (Apple HLS authoring specification; validated on the pilot, see the operations doc):
@@ -30,8 +30,10 @@
  *   - Master playlist is written by us from measured segment sizes (BANDWIDTH =
  *     peak segment bitrate, AVERAGE-BANDWIDTH, RESOLUTION, FRAME-RATE, CODECS read
  *     from the real SPS, CLOSED-CAPTIONS=NONE), because ffmpeg's own master omits FRAME-RATE.
- *   - Watermark (on by default): the "WWW.PAWELPERFECT.COM" PNG (scripts/hls/assets, drawn by
- *     scripts/brand/generate-watermark.mjs) is burned into the top-right corner of EVERY rung,
+ *   - Watermark: OFF BY DEFAULT since 2026-12-06 (owner's decision: the WWW.PAWELPERFECT.COM mark is now an overlay in
+ *     the player, components/player/PlayerWatermark.tsx, not burned into the files). The legacy burned-in mode stays
+ *     behind a switch (CLI --watermark, worker HLS_WATERMARK_ENABLED=1): the "WWW.PAWELPERFECT.COM" PNG (scripts/hls/assets,
+ *     drawn by scripts/brand/generate-watermark.mjs) is then burned into the top-right corner of EVERY rung,
  *     after that rung's own scale, sized from the rung's short side (so it looks the same in
  *     every rung and an ABR switch does not move it) and made translucent with
  *     colorchannelmixer (overlay has no opacity option). The source original stays clean in R2.
@@ -149,10 +151,11 @@ export function pngSize(buffer) {
 
 /**
  * Resolves the encode option into a ready watermark (or null = off):
- * undefined -> defaults (on); null / false -> off; object -> defaults overridden by it.
+ * undefined / null / false -> off (the default since 2026-12-06: the mark is a player overlay);
+ * true -> the legacy burned-in mark with WATERMARK_DEFAULTS; object -> on, WATERMARK_DEFAULTS overridden by it.
  */
 export async function resolveWatermark(option) {
-  if (option === null || option === false) return null;
+  if (option === undefined || option === null || option === false) return null;
   const s = { ...WATERMARK_DEFAULTS, ...(option && typeof option === 'object' ? option : {}) };
   const { width, height } = pngSize(await readFile(s.file));
   return {
@@ -651,9 +654,10 @@ export function parseArgs(argv) {
     else if (a === '--nice') out.opts.nice = Number(next());
     else if (a === '--max-height') out.maxHeight = Number(next());
     else if (a === '--no-loudnorm') out.noLoudnorm = true;
+    else if (a === '--watermark') out.watermark = typeof out.watermark === 'object' && out.watermark ? out.watermark : true;
     else if (a === '--no-watermark') out.watermark = null;
-    else if (a === '--watermark-opacity') out.watermark = { ...out.watermark, opacity: clampWatermarkOpacity(next()) };
-    else if (a === '--watermark-scale') out.watermark = { ...out.watermark, heightPerShortSide: clampWatermarkScale(next()) };
+    else if (a === '--watermark-opacity') out.watermark = { ...(typeof out.watermark === 'object' ? out.watermark : {}), opacity: clampWatermarkOpacity(next()) };
+    else if (a === '--watermark-scale') out.watermark = { ...(typeof out.watermark === 'object' ? out.watermark : {}), heightPerShortSide: clampWatermarkScale(next()) };
     else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else throw new Error(`Unknown argument: ${a}`);
@@ -663,7 +667,8 @@ export function parseArgs(argv) {
 
 const HELP = `Usage: node encode-hls.mjs --input <file> --out <dir> [--preset slow] [--segment 6] [--keyframe 2]
        [--lufs -16] [--no-loudnorm] [--max-height 1080 (short side of the top rung)] [--nice 10] [--dry-run]
-       [--no-watermark | --watermark-opacity 0.5 --watermark-scale 0.0423 (mark height / short side)]`;
+       [--watermark (legacy burned-in WWW.PAWELPERFECT.COM; off by default) [--watermark-opacity 0.5]
+        [--watermark-scale 0.0423 (mark height / short side; either knob also turns it on)] | --no-watermark]`;
 
 /**
  * Relative CPU cost of each step (the optional loudness pass, then the one encode of all rungs),
@@ -704,7 +709,7 @@ export function posterTimeSeconds(durationSeconds) {
  * be published. `meta` is null for a dry run.
  *
  * options: { input, out, opts?, maxHeight? (short side), noLoudnorm?, dryRun?, signal?, log?,
- *   watermark? (undefined = default burned-in watermark, null/false = none, object = override WATERMARK_DEFAULTS),
+ *   watermark? (undefined/null/false = none, the default; true = legacy burned-in mark; object = on, overriding WATERMARK_DEFAULTS),
  *   onProgress?: ({ step: 'loudness'|'encode', name, stepIndex, stepCount, fraction, overall }) }
  */
 export async function encodeHls(options) {
@@ -808,7 +813,7 @@ export async function encodeHls(options) {
     tool: 'scripts/hls/encode-hls.mjs',
     source: { width: info.width, height: info.height, frameRate, durationSeconds: info.duration, sizeBytes: info.sizeBytes, codec: info.videoCodec, hasAudio: info.hasAudio, hdr: info.hdr, color: info.color },
     options: opts,
-    watermark: watermark ? { file: path.basename(watermark.file), opacity: watermark.opacity, scale: watermark.heightPerShortSide, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : null,
+    watermark: watermark ? { enabled: true, file: path.basename(watermark.file), opacity: watermark.opacity, scale: watermark.heightPerShortSide, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : false,
     loudness,
     rungs: rungSummaries,
     timings,

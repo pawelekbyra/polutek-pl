@@ -1,4 +1,14 @@
-# Znak wodny w istniejących filmach: przekodowanie wykonane 2026-12-03/04
+# Znak wodny w istniejących filmach: przekodowanie wykonane 2026-12-03/04, wycofane 2026-12-06
+
+> **Stan od 2026-12-06 (decyzja właściciela): znak NIE jest już wypalany w plikach HLS.** Adres WWW.PAWELPERFECT.COM
+> jest nakładką w odtwarzaczu nad paskiem kontrolek ([`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md) §9.1); nowe kodowania
+> powstają bez znaku (`HLS_WATERMARK_ENABLED` domyślnie wyłączony). **Do zrobienia po wydaniu:** aktywne wersje 5 filmów
+> (tabela i wpisy niżej) mają jeszcze wypalony znak, więc trzeba je przekodować tą samą procedurą (§4, „Zakoduj ponownie”,
+> nowa wersja `v<N+1>` obok, poprzednia zostaje jako okno cofnięcia), worker bez `HLS_WATERMARK_ENABLED`. Do tego czasu
+> widz widzi dwa napisy (wypalony w prawym górnym rogu i nakładkę w prawym dolnym). Konsekwencja decyzji: kto pobierze
+> segmenty HLS albo nagra obraz poza odtwarzaczem, nie ma znaku; nakładkę da się ukryć narzędziami deweloperskimi.
+> Reszta dokumentu to historia wypalania (zapis decyzji i kosztów).
+
 
 Stan: **wykonane.** Wszystkie 5 filmów przekodowano ze znakiem wodnym (2026-12-03/04), każdy nową wersją HLS obok starej:
 

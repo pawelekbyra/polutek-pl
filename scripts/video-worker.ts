@@ -9,8 +9,9 @@
  *      CLOUDFLARE_R2_BUCKET_VIDEO_ORIGINALS, CLOUDFLARE_R2_BUCKET_HLS (default polutek-hls),
  *      CLOUDFLARE_R2_BUCKET_THUMBNAILS_PRIVATE (optional, poster -> thumbnail),
  *      VIDEO_WORKER_WORK_DIR (default /work), HLS_PRESET (default slow), HLS_NICE (default 10),
- *      HLS_WATERMARK (default on; "off" = no burned-in WWW.PAWELPERFECT.COM mark), HLS_WATERMARK_OPACITY (default 0.5),
- *      HLS_WATERMARK_SCALE (default 0.0423: mark height / short side of the rendition, 46 px at 1080p).
+ *      HLS_WATERMARK_ENABLED (default off since 2026-12-06: the WWW.PAWELPERFECT.COM mark is a player overlay; "1"/"true"
+ *      burns the legacy mark into every rendition), HLS_WATERMARK_OPACITY (default 0.5), HLS_WATERMARK_SCALE (default
+ *      0.0423: mark height / short side of the rendition, 46 px at 1080p); the two knobs only apply when enabled.
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, statfs } from "node:fs/promises";

@@ -5,7 +5,8 @@ export interface EncoderSettings {
   preset: string;
   nice: number;
   /**
-   * Burned-in "WWW.PAWELPERFECT.COM" watermark in every rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny"); null = off.
+   * Legacy burned-in "WWW.PAWELPERFECT.COM" watermark in every rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny");
+   * null = off, which is the default since 2026-12-06 (the mark is a player overlay, components/player/PlayerWatermark.tsx).
    * heightPerShortSide = the mark's height (so the letter size) as a share of the rendition's short side (the size knob).
    */
   watermark: { opacity: number; heightPerShortSide: number } | null;
@@ -14,13 +15,15 @@ export interface EncoderSettings {
 const ALLOWED_PRESETS = new Set(["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower"]);
 
 /**
- * HLS_WATERMARK: "off" (also 0/false/no) turns the watermark off; anything else, including unset, keeps it on, so a typo
- * never ships unmarked video. HLS_WATERMARK_OPACITY: 0.1..1 (default 0.5). HLS_WATERMARK_SCALE: height of the mark as a
- * share of the rendition's short side, 0.015..0.067 (default 0.0423, 46 px at 1080p); garbage = default.
+ * HLS_WATERMARK_ENABLED: "1" / "true" / "yes" / "on" turns the legacy burned-in watermark ON; anything else, including
+ * unset, keeps it OFF (default since 2026-12-06, owner's decision: the mark is an overlay in the player). The former
+ * HLS_WATERMARK switch (default on, "off" = off) is no longer read. HLS_WATERMARK_OPACITY: 0.1..1 (default 0.5).
+ * HLS_WATERMARK_SCALE: height of the mark as a share of the rendition's short side, 0.015..0.067 (default 0.0423, 46 px
+ * at 1080p); garbage = default. Both knobs only matter when the watermark is enabled.
  */
 export function readWatermarkSetting(env: NodeJS.ProcessEnv = process.env): EncoderSettings["watermark"] {
-  const flag = (env.HLS_WATERMARK ?? "").trim().toLowerCase();
-  if (["off", "0", "false", "no"].includes(flag)) return null;
+  const flag = (env.HLS_WATERMARK_ENABLED ?? "").trim().toLowerCase();
+  if (!["1", "true", "yes", "on"].includes(flag)) return null;
   return {
     opacity: clampWatermarkOpacity(env.HLS_WATERMARK_OPACITY, WATERMARK_DEFAULTS.opacity),
     heightPerShortSide: clampWatermarkScale(env.HLS_WATERMARK_SCALE, WATERMARK_DEFAULTS.heightPerShortSide),
