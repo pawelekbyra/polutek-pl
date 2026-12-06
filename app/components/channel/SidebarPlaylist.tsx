@@ -278,7 +278,8 @@ export function SidebarPlaylist({
                 </div>
               )}
 
-              {premium && !isUpcoming && <PremiumThumbBadge locked={!hasAccess && !guestWall} />}
+              {/* The guest's wall stays bare: no PREMIUM plate over it. */}
+              {premium && !isUpcoming && !guestWall && <PremiumThumbBadge locked={!hasAccess} />}
               {video.duration && !lockState && (
                 <div className="absolute bottom-[5px] right-[5px] bg-black/80 text-white text-[10px] font-bold px-[5px] py-0.5 rounded-[4px] z-30 pointer-events-none font-mono">
                   {video.duration}
@@ -314,12 +315,20 @@ export function SidebarPlaylist({
     );
   };
 
-  const renderSectionHeader = (title: string, icon?: React.ReactNode) => (
+  // One dot colour per section: public green, signed-in blue, Premium amber, coming soon grey.
+  const SECTION_DOT = {
+    green: "bg-emerald-500 shadow-[0_0_0_3px_color-mix(in_srgb,#10b981_20%,transparent)]",
+    blue: "bg-[var(--chan-blue)] shadow-[0_0_0_3px_var(--cm-blue-16)]",
+    amber: "bg-[var(--chan-amber)] shadow-[0_0_0_3px_var(--cm-amber-20)]",
+    gray: "bg-slate-400 shadow-[0_0_0_3px_color-mix(in_srgb,#94a3b8_25%,transparent)]",
+  } as const;
+  const renderSectionHeader = (title: string, icon?: React.ReactNode, dot: keyof typeof SECTION_DOT = "blue") => (
     <div className="mb-1.5 flex shrink-0 items-center gap-2 border-b border-[var(--cm-line-76-2)] pb-1.5">
       {icon ?? (
         <span
           aria-hidden="true"
-          className="inline-flex h-1.5 w-1.5 rounded-full bg-[var(--chan-blue)] shadow-[0_0_0_3px_var(--cm-blue-16)]"
+          data-dot={dot}
+          className={cn("inline-flex h-1.5 w-1.5 rounded-full", SECTION_DOT[dot])}
         />
       )}
       <h3 className="font-brand text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--chan-muted-2)]">
@@ -333,12 +342,6 @@ export function SidebarPlaylist({
   const loggedInSectionTitle = tx("Dla zalogowanych", "For signed-in users");
   const premiumSectionTitle = tx("Premium", "Premium");
   const upcomingSectionTitle = tx("Już wkrótce", "Coming soon");
-  const amberDot = (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-1.5 w-1.5 rounded-full bg-[var(--chan-amber)] shadow-[0_0_0_3px_var(--cm-amber-20)]"
-    />
-  );
 
   if (loading) {
     const renderSkeletonSection = (title: string) => (
@@ -410,14 +413,14 @@ export function SidebarPlaylist({
     <div className="flex flex-col gap-1 lg:h-full lg:gap-0.5">
       {publicSection && (
         <div className="mb-0.5 last:mb-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col">
-          {renderSectionHeader(publicSectionTitle)}
+          {renderSectionHeader(publicSectionTitle, undefined, "green")}
           {publicSection.items.map((v, i) => renderVideoItem(v, true, false, i))}
           {renderMoreButton(publicSection)}
         </div>
       )}
       {loggedInSection && (
         <div className="mb-0.5 last:mb-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col">
-          {renderSectionHeader(loggedInSectionTitle)}
+          {renderSectionHeader(loggedInSectionTitle, undefined, "blue")}
           {loggedInSection.items.map((v, i) => renderVideoItem(v, false, false, i))}
           {renderMoreButton(loggedInSection)}
         </div>
@@ -425,7 +428,7 @@ export function SidebarPlaylist({
 
       {premiumSection && premiumSection.items.length > 0 && (
         <div className="mb-0.5 last:mb-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col" data-testid="sidebar-premium-section">
-          {renderSectionHeader(premiumSectionTitle, amberDot)}
+          {renderSectionHeader(premiumSectionTitle, undefined, "amber")}
           {premiumSection.items.map((v, i) => renderVideoItem(v, false, false, i))}
           {renderMoreButton(premiumSection)}
         </div>
@@ -433,7 +436,7 @@ export function SidebarPlaylist({
 
       {upcomingSection && upcomingSection.items.length > 0 && (
         <div className="mb-0.5 last:mb-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col" data-testid="sidebar-upcoming-section">
-          {renderSectionHeader(upcomingSectionTitle, amberDot)}
+          {renderSectionHeader(upcomingSectionTitle, undefined, "gray")}
           {upcomingSection.items.map((v, i) => renderVideoItem(v, false, true, i))}
           {renderMoreButton(upcomingSection)}
         </div>
