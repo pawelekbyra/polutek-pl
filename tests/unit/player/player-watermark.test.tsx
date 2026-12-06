@@ -160,8 +160,9 @@ describe("PlayerWatermark in PolutekControls", () => {
 
     it("moves with the bar: same duration and curve, counter-move only while hidden, reduced motion respected", () => {
       const r = rule("  .pp-wm");
-      expect(r).toContain("bottom: calc(100% + var(--pp-wm-gap-visible));");
-      expect(r).toContain("transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden)));");
+      expect(r).toContain("bottom: calc(100% - var(--pp-wm-icon-top) + var(--pp-wm-gap-visible) - var(--pp-wm-descent));");
+      expect(r).toContain("transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden) - var(--pp-wm-icon-top)));");
+      expect(r).toContain("line-height: 1;");
       expect(r).toContain("transition: transform .36s var(--mc-ease);");
       expect(rule("  .mc-bottom")).toContain("transition: transform .36s var(--mc-ease), visibility 0s linear .36s;");
       expect(css).toContain(".mc-controls--visible .pp-wm { transform: translateY(0); }");
@@ -171,17 +172,42 @@ describe("PlayerWatermark in PolutekControls", () => {
     it("scales with the player: font from its width, gaps from its short side, right edge on the fullscreen icon", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(10px, 1.8cqw, 32px);");
-      expect(r).toContain("--pp-wm-gap-hidden: max(8px, 3cqmin);");
+      expect(r).toContain("--pp-wm-gap-visible: calc(var(--pp-wm-font) * .7);");
+      expect(r).toContain("--pp-wm-gap-hidden: calc(var(--pp-wm-font) * .55);");
+      expect(r).toContain("--pp-wm-descent: calc(var(--pp-wm-font) * .15);");
+      expect(r).toContain("--pp-wm-icon-top: calc(var(--mc-row) / 2 - 10px);");
       expect(r).toContain("--pp-wm-right: max(10px, calc(var(--mc-pad-x) + (var(--mc-btn) - 20px) / 2));");
       expect(r).toContain("container-type: size;");
       // 708px wide player -> 12.7px letters
       expect(Math.min(32, Math.max(10, 708 * 0.018))).toBeCloseTo(12.74, 1);
     });
 
+    it("stands just above the icon row and rests low at the bottom edge (owner 2026-12-06: the first version was too high)", () => {
+      // The same arithmetic as the CSS, for a 708px wide player with the 40px desktop row and 6px bottom padding.
+      const font = Math.min(32, Math.max(10, 708 * 0.018));
+      const row = 40, padB = 6, iconTop = row / 2 - 10;
+      const gapVisible = font * 0.7, gapHidden = font * 0.55, descent = font * 0.15;
+      const H = row + padB;
+      const boxBottomVisible = H - iconTop + gapVisible - descent; // from the frame's bottom edge
+      const baselineVisible = boxBottomVisible + descent;
+      const iconTopFromBottom = H - iconTop;
+      // letters 8-10px above the top of the icons (the first version: about 17px)
+      expect(baselineVisible - iconTopFromBottom).toBeGreaterThanOrEqual(8);
+      expect(baselineVisible - iconTopFromBottom).toBeLessThanOrEqual(10);
+      // hidden: the bar box moved down by H; translateY(gapVisible - gapHidden - iconTop) is negative, i.e. a lift
+      const baselineHidden = baselineVisible - H - (gapVisible - gapHidden - iconTop);
+      expect(baselineHidden).toBeCloseTo(gapHidden, 6);
+      // letters 6-8px above the bottom edge (the first version: about 13px)
+      expect(baselineHidden).toBeGreaterThanOrEqual(6);
+      expect(baselineHidden).toBeLessThanOrEqual(8);
+    });
+
     it("keeps the captions above the address in both states", () => {
-      expect(rule(".polutek-vidstack-player .vds-captions")).toContain("bottom: calc(var(--pp-wm-gap-hidden, 8px) + var(--pp-wm-line, 16px) + 2px);");
+      expect(rule(".polutek-vidstack-player .vds-captions")).toContain(
+        "bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-font, 12px) + 4px);",
+      );
       expect(rule(".polutek-vidstack-player[data-controls] .vds-captions")).toContain(
-        "bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) + var(--pp-wm-gap-visible, 4px) + var(--pp-wm-line, 16px) + 2px);",
+        "bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-font, 12px) + 4px);",
       );
     });
   });

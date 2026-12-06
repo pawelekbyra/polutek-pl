@@ -654,13 +654,19 @@
     --mc-pad-x: 12px;
     --mc-pad-b: 6px;
     /* The site address over the picture (PlayerWatermark, owner 2026-12-06). Its size follows the player WIDTH (12-13px
-       at a 708px player, proportionally larger in fullscreen); the gaps follow the player's SHORT side, so they keep
-       clear of the rounded frame corners. cq units resolve against this box (a size container, below). */
+       at a 708px player, proportionally larger in fullscreen); so do the vertical gaps (shares of the letter size).
+       cq units resolve against this box (a size container, below). The gaps are measured to the LETTERS (their
+       baseline; capitals have no descenders), not to the text box (owner 2026-12-06: the first version, gaps to the
+       box with 1.25 line height, stood too high in both states). */
     --pp-wm-font: clamp(10px, 1.8cqw, 32px);
-    --pp-wm-line: calc(var(--pp-wm-font) * 1.25);
-    /* above the control row (visible) / above the frame's bottom edge (controls hidden) */
-    --pp-wm-gap-visible: 4px;
-    --pp-wm-gap-hidden: max(8px, 3cqmin);
+    /* controls visible: letters' baseline -> top of the 20px control icons (8.9px at a 708px player) */
+    --pp-wm-gap-visible: calc(var(--pp-wm-font) * .7);
+    /* controls hidden: letters' baseline -> the frame's bottom edge (7px at a 708px player, 5.5px at the 10px minimum) */
+    --pp-wm-gap-hidden: calc(var(--pp-wm-font) * .55);
+    /* text box bottom below the baseline at line-height 1 (Geist: (1em - ascent - descent) / 2 + descent, measured) */
+    --pp-wm-descent: calc(var(--pp-wm-font) * .15);
+    /* top of a 20px icon below the top of the control row (icons are centred in the row) */
+    --pp-wm-icon-top: calc(var(--mc-row) / 2 - 10px);
     /* right edge of the letters = right ink edge of the fullscreen icon (a 20px glyph centred in its button) */
     --pp-wm-right: max(10px, calc(var(--mc-pad-x) + (var(--mc-btn) - 20px) / 2));
     position:absolute; inset:0; z-index:20;
@@ -718,29 +724,30 @@
      the control row, just above it. It is a child of .mc-bottom, so it rides the bar's own slide (same transform,
      .36s, --mc-ease: no timer, no state of its own). The bar slides down by its full height when the controls hide;
      the address adds a small counter-move with the SAME duration and curve, so the sum is one smooth motion that stops
-     with the letters --pp-wm-gap-hidden above the frame's bottom edge instead of leaving the frame. It stays visible
+     with the letters --pp-wm-gap-hidden above the frame's bottom edge instead of leaving the frame (no padding or
+     safe-area inset is counted: the position is taken from the top of the bar box). It stays visible
      while the bar is hidden (visibility:visible overrides the parent's backstop). Menus, the time chip and the bar come
      later in the DOM and paint over it. */
   .pp-wm {
     position:absolute;
     right: var(--pp-wm-right);
-    bottom: calc(100% + var(--pp-wm-gap-visible));
+    bottom: calc(100% - var(--pp-wm-icon-top) + var(--pp-wm-gap-visible) - var(--pp-wm-descent));
     z-index:0;
     visibility:visible;
     pointer-events:none;
     user-select:none; -webkit-user-select:none;
     white-space:nowrap;
     font-size: var(--pp-wm-font);
-    line-height: 1.25;
+    line-height: 1;
     font-weight:600;
     letter-spacing:.04em;
     text-transform:uppercase;
     color: rgba(255,255,255,.82);
     text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.35);
-    /* Visible: the box above the row, H + gap-visible over the frame's bottom edge (H = the bar box height: row + bottom
-       padding + safe area). Hidden: the parent moved down by H, which would leave the box gap-visible over the edge,
-       so it is lifted by the difference to rest gap-hidden over it. */
-    transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden)));
+    /* Visible: the baseline gap-visible above the icons' top (100% = H, the bar box height: row + bottom padding +
+       safe area; the row is at the top of the box). Hidden: the parent moved down by H, which leaves the baseline at
+       gap-visible - icon-top over the frame's bottom edge, so it is lifted by the difference to rest gap-hidden over it. */
+    transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden) - var(--pp-wm-icon-top)));
     transition: transform .36s var(--mc-ease);
   }
   .mc-controls--visible .pp-wm { transform: translateY(0); }
@@ -1169,12 +1176,14 @@
   --media-cue-border-radius: 4px;
   --media-user-font-family: var(--font-geist-sans, ui-sans-serif), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
   --cue-text-shadow: 0 1px 2px rgba(0,0,0,.85);
-  bottom: calc(var(--pp-wm-gap-hidden, 8px) + var(--pp-wm-line, 16px) + 2px);
+  /* top of the resting address (box bottom gap-hidden - descent, plus 1em of line) + 4px */
+  bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-font, 12px) + 4px);
   font-weight: 500;
   transition: bottom .36s cubic-bezier(.2, 0, 0, 1);
 }
 .polutek-vidstack-player[data-controls] .vds-captions {
-  bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) + var(--pp-wm-gap-visible, 4px) + var(--pp-wm-line, 16px) + 2px);
+  /* top of the address over the row (row + bottom padding - icon top + gap-visible - descent + 1em) + 4px */
+  bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-font, 12px) + 4px);
 }
 /* iPhone native fullscreen draws captions itself (Vidstack switches to the native renderer). */
 .polutek-vidstack-player video::cue {
