@@ -1,4 +1,15 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
 import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
+import {
+  fitWatermark,
+  restInkLeft,
+  textInkPerPx,
+  watermarkMaxFontPx,
+  WATERMARK_MIN_FONT_PX,
+  type TextInk,
+} from "./watermark-fit";
 
 /**
  * The site address over the picture, in the bottom-right corner just above the control bar (owner 2026-12-06; replaces
@@ -9,13 +20,148 @@ import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
  * stops at the frame's bottom edge (a small extra counter-move, same timing) instead of leaving with it, and it rises
  * back above the bar when the controls return.
  *
+ * Width (owner 2026-12-06, "in one line with the controls"): the letters span exactly the right group of the control
+ * row, from the left ink edge of the sound icon to the right ink edge of the last icon (watermark-fit.ts). The group is
+ * measured (ResizeObserver + MutationObserver, one frame later at most), and the result goes into two CSS variables on
+ * `.mc-controls` (`--pp-wm-fit-font`, `--pp-wm-fit-right`; the captions read the font one too). Until the first
+ * measurement, and where nothing can be measured, the CSS fallback (width-based size, right-aligned) applies. The
+ * horizontal position never changes when the controls hide (the bar box only moves vertically).
+ *
  * Decorative only: aria-hidden, no pointer events, not selectable. It is a DOM overlay, so tools that save the HLS
  * segments or record outside the player do not carry it (docs/operations/VIDEO-PIPELINE.md "Znak wodny").
  */
 export function PlayerWatermark() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const mark = ref.current;
+    const root = mark?.closest<HTMLElement>(".mc-controls");
+    const box = mark?.parentElement;
+    if (!mark || !root || !box) return;
+
+    let frame = 0;
+    let ink: TextInk | null = null;
+    let inkFont = "";
+
+    const measureTextInk = (): TextInk | null => {
+      const style = getComputedStyle(mark);
+      const font = `${style.fontWeight} 100px ${style.fontFamily}`;
+      if (ink && font === inkFont) return ink;
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return null;
+      ctx.font = font;
+      const spacingEm = parseFloat(style.letterSpacing) / parseFloat(style.fontSize) || 0;
+      ink = textInkPerPx(ctx.measureText(PLAYER_WATERMARK_TEXT), PLAYER_WATERMARK_TEXT.length, 100, spacingEm);
+      inkFont = font;
+      return ink;
+    };
+
+    const apply = () => {
+      frame = 0;
+      const group = box.querySelector<HTMLElement>(".mc-group");
+      const first = group ? visibleChildren(group)[0] : undefined;
+      const last = group ? visibleChildren(group).at(-1) : undefined;
+      const left = first ? inkEdges(first) : null;
+      const right = last ? inkEdges(last) : null;
+      if (!left || !right) return clear(root);
+      const slider = first?.querySelector<HTMLElement>(".mc-vol-slider");
+      const inkLeft = restInkLeft(left.left, slider ? horizontalExtent(slider) : 0);
+      const textInk = measureTextInk();
+      if (!textInk) return clear(root);
+      const fit = fitWatermark({
+        inkLeft,
+        inkRight: right.right,
+        boxRight: box.getBoundingClientRect().right,
+        ink: textInk,
+        minFont: WATERMARK_MIN_FONT_PX,
+        maxFont: watermarkMaxFontPx(root.getBoundingClientRect().width),
+      });
+      if (!fit) return clear(root);
+      root.style.setProperty("--pp-wm-fit-font", `${fit.fontSize}px`);
+      root.style.setProperty("--pp-wm-fit-right", `${fit.right}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+
+    apply();
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resize?.observe(root);
+    const group = box.querySelector(".mc-group");
+    if (group) resize?.observe(group);
+    // buttons that appear or go (captions, PiP, quality badge text, fullscreen) change the group without resizing the player
+    const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
+    if (group) mutations?.observe(group, { childList: true, subtree: true, characterData: true });
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    const onFonts = () => {
+      ink = null;
+      schedule();
+    };
+    fonts?.addEventListener?.("loadingdone", onFonts);
+    void fonts?.ready?.then(onFonts);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      resize?.disconnect();
+      mutations?.disconnect();
+      fonts?.removeEventListener?.("loadingdone", onFonts);
+      clear(root);
+    };
+  }, []);
+
   return (
-    <div className="pp-wm" aria-hidden="true" data-testid="player-watermark" draggable={false}>
+    <div ref={ref} className="pp-wm" aria-hidden="true" data-testid="player-watermark" draggable={false}>
       {PLAYER_WATERMARK_TEXT}
     </div>
   );
+}
+
+function clear(root: HTMLElement) {
+  root.style.removeProperty("--pp-wm-fit-font");
+  root.style.removeProperty("--pp-wm-fit-right");
+}
+
+function visibleChildren(group: HTMLElement): HTMLElement[] {
+  return Array.from(group.children).filter((el): el is HTMLElement => {
+    if (!(el instanceof HTMLElement)) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && getComputedStyle(el).display !== "none";
+  });
+}
+
+/** Width plus horizontal margins (the volume slider's slide-out). */
+function horizontalExtent(el: HTMLElement): number {
+  const style = getComputedStyle(el);
+  if (style.display === "none") return 0;
+  return el.getBoundingClientRect().width + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
+}
+
+const SHAPES = "path, line, polyline, polygon, rect, circle, ellipse";
+
+/**
+ * Visible left and right edges of a control: the drawn lines of its icon (shape boxes plus half the pen width) or,
+ * for the quality badge, its outlined box. Not the button's hit area.
+ */
+function inkEdges(control: HTMLElement): { left: number; right: number } | null {
+  const badge = control.querySelector<HTMLElement>(".mc-quality-badge");
+  if (badge) {
+    const r = badge.getBoundingClientRect();
+    return r.width > 0 ? { left: r.left, right: r.right } : null;
+  }
+  const svg = control.querySelector<SVGSVGElement>("svg");
+  if (!svg) return null;
+  const svgRect = svg.getBoundingClientRect();
+  const viewBox = svg.viewBox?.baseVal;
+  const scale = viewBox && viewBox.width > 0 ? svgRect.width / viewBox.width : 1;
+  let left = Infinity;
+  let right = -Infinity;
+  for (const shape of Array.from(svg.querySelectorAll<SVGGraphicsElement>(SHAPES))) {
+    const r = shape.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    const style = getComputedStyle(shape);
+    const pen = style.stroke && style.stroke !== "none" ? ((parseFloat(style.strokeWidth) || 0) * scale) / 2 : 0;
+    left = Math.min(left, r.left - pen);
+    right = Math.max(right, r.right + pen);
+  }
+  return Number.isFinite(left) && right > left ? { left, right } : null;
 }

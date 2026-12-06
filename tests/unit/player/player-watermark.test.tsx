@@ -76,6 +76,13 @@ vi.mock("@vidstack/react/icons", () => {
 
 import PolutekControls from "@/app/components/player/PolutekControls";
 import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
+import {
+  fitWatermark,
+  restInkLeft,
+  textInkPerPx,
+  watermarkMaxFontPx,
+  WATERMARK_MIN_FONT_PX,
+} from "@/app/components/player/watermark-fit";
 
 /**
  * The site address overlay (owner 2026-12-06: replaces the watermark burned into the HLS files). It rides the control
@@ -163,18 +170,22 @@ describe("PlayerWatermark in PolutekControls", () => {
       expect(r).toContain("bottom: calc(100% - var(--pp-wm-icon-top) + var(--pp-wm-gap-visible) - var(--pp-wm-descent));");
       expect(r).toContain("transform: translateY(calc(var(--pp-wm-gap-visible) - var(--pp-wm-gap-hidden) - var(--pp-wm-icon-top)));");
       expect(r).toContain("line-height: 1;");
+      // letter size and right edge fitted to the control group (PlayerWatermark.tsx), CSS size as the fallback
+      expect(r).toContain("font-size: var(--pp-wm-fit-font, var(--pp-wm-font));");
+      expect(r).toContain("right: var(--pp-wm-fit-right, var(--pp-wm-right));");
       expect(r).toContain("transition: transform .36s var(--mc-ease);");
       expect(rule("  .mc-bottom")).toContain("transition: transform .36s var(--mc-ease), visibility 0s linear .36s;");
       expect(css).toContain(".mc-controls--visible .pp-wm { transform: translateY(0); }");
       expect(css).toMatch(/prefers-reduced-motion:reduce\)\s*\{\s*\.mc-scrim, \.mc-bottom, \.pp-wm,/);
     });
 
-    it("scales with the player: font from its width, gaps from its short side, right edge on the fullscreen icon", () => {
+    it("fallback size from the player width; gaps follow the letters shown, never below the 12.8px-letter values", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(10px, 1.8cqw, 32px);");
-      expect(r).toContain("--pp-wm-gap-visible: calc(var(--pp-wm-font) * .7);");
-      expect(r).toContain("--pp-wm-gap-hidden: calc(var(--pp-wm-font) * .55);");
-      expect(r).toContain("--pp-wm-descent: calc(var(--pp-wm-font) * .15);");
+      expect(r).toContain("--pp-wm-gap-base: max(var(--pp-wm-fit-font, var(--pp-wm-font)), 12.8px);");
+      expect(r).toContain("--pp-wm-gap-visible: calc(var(--pp-wm-gap-base) * .7);");
+      expect(r).toContain("--pp-wm-gap-hidden: calc(var(--pp-wm-gap-base) * .55);");
+      expect(r).toContain("--pp-wm-descent: calc(var(--pp-wm-fit-font, var(--pp-wm-font)) * .15);");
       expect(r).toContain("--pp-wm-icon-top: calc(var(--mc-row) / 2 - 10px);");
       expect(r).toContain("--pp-wm-right: max(10px, calc(var(--mc-pad-x) + (var(--mc-btn) - 20px) / 2));");
       expect(r).toContain("container-type: size;");
@@ -182,33 +193,81 @@ describe("PlayerWatermark in PolutekControls", () => {
       expect(Math.min(32, Math.max(10, 708 * 0.018))).toBeCloseTo(12.74, 1);
     });
 
-    it("stands just above the icon row and rests low at the bottom edge (owner 2026-12-06: the first version was too high)", () => {
-      // The same arithmetic as the CSS, for a 708px wide player with the 40px desktop row and 6px bottom padding.
-      const font = Math.min(32, Math.max(10, 708 * 0.018));
-      const row = 40, padB = 6, iconTop = row / 2 - 10;
-      const gapVisible = font * 0.7, gapHidden = font * 0.55, descent = font * 0.15;
+    it.each([
+      ["708px player, fitted to the group", 12.17],
+      ["phone, 9px minimum", 9],
+      ["fullscreen fallback before the first measurement", 32],
+    ])("stands just above the icon row and rests low at the bottom edge (%s)", (_label, font) => {
+      // The same arithmetic as the CSS, with the 36px desktop row and no bottom padding.
+      const row = 36, padB = 0, iconTop = row / 2 - 10;
+      const base = Math.max(font, 12.8);
+      const gapVisible = base * 0.7, gapHidden = base * 0.55, descent = font * 0.15;
       const H = row + padB;
       const boxBottomVisible = H - iconTop + gapVisible - descent; // from the frame's bottom edge
       const baselineVisible = boxBottomVisible + descent;
       const iconTopFromBottom = H - iconTop;
-      // letters 8-10px above the top of the icons (the first version: about 17px)
+      // letters 8-10px above the top of the icons (the first version: about 17px); more only for the large fallback
       expect(baselineVisible - iconTopFromBottom).toBeGreaterThanOrEqual(8);
-      expect(baselineVisible - iconTopFromBottom).toBeLessThanOrEqual(10);
+      if (font <= 12.8) expect(baselineVisible - iconTopFromBottom).toBeLessThanOrEqual(10);
       // hidden: the bar box moved down by H; translateY(gapVisible - gapHidden - iconTop) is negative, i.e. a lift
       const baselineHidden = baselineVisible - H - (gapVisible - gapHidden - iconTop);
       expect(baselineHidden).toBeCloseTo(gapHidden, 6);
       // letters 6-8px above the bottom edge (the first version: about 13px)
       expect(baselineHidden).toBeGreaterThanOrEqual(6);
-      expect(baselineHidden).toBeLessThanOrEqual(8);
+      if (font <= 12.8) expect(baselineHidden).toBeLessThanOrEqual(8);
     });
 
     it("keeps the captions above the address in both states", () => {
       expect(rule(".polutek-vidstack-player .vds-captions")).toContain(
-        "bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-font, 12px) + 4px);",
+        "bottom: calc(var(--pp-wm-gap-hidden, 6px) - var(--pp-wm-descent, 1px) + var(--pp-wm-fit-font, var(--pp-wm-font, 12px)) + 4px);",
       );
       expect(rule(".polutek-vidstack-player[data-controls] .vds-captions")).toContain(
-        "bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-font, 12px) + 4px);",
+        "bottom: calc(var(--mc-row, 40px) + var(--mc-pad-b, 6px) - var(--pp-wm-icon-top, 10px) + var(--pp-wm-gap-visible, 9px) - var(--pp-wm-descent, 2px) + var(--pp-wm-fit-font, var(--pp-wm-font, 12px)) + 4px);",
       );
     });
+  });
+});
+
+describe("watermark-fit: the address as wide as the right control group (owner 2026-12-06)", () => {
+  // Geist-like metrics measured at 100px: 1600px advance without spacing, ink from 0.5px to 1598px
+  const ink = textInkPerPx({ width: 1600, actualBoundingBoxLeft: -0.5, actualBoundingBoxRight: 1598 }, 20, 100, 0.04);
+
+  it("reads the text ink per 1px of font with the letter-spacing after every character", () => {
+    // 19 gaps of 4px between the glyphs, the trailing 4px plus the 2px bearing after the last glyph
+    expect(ink.width).toBeCloseTo((1598 + 19 * 4 - 0.5) / 100, 6);
+    expect(ink.rightGap).toBeCloseTo((1600 + 20 * 4 - (1598 + 19 * 4)) / 100, 6);
+  });
+
+  it("makes the letters span the group exactly: left on the sound icon, right on the fullscreen icon", () => {
+    // a 708px player: group ink from x=505 to x=688, the bar box ends at x=708
+    const fit = fitWatermark({ inkLeft: 505, inkRight: 688, boxRight: 708, ink, minFont: WATERMARK_MIN_FONT_PX, maxFont: watermarkMaxFontPx(708) })!;
+    expect(fit.fontSize).toBeCloseTo(183 / ink.width, 1);
+    expect(fit.fontSize).toBeGreaterThan(10);
+    expect(fit.fontSize).toBeLessThan(11.5);
+    const boxRight = 708 - fit.right;
+    const letterRight = boxRight - ink.rightGap * fit.fontSize;
+    const letterLeft = letterRight - ink.width * fit.fontSize;
+    expect(Math.abs(letterRight - 688)).toBeLessThan(0.2);
+    expect(Math.abs(letterLeft - 505)).toBeLessThan(0.2);
+  });
+
+  it("clamps the size (9px minimum, the former width-based size as the maximum) and keeps the right edge", () => {
+    const narrow = fitWatermark({ inkLeft: 300, inkRight: 360, boxRight: 375, ink, minFont: 9, maxFont: watermarkMaxFontPx(375) })!;
+    expect(narrow.fontSize).toBe(9);
+    expect(375 - narrow.right - ink.rightGap * 9).toBeCloseTo(360, 1);
+    const wide = fitWatermark({ inkLeft: 0, inkRight: 1000, boxRight: 1020, ink, minFont: 9, maxFont: watermarkMaxFontPx(708) })!;
+    expect(wide.fontSize).toBeCloseTo(12.74, 2);
+    expect(1020 - wide.right - ink.rightGap * wide.fontSize).toBeCloseTo(1000, 1);
+    expect(watermarkMaxFontPx(1920)).toBe(32);
+    expect(watermarkMaxFontPx(300)).toBe(10);
+  });
+
+  it("does nothing until the group is laid out", () => {
+    expect(fitWatermark({ inkLeft: 0, inkRight: 0, boxRight: 0, ink, minFont: 9, maxFont: 12 })).toBeNull();
+  });
+
+  it("ignores the volume slider sliding out on hover (the group grows to the left)", () => {
+    expect(restInkLeft(441, 76)).toBe(517);
+    expect(restInkLeft(517, 0)).toBe(517);
   });
 });
