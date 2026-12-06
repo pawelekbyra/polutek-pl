@@ -27,6 +27,17 @@ function loadDescription(videoId: string): Promise<Description | null> {
   return request;
 }
 
+/** Starts loading a video's description without showing it (the swipe preview warms its neighbours); resolves when known. */
+export function prefetchVideoDescription(videoId: string): Promise<Description | null> {
+  const known = loaded.get(videoId);
+  return known ? Promise.resolve(known) : loadDescription(videoId);
+}
+
+/** The description if it is already loaded (never fetches). */
+export function peekVideoDescription(videoId: string): Description | undefined {
+  return loaded.get(videoId);
+}
+
 /** Test hook: forget what was loaded. */
 export function __resetVideoDescriptionsForTests() {
   loaded.clear();
