@@ -35,9 +35,9 @@ const hotspotExceptions: Record<string, HotspotException> = {
       "Central icon barrel/component registry; tolerated as pre-existing generated-style UI asset debt after Next 15 recovery, but block further unbounded growth.",
   },
   "app/components/ChannelHome.tsx": {
-    maxLines: 480,
+    maxLines: 495,
     reason:
-      "Watch-page shell; grew by the playlist context (docs/architecture/playlists.md: queue state, shallow switch shared with the sidebar). The queue logic itself lives in app/components/playlists/.",
+      "Watch-page shell; grew by the playlist context (docs/architecture/playlists.md: queue state, shallow switch shared with the sidebar). The queue logic itself lives in app/components/playlists/. The horizontal swipe (WatchSwipe) lives in app/components/channel/swipe/; only its wiring is here.",
   },
   "app/components/Hero.tsx": {
     maxLines: 525,
