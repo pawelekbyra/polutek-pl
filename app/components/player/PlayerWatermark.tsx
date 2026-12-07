@@ -3,10 +3,13 @@
 import { useLayoutEffect, useRef } from "react";
 import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
 import {
+  chipClearanceGap,
   fitWatermark,
+  isWideWatermark,
   restInkLeft,
   textInkPerPx,
   watermarkMaxFontPx,
+  watermarkWideFontPx,
   WATERMARK_MIN_FONT_PX,
   type TextInk,
 } from "./watermark-fit";
@@ -26,6 +29,11 @@ import {
  * `.mc-controls` (`--pp-wm-fit-font`, `--pp-wm-fit-right`; the captions read the font one too). Until the first
  * measurement, and where nothing can be measured, the CSS fallback (width-based size, right-aligned) applies. The
  * horizontal position never changes when the controls hide (the bar box only moves vertically).
+ *
+ * Wide players (owner 2026-12-07: fullscreen letters had shrunk to about 12 px): from 1200 px, or in fullscreen with a
+ * mouse, the letters follow the player height (watermarkWideFontPx) and stick out to the left of the group, the right
+ * edge still on the fullscreen icon. When they then reach over the progress track, `--pp-wm-fit-clear` lifts them
+ * above the time chip riding the playhead (only while the controls are shown; the resting position is unchanged).
  *
  * Decorative only: aria-hidden, no pointer events, not selectable. It is a DOM overlay, so tools that save the HLS
  * segments or record outside the player do not carry it (docs/operations/VIDEO-PIPELINE.md "Znak wodny").
@@ -68,17 +76,23 @@ export function PlayerWatermark() {
       const inkLeft = restInkLeft(left.left, slider ? horizontalExtent(slider) : 0);
       const textInk = measureTextInk();
       if (!textInk) return clear(root);
+      const player = root.getBoundingClientRect();
+      const wide = isWideWatermark({ width: player.width, fullscreen: isFullscreen(root), finePointer: hasFinePointer() });
       const fit = fitWatermark({
         inkLeft,
         inkRight: right.right,
         boxRight: box.getBoundingClientRect().right,
         ink: textInk,
         minFont: WATERMARK_MIN_FONT_PX,
-        maxFont: watermarkMaxFontPx(root.getBoundingClientRect().width),
+        maxFont: watermarkMaxFontPx(player.width),
+        floorFont: wide ? watermarkWideFontPx(player.height) : undefined,
       });
       if (!fit) return clear(root);
       root.style.setProperty("--pp-wm-fit-font", `${fit.fontSize}px`);
       root.style.setProperty("--pp-wm-fit-right", `${fit.right}px`);
+      const clearGap = wide ? chipClearance(box, fit.inkLeft) : 0;
+      if (clearGap > 0) root.style.setProperty("--pp-wm-fit-clear", `${clearGap}px`);
+      else root.style.removeProperty("--pp-wm-fit-clear");
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(apply);
@@ -99,12 +113,14 @@ export function PlayerWatermark() {
     };
     fonts?.addEventListener?.("loadingdone", onFonts);
     void fonts?.ready?.then(onFonts);
+    document.addEventListener("fullscreenchange", schedule);
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
       resize?.disconnect();
       mutations?.disconnect();
       fonts?.removeEventListener?.("loadingdone", onFonts);
+      document.removeEventListener("fullscreenchange", schedule);
       clear(root);
     };
   }, []);
@@ -119,6 +135,37 @@ export function PlayerWatermark() {
 function clear(root: HTMLElement) {
   root.style.removeProperty("--pp-wm-fit-font");
   root.style.removeProperty("--pp-wm-fit-right");
+  root.style.removeProperty("--pp-wm-fit-clear");
+}
+
+function isFullscreen(root: HTMLElement): boolean {
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  return Boolean(el && (el === root || el.contains(root)));
+}
+
+function hasFinePointer(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+}
+
+/**
+ * Baseline gap above the icons that keeps the letters clear of the playhead time chip (0 when the letters end right
+ * of the progress track). The icon top is the row's centre minus half a 20px icon, as in the CSS (--pp-wm-icon-top).
+ */
+function chipClearance(box: HTMLElement, lettersLeft: number): number {
+  const track = box.querySelector<HTMLElement>(".mc-track-area");
+  const chip = box.querySelector<HTMLElement>(".mc-chip--playhead");
+  const bar = box.querySelector<HTMLElement>(".mc-bar");
+  if (!track || !chip || !bar) return 0;
+  const chipRect = chip.getBoundingClientRect();
+  if (chipRect.height === 0) return 0;
+  const barRect = bar.getBoundingClientRect();
+  return chipClearanceGap({
+    lettersLeft,
+    trackRight: track.getBoundingClientRect().right,
+    chipTop: chipRect.top,
+    iconTop: barRect.top + barRect.height / 2 - 10,
+  });
 }
 
 function visibleChildren(group: HTMLElement): HTMLElement[] {

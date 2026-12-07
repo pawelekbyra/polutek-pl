@@ -669,8 +669,10 @@
        fitted letters are about 12px at every player width (the icon group does not grow), and a 9px address on a
        narrow phone keeps the same air as everywhere else. */
     --pp-wm-gap-base: max(var(--pp-wm-fit-font, var(--pp-wm-font)), 12.8px);
-    /* controls visible: letters' baseline -> top of the 20px control icons (9px; more only above 12.8px letters) */
-    --pp-wm-gap-visible: calc(var(--pp-wm-gap-base) * .7);
+    /* controls visible: letters' baseline -> top of the 20px control icons (9px; more only above 12.8px letters).
+       Wide players (fullscreen, owner 2026-12-07) have larger letters that reach over the progress track; there
+       --pp-wm-fit-clear (PlayerWatermark.tsx) lifts them above the time chip riding the playhead. */
+    --pp-wm-gap-visible: max(calc(var(--pp-wm-gap-base) * .7), var(--pp-wm-fit-clear, 0px));
     /* controls hidden: letters' baseline -> the frame's bottom edge (7px; more only above 12.8px letters) */
     --pp-wm-gap-hidden: calc(var(--pp-wm-gap-base) * .55);
     /* text box bottom below the baseline at line-height 1 (Geist: (1em - ascent - descent) / 2 + descent, measured) */
