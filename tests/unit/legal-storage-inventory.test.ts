@@ -41,7 +41,7 @@ describe("cookie and browser-storage inventory (docs/legal/STORAGE-INVENTORY.md)
     for (const name of ["pp.*", "app-language", "__stripe_mid", "__stripe_sid", "g_state"]) {
       expect(inventory).toContain(name);
     }
-    const policy = readFileSync(join(root, "app/components/legal/LegalDocs.tsx"), "utf8");
+    const policy = readFileSync(join(root, "app/components/legal/PrivacyPl.tsx"), "utf8") + readFileSync(join(root, "app/components/legal/PrivacyEn.tsx"), "utf8");
     for (const name of ["app-language", "__stripe_mid", "g_state"]) expect(policy).toContain(name);
   });
 

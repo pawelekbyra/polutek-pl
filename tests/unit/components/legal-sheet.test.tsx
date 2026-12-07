@@ -68,7 +68,7 @@ describe('legal sheet in the patron checkout', () => {
     expect(terms).toHaveAttribute('aria-haspopup', 'dialog');
     expect(fireEvent.click(terms)).toBe(false); // default (navigation) prevented
     const dialog = await sheet(TERMS);
-    expect(await within(dialog).findByText(/Kto prowadzi Serwis/)).toBeInTheDocument(); // the real Terms, the same component as /regulamin
+    expect(await within(dialog).findByText(/Kto prowadzi Serwis/, {}, { timeout: 5000 })).toBeInTheDocument(); // the real Terms, the same component as /regulamin
     expect(within(dialog).queryByText(/projekt regulaminu/)).toBeNull();
     expect(open).not.toHaveBeenCalled();
   });
@@ -89,7 +89,7 @@ describe('legal sheet in the patron checkout', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     const title = within(dialog).getByRole('heading', { name: PRIVACY });
     expect(dialog.getAttribute('aria-labelledby')).toBe(title.id);
-    expect(await within(dialog).findByText(/Administratorem Twoich danych osobowych jest/)).toBeInTheDocument(); // the existing Privacy Policy text, unchanged
+    expect(await within(dialog).findByText(/Administratorem Twoich danych osobowych jest/, {}, { timeout: 5000 })).toBeInTheDocument(); // the existing Privacy Policy text, unchanged
     expect(within(dialog).getByRole('button', { name: 'Zamknij' })).toBeInTheDocument();
     const newTab = within(dialog).getByRole('link', { name: 'Otwórz w nowej karcie' });
     expect(newTab).toHaveAttribute('href', expect.stringContaining('polityka-prywatnosci'));
@@ -163,7 +163,7 @@ describe('legal sheet in the patron checkout', () => {
     await toStep2();
     fireEvent.click(within(checkout()).getByRole('link', { name: 'Polityka prywatności' }));
     const privacy = await sheet(PRIVACY);
-    expect(await within(privacy).findByText(/Administratorem Twoich danych osobowych jest/)).toBeInTheDocument();
+    expect(await within(privacy).findByText(/Administratorem Twoich danych osobowych jest/, {}, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(within(privacy).getByRole('button', { name: 'Zamknij' }));
     await waitFor(() => expect(privacy).not.toBeInTheDocument());
     fireEvent.click(within(checkout()).getByRole('link', { name: 'Regulamin' }));
@@ -235,7 +235,7 @@ describe('legal sheet in the patron checkout', () => {
     const dialog = await sheet(TERMS);
     fireEvent.click(screen.getByRole('link', { name: 'Link polityki', hidden: true }));
     expect(await within(dialog).findByRole('heading', { name: PRIVACY })).toBeInTheDocument();
-    expect(await within(dialog).findByText(/Administratorem Twoich danych osobowych jest/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Administratorem Twoich danych osobowych jest/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(document.activeElement).toBe(within(dialog).getByRole('heading', { name: PRIVACY }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

@@ -82,11 +82,7 @@ const hotspotExceptions: Record<string, HotspotException> = {
     maxLines: 500,
     reason: knownUiHotspotReason,
   },
-  "app/components/legal/LegalDocs.tsx": {
-    maxLines: 660,
-    reason:
-      "Pre-existing large PL/EN regulamin/polityka-prywatnosci legal-copy component, already over the source budget before this file was touched for --chan-* token cleanup; tracked for a split by document/locale before launch certification.",
-  },
+
 };
 
 type Violation = {
