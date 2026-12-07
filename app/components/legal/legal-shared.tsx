@@ -100,9 +100,9 @@ export function CookieName({ children }: { children: React.ReactNode }) {
   return <code className="rounded bg-[var(--chan-ink)]/5 px-1 text-[13px]">{children}</code>;
 }
 
-export const TABLE = 'w-full border-collapse text-left text-[14px] leading-[1.5]';
-export const TH = 'border-b-2 border-[var(--chan-ink)]/15 py-2 pr-3 align-bottom font-black text-[var(--chan-ink)]';
-export const TD = 'border-b border-[var(--chan-ink)]/10 py-2 pr-3 align-top';
+export const TABLE = 'w-full border-collapse text-left text-[13px] leading-[1.5] sm:text-[14px]';
+export const TH = 'border-b-2 border-[var(--chan-ink)]/15 py-2 pr-3 align-bottom font-black text-[var(--chan-ink)] last:pr-0';
+export const TD = 'border-b border-[var(--chan-ink)]/10 py-2 pr-3 align-top hyphens-auto last:pr-0';
 
 /** One row of the "purpose → legal basis → how long" table. */
 export function PurposeRow({ purpose, basis, period }: { purpose: React.ReactNode; basis: React.ReactNode; period: React.ReactNode }) {
