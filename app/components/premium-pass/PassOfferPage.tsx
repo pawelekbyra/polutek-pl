@@ -159,7 +159,7 @@ export default async function PassOfferPage({ params }: PassOfferPageProps) {
               </details>
               <details>
                 <summary>{tx("Czy mogę odstąpić od umowy?", "Can I withdraw from the contract?")}</summary>
-                <p>{tx("Prosisz o dostęp od razu, więc po rozpoczęciu oglądania tracisz prawo odstąpienia (treści cyfrowe). Zapytamy o zgodę w kasie.", "You ask for access right away, so once you start watching you lose the right to withdraw (digital content). We ask for your consent at checkout.")}</p>
+                <p>{tx("Tak, w ciągu 14 dni od zakupu, bez podawania przyczyny. Ponieważ prosisz o dostęp od razu, zapłacisz tylko za dni, w których Premium było aktywne, a resztę zwrócimy.", "Yes, within 14 days of purchase, without giving a reason. Because you ask for access right away, you pay only for the days on which Premium was active and we refund the rest.")}</p>
               </details>
               <details>
                 <summary>{tx("Kontakt", "Contact")}</summary>

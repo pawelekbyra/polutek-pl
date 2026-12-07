@@ -29,7 +29,7 @@ export const ROUTES = {
   subscriptions: { pl: "/subskrypcje", en: "/en/subscriptions" },
   // The signed-in viewer's full notification inbox.
   notifications: { pl: "/powiadomienia", en: "/en/notifications" },
-  // patron zone (docs/architecture/patron-zone.md): the demo pass offer and its draft terms (noindex, 404 when off).
+  // patron zone (docs/architecture/patron-zone.md): the pass offer and its key-rules summary (noindex, 404 when off).
   // (No "js" in these paths: the middleware matcher skips every path containing "js", see the PR notes.)
   pass: { pl: "/premium", en: "/en/premium" },
   passTerms: { pl: "/regulamin-premium", en: "/en/premium-terms" },

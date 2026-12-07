@@ -16,7 +16,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: 'Regulamin serwisu WWW.PAWELPERFECT.COM',
-  description: 'Regulamin serwisu WWW.PAWELPERFECT.COM: zasady korzystania, dobrowolne wsparcie Twórcy, reklamacje.',
+  description: 'Regulamin serwisu WWW.PAWELPERFECT.COM: konto i zasady korzystania, Premium, odstąpienie od umowy, reklamacje.',
   alternates: getLocaleAlternates('pl', 'terms', { baseUrl: getBaseUrl() }),
 };
 

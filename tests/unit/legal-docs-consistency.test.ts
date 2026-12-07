@@ -40,7 +40,7 @@ describe('legal documents consistency', () => {
       const rendered = text(Doc);
       expect(rendered, name).toContain('Paweł Perfect Inc.');
       expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
-      expect(rendered, name).not.toMatch(/Złota 75|00-819|osoba fizyczna|private individual/);
+      expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
       expect(rendered, name).not.toMatch(/Kutashi|LLC ID|EIN\b/);
     }
@@ -85,13 +85,13 @@ describe('legal documents consistency', () => {
 
     const pl = text(PolitykaContent);
     expect(pl).toContain(`niepotwierdzonym e-mailem usuwamy po ${UNVERIFIED_ACCOUNT_RETENTION_DAYS} dniach`);
-    expect(pl).toContain(`usuniętego komentarza po ${AUTHOR_DELETED_COMMENT_RETENTION_DAYS} dniach`);
+    expect(pl).toContain(`usuniętego komentarza kasujemy po ${AUTHOR_DELETED_COMMENT_RETENTION_DAYS} dniach`);
     expect(pl).toContain('sesja logowania wygasa po 30 dniach');
     expect(pl).toContain('pp.*: logowanie, do 30 dni');
 
     const en = text(PrivacyContentEn);
-    expect(en).toContain(`unconfirmed email after ${UNVERIFIED_ACCOUNT_RETENTION_DAYS} days`);
-    expect(en).toContain(`deleted comment after ${AUTHOR_DELETED_COMMENT_RETENTION_DAYS} days`);
+    expect(en).toContain(`unconfirmed email is deleted after ${UNVERIFIED_ACCOUNT_RETENTION_DAYS} days`);
+    expect(en).toContain(`deleted comment is erased after ${AUTHOR_DELETED_COMMENT_RETENTION_DAYS} days`);
     expect(en).toContain('sign-in session expires after 30 days');
     expect(en).toContain('pp.*: sign-in, up to 30 days');
   });
@@ -104,14 +104,14 @@ describe('legal documents consistency', () => {
   it('the IP / browser-data period in the policy is the one the retention cron enforces', () => {
     expect(TECHNICAL_DATA_RETENTION_DAYS).toBe(90);
     expect(text(PolitykaContent)).toContain(
-      `Adres IP i dane przeglądarki zapisane w naszej bazie usuwamy po ${TECHNICAL_DATA_RETENTION_DAYS} dniach`,
+      `adres IP i dane przeglądarki zapisane w naszej bazie usuwamy po ${TECHNICAL_DATA_RETENTION_DAYS} dniach`,
     );
     expect(text(PrivacyContentEn)).toContain(
-      `We erase IP addresses and browser data stored in our database after ${TECHNICAL_DATA_RETENTION_DAYS} days`,
+      `we erase IP addresses and browser data stored in our database after ${TECHNICAL_DATA_RETENTION_DAYS} days`,
     );
     // Expired sessions and e-mail links are deleted daily (prune-expired-auth), account deletion erases comment text.
-    expect(text(PolitykaContent)).toContain('wygasłe sesje i linki z e-maili kasujemy codziennie');
-    expect(text(PrivacyContentEn)).toContain('expired sessions and email links are erased daily');
+    expect(text(PolitykaContent)).toContain('Wygasłe sesje i linki z e-maili kasujemy codziennie');
+    expect(text(PrivacyContentEn)).toContain('Expired sessions and email links are erased daily');
     expect(text(PolitykaContent)).toContain('treść Twoich komentarzy');
     expect(text(PrivacyContentEn)).toContain('the text of your comments');
   });
@@ -120,13 +120,13 @@ describe('legal documents consistency', () => {
     expect(TELEMETRY_RAW_RETENTION_DAYS).toBe(90);
     expect(TELEMETRY_AGGREGATE_RETENTION_MONTHS).toBe(25);
     const pl = text(PolitykaContent);
-    expect(pl).toContain(`zdarzenia statystyczne po ${TELEMETRY_RAW_RETENTION_DAYS} dniach`);
-    expect(pl).toContain(`dzienne zestawienia statystyk po ${TELEMETRY_AGGREGATE_RETENTION_MONTHS} miesiącach`);
+    expect(pl).toContain(`zdarzenia statystyczne – ${TELEMETRY_RAW_RETENTION_DAYS} dni`);
+    expect(pl).toContain(`dzienne zestawienia – ${TELEMETRY_AGGREGATE_RETENTION_MONTHS} miesięcy`);
     expect(pl).toContain('Global Privacy Control lub Do Not Track');
-    expect(pl).toContain('Statystyki z § 2 działają bez cookies i bez pamięci przeglądarki');
+    expect(pl).toContain('Statystyki z pkt 2 działają bez cookies i bez pamięci przeglądarki');
     const en = text(PrivacyContentEn);
-    expect(en).toContain(`statistics events after ${TELEMETRY_RAW_RETENTION_DAYS} days`);
-    expect(en).toContain(`daily statistics summaries after ${TELEMETRY_AGGREGATE_RETENTION_MONTHS} months`);
+    expect(en).toContain(`statistics events – ${TELEMETRY_RAW_RETENTION_DAYS} days`);
+    expect(en).toContain(`daily summaries – ${TELEMETRY_AGGREGATE_RETENTION_MONTHS} months`);
     expect(en).toContain('Global Privacy Control or Do Not Track');
     expect(en).toContain('without cookies and without browser storage');
   });
@@ -143,15 +143,61 @@ describe('legal documents consistency', () => {
     ] as const) {
       const a = html(pl);
       const b = html(en);
-      for (const tag of ['section', 'li', 'p', 'code', 'a']) {
+      for (const tag of ['section', 'h2', 'h3', 'li', 'p', 'code', 'a', 'strong', 'table', 'tr', 'td']) {
         expect(count(b, tag), `${en.name} <${tag}>`).toBe(count(a, tag));
       }
     }
   });
 
-  it('the privacy policy does not describe support as buying access or mention complaints handling', () => {
+  it('the privacy policy does not describe a tip as buying access', () => {
     for (const [name, Doc] of Object.entries(POLICIES)) {
-      expect(text(Doc), name).not.toMatch(/obsługa dostępu|handling access|reklamacj|complaint handling/i);
+      expect(text(Doc), name).not.toMatch(/obsługa dostępu|handling access/i);
     }
+  });
+
+  it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com', () => {
+    // Owner decision 2026-12-07: NIP 0000000000 / REGON 000000000 in the TEXT of the legal documents only.
+    for (const [name, Doc] of Object.entries(DOCS)) {
+      const rendered = text(Doc);
+      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
+      expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
+      expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
+      expect(rendered, name).not.toMatch(/Twórc|the Creator/);
+    }
+  });
+
+  it('the Terms bold the key consumer promises (PL and EN)', () => {
+    const pl = html(RegulaminContent);
+    for (const phrase of [
+      'Premium nie odnawia się automatycznie.',
+      'w ciągu 14 dni od jej zawarcia',
+      'Brak odpowiedzi w tym terminie oznacza uznanie reklamacji.',
+      'odstąpienie jest w pełni bezpłatne',
+    ]) expect(pl).toContain(`<strong>${phrase}</strong>`);
+    const en = html(TermsContentEn);
+    for (const phrase of [
+      'Premium does not renew automatically.',
+      'within 14 days of its conclusion',
+      'No reply within this period means the complaint is accepted.',
+      'withdrawal is completely free of charge',
+    ]) expect(en).toContain(`<strong>${phrase}</strong>`);
+  });
+
+  it("the Terms have the 20 paragraphs of the owner's final text, in six chapters, effective from the legal version date", () => {
+    for (const Doc of [RegulaminContent, TermsContentEn]) {
+      const markup = html(Doc);
+      expect(count(markup, 'h2'), Doc.name).toBe(6);
+      expect(count(markup, 'h3'), Doc.name).toBe(20);
+    }
+    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 7 grudnia 2026 r.');
+    expect(text(TermsContentEn)).toContain('These Terms are effective as of 7 December 2026.');
+  });
+
+  it('the privacy policy has the eleven sections, the backup period and the supervisory authority address', () => {
+    for (const [name, Doc] of Object.entries(POLICIES)) expect(count(html(Doc), 'section'), name).toBe(11);
+    expect(text(PolitykaContent)).toContain('kopie kasujemy automatycznie po 30 dniach');
+    expect(text(PrivacyContentEn)).toContain('backups are deleted automatically after 30 days');
+    expect(text(PolitykaContent)).toContain('ul. Stawki 2, 00-193 Warszawa');
+    expect(text(PrivacyContentEn)).toContain('ul. Stawki 2, 00-193 Warszawa');
   });
 });

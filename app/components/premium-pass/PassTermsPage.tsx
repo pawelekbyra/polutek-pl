@@ -1,6 +1,6 @@
-// patron zone (docs/architecture/patron-zone.md): the DRAFT "Premium Zone Terms" page.
-// A short list of what the patron zone is; the real terms come with a lawyer before the first real sale. 404 when the
-// patron zone is invisible to the viewer. The site's real legal documents (LegalDocs.tsx) do not change.
+// patron zone (docs/architecture/patron-zone.md): the "Premium: key rules" page (/regulamin-premium).
+// A short summary of the Premium rules; the binding text is the Terms of Service (LegalDocs.tsx, chapters III-IV). 404
+// when the patron zone is invisible to the viewer.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
