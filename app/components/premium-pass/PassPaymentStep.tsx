@@ -63,7 +63,7 @@ export function PassConsent({
       <div className={cn(styles.consent, errors.waiver && styles.consentError)}>
         <input ref={waiverRef} id={`${ids}-waiver`} type="checkbox" checked={value.waiver} onChange={(e) => onChange({ ...value, waiver: e.target.checked })} aria-invalid={errors.waiver || undefined} aria-describedby={errors.waiver ? `${ids}-waiver-error` : undefined} />
         <label htmlFor={`${ids}-waiver`}>
-          {tx("Chcę dostępu od razu. Wiem, że gdy zacznę oglądać, tracę prawo odstąpienia od umowy.", "I want access right away. I understand that once I start watching, I lose my right to withdraw.")}
+          {tx("Chcę dostępu od razu. Wiem, że jeśli odstąpię od umowy w ciągu 14 dni, zapłacę za dni, w których Premium było aktywne.", "I want access right away. I understand that if I withdraw within 14 days, I pay for the days on which Premium was active.")}
         </label>
         {errors.waiver && <p id={`${ids}-waiver-error`} className={styles.error}>{consentError}</p>}
       </div>

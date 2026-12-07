@@ -7,8 +7,12 @@ import { PATRON_CURRENCIES, PATRON_CURRENCY, PATRON_MAX_AHEAD_DAYS, PLAN_DURATIO
 export const PASS_METHODS = ["blik", "card", "apple_pay", "google_pay", "p24"] as const;
 export type PassMethod = (typeof PASS_METHODS)[number];
 
-/** The draft terms version recorded with the consent (the real terms come with a lawyer, plan section 9). */
-export const PASS_TERMS_VERSION = "patron-2026-10-draft";
+/**
+ * The Premium rules version recorded with the checkout consents. Since 2026-12-07 the binding Premium rules are the
+ * chapters III-IV of the Terms of Service (LEGAL_DOCUMENTS_VERSION, lib/legal/version.ts); "patron-2026-10-draft" was
+ * the earlier draft, still found in older payments.
+ */
+export const PASS_TERMS_VERSION = "patron-2026-12-07";
 
 const consents = z.object({ termsVersion: z.string(), waiverAt: z.string().datetime() });
 

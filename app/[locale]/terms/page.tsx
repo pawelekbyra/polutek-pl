@@ -18,7 +18,7 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: 'Terms of Service — WWW.PAWELPERFECT.COM',
-  description: 'Terms of Service for WWW.PAWELPERFECT.COM: usage rules, voluntary support for the Creator, complaints.',
+  description: 'Terms of Service for WWW.PAWELPERFECT.COM: account and usage rules, Premium, withdrawal, complaints.',
   alternates: getLocaleAlternates('en', 'terms', { baseUrl: getBaseUrl() }),
 };
 

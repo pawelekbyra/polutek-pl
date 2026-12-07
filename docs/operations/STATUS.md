@@ -47,7 +47,7 @@ Sprawdzone na serwerze 2026-12-02 (tylko odczyty); przed poleganiem na tym bloku
 
 ## Czeka na właściciela
 
-1. **Prawnik:** regulamin, polityka prywatności i `/regulamin-premium` zgodne z płatnym Premium (szkice: `docs/legal/`), analityka bez zgody (EDPB 2/2023, art. 399 PKE). Warunek sprzedaży Premium na żywo.
+1. **Prawnik:** nowy Regulamin (tekst właściciela, obowiązuje od 2026-12-07) i przepisana polityka prywatności są w serwisie; do przeglądu prawnika razem z analityką bez zgody (EDPB 2/2023, art. 399 PKE). Regulamin obiecuje kilka funkcji, których jeszcze nie ma (wybór aktywacji po 14 dniach, „Odstąp od umowy” w koncie, wzór formularza odstąpienia w mailu, „Zgłoś” bez konta, formularz reklamacji, najniższa cena z 30 dni, faktura na żądanie w kasie, automatyczne wydłużenie Premium po awarii, uprzedzenie o aktywnym Premium przy usuwaniu konta, wiadomość o zmianie regulaminu do wszystkich kont) i nie opisuje napiwków. Warunek sprzedaży Premium na żywo.
 2. **Sprzedaż Premium na prawdziwych kluczach:** nie przed 1.01.2027, po warunkach z [`DECYZJE-PRODUKTOWE.md`](DECYZJE-PRODUKTOWE.md); osobna zgoda.
 3. **2FA i klucze:** TOTP/passkey na kontach (strona, Cloudflare, GitHub, Google, Stripe, PP Support). Klucz prywatny `age` leży dziś na serwerze (`/root/.ai-secrets/age/`) i w dwóch kopiach na komputerze właściciela; zalecana dodatkowa kopia **offline** w menedżerze haseł ([`RESTORE.md`](../../deploy/serwerek/RESTORE.md)).
 4. **Rotacja sekretów** (część kluczy przechodziła przez wiele sesji agentów): plan i okno do ustalenia.

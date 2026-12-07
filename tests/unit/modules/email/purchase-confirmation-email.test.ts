@@ -1,7 +1,7 @@
 /**
  * "Potwierdzenie zakupu" (Premium purchase confirmation): the content a consumer needs to be told after paying so the
- * right of withdrawal can lapse (order number, service, price, date, consent to immediate performance and the loss of
- * the right, link to the terms) and the way the mail is handed to the transport. Pure builder + a mocked transport.
+ * contract is confirmed on a durable medium (order number, service, price, date, the request for activation right away
+ * and the right of withdrawal with a proportional charge, § 11 of the Terms; links to the terms) and the way the mail is handed to the transport. Pure builder + a mocked transport.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,8 +50,11 @@ describe('buildPurchaseConfirmationEmail (Polish)', () => {
     expect(body).toContain('sprzedawca jest zwolniony z VAT');
     expect(body).toContain('26.11.2026, 10:30'); // Warsaw time, not UTC
     expect(body).toContain('Paweł Perfect');
-    expect(body).toContain('wyraźną zgodę na rozpoczęcie świadczenia');
-    expect(body).toContain('tracisz prawo odstąpienia od umowy');
+    expect(body).toContain('wyraźnie poprosiłeś(-aś) o aktywację Premium od razu');
+    expect(body).toContain('Nadal możesz odstąpić od umowy w ciągu 14 dni');
+    expect(body).toContain('Zapłacisz wtedy tylko za dni, w których Premium było aktywne');
+    expect(body).not.toContain('tracisz prawo odstąpienia');
+    expect(body).not.toContain('art. 38');
     expect(body).toContain('26.11.2026, 10:28'); // the moment of the consent
     expect(html).toContain('href="https://www.pawelperfect.com/pl/regulamin-premium"'); // explicit language: a Polish buyer with an English browser still gets Polish terms
     expect(html).toContain('href="https://www.pawelperfect.com/pl/regulamin"');
@@ -63,9 +66,9 @@ describe('buildPurchaseConfirmationEmail (Polish)', () => {
 
   it('no consent recorded: does not claim one, tells the buyer the 14 days still apply', () => {
     const body = text(buildPurchaseConfirmationEmail({ ...base, waiverAt: null }).html);
-    expect(body).not.toContain('wyraziłeś(-aś) wyraźną zgodę');
-    expect(body).not.toContain('tracisz prawo odstąpienia');
-    expect(body).toContain('Nie odnotowaliśmy Twojej zgody');
+    expect(body).not.toContain('wyraźnie poprosiłeś(-aś)');
+    expect(body).toContain('Nie odnotowaliśmy Twojej prośby o aktywację od razu');
+    expect(body).toContain('bezpłatne prawo odstąpienia');
     expect(body).toContain('14 dni');
   });
 
@@ -106,16 +109,17 @@ describe('buildPurchaseConfirmationEmail (English)', () => {
     expect(body).toContain('PLN');
     expect(body).toContain('exempt from VAT');
     expect(body).toContain('26/11/2026');
-    expect(body).toContain('express consent');
-    expect(body).toContain('you lose your right to withdraw');
+    expect(body).toContain('expressly asked for Premium to be activated right away');
+    expect(body).toContain('You can still withdraw from the contract within 14 days');
+    expect(body).not.toContain('lose your right to withdraw');
     expect(html).toContain('href="https://www.pawelperfect.com/en/premium-terms"');
     expect(html).toContain('href="https://www.pawelperfect.com/en/terms"');
   });
 
   it('no consent recorded: says the right of withdrawal remains', () => {
     const body = text(buildPurchaseConfirmationEmail({ ...base, language: 'en', waiverAt: null }).html);
-    expect(body).toContain('We have no record of your consent');
-    expect(body).not.toContain('you lose your right to withdraw');
+    expect(body).toContain('We have no record of your request for activation right away');
+    expect(body).toContain('free of charge within 14 days');
   });
 });
 

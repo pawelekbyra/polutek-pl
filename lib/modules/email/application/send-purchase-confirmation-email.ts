@@ -4,12 +4,12 @@ import { escapeHtml } from "../domain/email-content";
 import { sendEmail } from "../infrastructure/resend-email.transport";
 
 /**
- * "Potwierdzenie zakupu" (purchase confirmation) for a Premium payment. A consumer loses the 14-day right of
- * withdrawal for digital content only when the seller, after the purchase, confirms on a durable medium that the
- * contract was concluded, what was bought, that the consumer expressly agreed to immediate performance and was
- * informed about losing the right (art. 38 pkt 13 and art. 21 ustawy o prawach konsumenta). This mail is that
- * confirmation, so the text is fixed code (not an admin-editable template) and carries: order number, service,
- * price, date, the consent, the link to the terms.
+ * "Potwierdzenie zakupu" (purchase confirmation) for a Premium payment, the durable-medium confirmation of the contract
+ * (art. 21 ustawy o prawach konsumenta). Since the Terms of 2026-12-07 (§ 11) the buyer KEEPS the 14-day right of
+ * withdrawal: a buyer who expressly asked for activation right away pays only for the days Premium was active
+ * (proportional charge, art. 35 ustawy o prawach konsumenta); without that request the withdrawal is free. The mail says
+ * which of the two applies. The text is fixed code (not an admin-editable template) and carries: order number, service,
+ * price, date, the activation request, the links to the terms.
  *
  * Service mail: no unsubscribe link (payment mail never has one). The pure builder is separate from the sender so it
  * is trivially testable; the once-per-payment guarantee lives in the payments module (send-purchase-confirmation).
@@ -32,7 +32,7 @@ export type PurchaseConfirmationEmailInput = {
   currency: string;
   /** When the payment was confirmed. */
   paidAt: Date;
-  /** When the buyer ticked the consent to immediate performance (`Payment.metadata.consents.waiverAt`); null = none recorded. */
+  /** When the buyer ticked "access right away" (`Payment.metadata.consents.waiverAt`); null = none recorded. */
   waiverAt: Date | null;
   /** The seller is exempt from VAT (lib/config/vat.ts): the price is final, with no VAT shown. */
   vatExempt: boolean;
@@ -95,11 +95,11 @@ export function buildPurchaseConfirmationEmail(input: PurchaseConfirmationEmailI
 
   const consent = input.waiverAt
     ? pl
-      ? `<p>Przed zapłatą wyraziłeś(-aś) wyraźną zgodę na rozpoczęcie świadczenia usługi (dostępu do treści cyfrowych) przed upływem terminu na odstąpienie od umowy (zgoda z ${escapeHtml(formatDateTime(input.waiverAt, "pl"))}). Zostałeś(-aś) poinformowany(-a), że po rozpoczęciu świadczenia tracisz prawo odstąpienia od umowy (art. 38 pkt 13 ustawy o prawach konsumenta). Dostęp został uruchomiony po potwierdzeniu płatności.</p>`
-      : `<p>Before paying you gave your express consent to the service (access to digital content) starting before the withdrawal period ends (consent given ${escapeHtml(formatDateTime(input.waiverAt, "en"))}). You were informed that once performance has begun you lose your right to withdraw from the contract (art. 38 point 13 of the Polish Consumer Rights Act). Access was activated once the payment was confirmed.</p>`
+      ? `<p>Przed zapłatą wyraźnie poprosiłeś(-aś) o aktywację Premium od razu (${escapeHtml(formatDateTime(input.waiverAt, "pl"))}), więc dostęp został uruchomiony po potwierdzeniu płatności. Nadal możesz odstąpić od umowy w ciągu 14 dni od jej zawarcia, bez podawania przyczyny. Zapłacisz wtedy tylko za dni, w których Premium było aktywne, a resztę pieniędzy zwrócimy w ciągu 14 dni (§ 11 Regulaminu serwisu). Aby odstąpić, odpowiedz na tę wiadomość.</p>`
+      : `<p>Before paying you expressly asked for Premium to be activated right away (${escapeHtml(formatDateTime(input.waiverAt, "en"))}), so access was activated once the payment was confirmed. You can still withdraw from the contract within 14 days of concluding it, without giving a reason. You then pay only for the days on which Premium was active, and we refund the rest within 14 days (§ 11 of the Terms of Service). To withdraw, reply to this message.</p>`
     : pl
-      ? "<p>Nie odnotowaliśmy Twojej zgody na natychmiastowe rozpoczęcie świadczenia, więc przysługuje Ci prawo odstąpienia od umowy w ciągu 14 dni od jej zawarcia. Aby z niego skorzystać, odpowiedz na tę wiadomość.</p>"
-      : "<p>We have no record of your consent to immediate performance, so you keep the right to withdraw from the contract within 14 days of concluding it. To use it, reply to this message.</p>";
+      ? "<p>Nie odnotowaliśmy Twojej prośby o aktywację od razu, więc przysługuje Ci bezpłatne prawo odstąpienia od umowy w ciągu 14 dni od jej zawarcia. Aby z niego skorzystać, odpowiedz na tę wiadomość.</p>"
+      : "<p>We have no record of your request for activation right away, so you keep the right to withdraw from the contract free of charge within 14 days of concluding it. To use it, reply to this message.</p>";
 
   const html =
     test +
@@ -111,9 +111,9 @@ export function buildPurchaseConfirmationEmail(input: PurchaseConfirmationEmailI
     row(pl ? "Data płatności" : "Payment date", formatDateTime(input.paidAt, input.language)) +
     row(pl ? "Sprzedawca" : "Seller", input.sellerName) +
     `</table>` +
-    `<p><strong>${pl ? "Natychmiastowe świadczenie i prawo odstąpienia" : "Immediate performance and the right of withdrawal"}</strong></p>` +
+    `<p><strong>${pl ? "Aktywacja od razu i prawo odstąpienia" : "Activation right away and the right of withdrawal"}</strong></p>` +
     consent +
-    `<p>${pl ? "Regulamin Premium" : "Premium terms"}: ${link(termsUrl)}<br>${pl ? "Regulamin serwisu" : "Terms of Service"}: ${link(siteTermsUrl)}</p>` +
+    `<p>${pl ? "Najważniejsze zasady Premium" : "Premium key rules"}: ${link(termsUrl)}<br>${pl ? "Regulamin serwisu" : "Terms of Service"}: ${link(siteTermsUrl)}</p>` +
     `<p style="color:#666666">${pl ? "To potwierdzenie zachowaj. W razie pytań odpowiedz na tę wiadomość i podaj numer zamówienia." : "Please keep this confirmation. If you have questions, reply to this message and quote the order number."}</p>`;
 
   return { subject, html };
