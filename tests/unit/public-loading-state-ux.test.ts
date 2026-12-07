@@ -14,7 +14,7 @@ describe("public loading/access state UX contracts", () => {
     // The pre-mount frame shows the same dark start-up frame, never an empty box or a second
     // loader card (rendered behaviour: tests/unit/components/video-player-page-reveal.test.tsx).
     expect(player).toContain("if (!isMounted || isLoading) {");
-    expect(player).toContain("<PlayerStartLoading />");
+    expect(player).toContain("<PlayerStartLoading");
     expect(player).not.toContain("<PlayerLoadingState");
   });
 
@@ -51,7 +51,7 @@ describe("public loading/access state UX contracts", () => {
     }
 
     expect(player).toContain("<MediaProvider>");
-    expect(player).toContain("<PolutekControls />");
+    expect(player).toContain("<PolutekControls quietStart={autoPlayWanted} />");
 
     // The old "polutek-player-*" class names/pixel values below were replaced wholesale
     // by the "mc-*" (media-chrome style) rewrite in app/globals.css — confirmed via grep

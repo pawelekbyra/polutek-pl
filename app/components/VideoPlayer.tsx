@@ -36,6 +36,7 @@ import { useOptionalTx } from "@/lib/i18n/language-context";
 import { announceVideoEnded } from './playlists/video-ended-event';
 import { ChaptersParts } from './player/chapters/ChaptersParts';
 import { CHAPTER_KEY_SHORTCUTS } from './player/chapters/chapter-keys';
+import { clearSwipeHandoff, takeSwipeHandoff } from './channel/swipe/swipe-handoff';
 
 // The player is on the home page above the fold: start fetching hls.js (our own chunk) right
 // away, so it is ready before the playback plan arrives and the stream is never fetched twice
@@ -152,6 +153,8 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     // overlay must stay until a frame actually renders, or the gap shows as a black
     // flash. `hasRenderedFrame` tracks the real first frame (`playing` / time > 0).
     const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
+    // Opened by a swipe: the neighbour's picture (its first frame) stands in for black until the first frame of the live stream.
+    const [handoffPoster] = useState(() => takeSwipeHandoff(video.id));
     const [autoPlayFailed, setAutoPlayFailed] = useState(false);
     // True once the browser has buffered at least TARGET_BUFFER_SECONDS of video.
     // The preloader waits for this alongside the first rendered frame so the page
@@ -415,7 +418,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     if (!isMounted || isLoading) {
         return (
             <div className="relative h-full w-full">
-                <PlayerStartLoading />
+                <PlayerStartLoading poster={handoffPoster} />
             </div>
         );
     }
@@ -563,6 +566,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                             setIsPlaying(true);
                             setHasStartedPlayback(true);
                             setHasRenderedFrame(true);
+                            clearSwipeHandoff(video.id);
                             recoveryAttemptedRef.current = false;
                             qoe.playing();
                             // Safety net: a start position not applied yet (late saved position, gate left).
@@ -600,14 +604,14 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                             ))}
                         </MediaProvider>
                         <ChaptersParts videoId={video.id} chapters={playerConfig?.chapters} />
-                        {(playerConfig ? playerConfig.controls : true) && <PolutekControls />}
+                        {(playerConfig ? playerConfig.controls : true) && <PolutekControls quietStart={autoPlayWanted} />}
                     </MediaPlayer>
                     {!bufferingOverlayTimedOut && (
                         // Same dark start-up frame the access check showed, so the handoff from
                         // PremiumWrapper to the mounted player is seamless; it fades out on the
                         // first real frame instead of cutting away.
                         <div className="absolute inset-0 z-30 pointer-events-none">
-                            <PlayerStartLoading hidden={startOverlayHidden} ready={canPlay} />
+                            <PlayerStartLoading hidden={startOverlayHidden} ready={canPlay} poster={handoffPoster} />
                         </div>
                     )}
                     <UnmuteHint visible={isPlaying && muted && !userMuted} onUnmute={handleUnmuteHint} />
