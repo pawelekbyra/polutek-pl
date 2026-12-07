@@ -19,7 +19,7 @@ describe("accessibility audit fixes: focus and announcements (static)", () => {
     expect(home).toMatch(/role="status" aria-live="polite" aria-atomic="true" className="sr-only"/);
     expect(home).toContain('document.getElementById("video-title")');
     expect(home).toContain("focusTitleRef.current = !auto");
-    expect(read("app/components/Hero.tsx")).toMatch(/<h1 id=\{ghostPlayer \? undefined : "video-title"\} tabIndex=\{-1\}/);
+    expect(read("app/components/Hero.tsx")).toMatch(/<h1 id="video-title" tabIndex=\{-1\}/);
     // Automatic hand-over in a playlist never moves the focus.
     expect(read("app/components/playlists/PlaylistQueuePanel.tsx")).toContain("onAdvance={(index) => select(index, true)}");
   });

@@ -23,13 +23,10 @@ interface PlayerLoadingStateProps {
 export function PlayerStartLoading({
   hidden = false,
   ready = false,
-  poster = null,
 }: {
   hidden?: boolean;
   /** The media can already play: keep the plain dark frame, never show the spinner. */
   ready?: boolean;
-  /** A picture of this video left by the swipe's ghost page (channel/swipe/swipe-handoff.ts): shown instead of black. */
-  poster?: string | null;
 }) {
   const tx = useOptionalTx();
   return (
@@ -45,10 +42,6 @@ export function PlayerStartLoading({
       aria-hidden={hidden || undefined}
       data-testid="player-start-loading"
     >
-      {poster ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a data URL or the very URL the ghost already loaded
-        <img src={poster} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full object-contain" />
-      ) : null}
       <div className="polutek-start-loader-spinner mc-spinner" aria-hidden="true">
         <SpinnerArcIcon className="mc-spinner-arc" />
       </div>

@@ -1,5 +1,5 @@
 /**
- * Quiet start of the player controls: a video that starts by itself (the page opened, reloaded, or switched by a swipe)
+ * Quiet start of the player controls: a video that starts by itself (the page opened, reloaded, or switched to another video)
  * shows NO controls from its first frame, only the site address on the bottom edge. They come on the viewer's first
  * action on the player (tap or click, key, focus, mouse move) and then hide after the usual idle time, exactly as before.
  *

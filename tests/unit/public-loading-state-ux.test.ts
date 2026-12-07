@@ -14,7 +14,7 @@ describe("public loading/access state UX contracts", () => {
     // The pre-mount frame shows the same dark start-up frame, never an empty box or a second
     // loader card (rendered behaviour: tests/unit/components/video-player-page-reveal.test.tsx).
     expect(player).toContain("if (!isMounted || isLoading) {");
-    expect(player).toContain("<PlayerStartLoading");
+    expect(player).toContain("<PlayerStartLoading />");
     expect(player).not.toContain("<PlayerLoadingState");
   });
 
