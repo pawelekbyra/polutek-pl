@@ -34,7 +34,6 @@ import { TIP_GATE_ENABLED } from "./channel/tip-gate";
 import { fetchPassStatus } from "./premium-pass/usePremiumPass";
 import { getVideoDisplayTitle } from "@/lib/video-title-overrides";
 import { useVideoDescription } from "./video/useVideoDescription";
-import { WatchSwipe } from "./channel/swipe/WatchSwipe";
 
 const SupportModal = dynamic(() => import("./channel/SupportModal"), { ssr: false });
 
@@ -134,8 +133,6 @@ function ChannelHomeContent({
   // Playlist context stays until the viewer picks a video outside the playlist.
   const [closedQueueSlug, setClosedQueueSlug] = useState<string | null>(null);
   const queue = playlistQueue && playlistQueue.slug !== closedQueueSlug ? playlistQueue : null;
-  // The panel's own list (it loads it once); the horizontal swipe walks the same videos in the same order.
-  const [swipeLayout, setSwipeLayout] = useState<SidebarLayout | null>(initialSidebarLayout ?? null);
   const [selectionState, setSelectionState] = useState<ChannelViewState>(() => ({
     routeVideoId: currentVideoId,
     selectedVideoId: currentVideoId,
@@ -166,8 +163,6 @@ function ChannelHomeContent({
   const serverInteractionVideoId = resolveVideoId(currentVideoId);
   const activeTab = selectionState.activeTab;
   const preloader = useAppPreload();
-  // The video opened by the last swipe: its page was on screen as the ghost, so it appears without the enter animation.
-  const [swipedVideoId, setSwipedVideoId] = useState<string | null>(null);
   useNotificationVideoNavigation({ videos: [mainVideo, extraVideo, ...allVideos], language, onSelect: (id, comment) => {
     focusTitleRef.current = !comment;
     if (queue) setClosedQueueSlug(queue.slug);
@@ -316,7 +311,7 @@ function ChannelHomeContent({
 
   // Sidebar intent warms playback and comments. A deliberate pick starts with sound.
   // `query` carries the slug and optional playlist context, without the leading "?".
-  const switchVideo = (clickedId: string, query: string, auto = false, withSound = true) => {
+  const switchVideo = (clickedId: string, query: string, auto = false) => {
     // A deliberate pick moves the keyboard focus to the new video's title (the sidebar item it came from is
     // re-rendered); an automatic hand-over (the playlist's next video) never takes the focus.
     focusTitleRef.current = !auto;
@@ -326,7 +321,7 @@ function ChannelHomeContent({
       routeVideoId: currentVideoId,
       selectedVideoId: clickedId,
       activeTab: "comments",
-      startWithSound: withSound,
+      startWithSound: true,
     });
     // Shallow switch: address and history without a server round trip (a router navigation re-rendered the whole
     // page and showed the loading screen on every click; Next.js syncs its router with history.pushState).
@@ -337,12 +332,11 @@ function ChannelHomeContent({
     }
   };
 
-  // A swipe is not a click on the player: it starts the video with the saved sound choice only (withSound = false).
-  const handleVideoSelect = (clickedId?: string, withSound = true) => {
+  const handleVideoSelect = (clickedId?: string) => {
     if (clickedId && clickedId !== selectedVideo.id) {
       const plan = planSidebarSwitch(queue, clickedId, (allVideos || []).find((v) => v.id === clickedId)?.slug);
       if (plan.leaveQueue && queue) setClosedQueueSlug(queue.slug);
-      switchVideo(clickedId, plan.query, false, withSound);
+      switchVideo(clickedId, plan.query);
       return;
     }
     setActiveTab("comments");
@@ -366,7 +360,6 @@ function ChannelHomeContent({
     onVideoSelect: handleVideoSelect,
     initialLayout: initialSidebarLayout,
     initialLayoutViewerKey: initialSidebarViewerKey,
-    onLayoutChange: setSwipeLayout,
   };
 
   const queueLayer = (autoAdvance: boolean) =>
@@ -395,25 +388,13 @@ function ChannelHomeContent({
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
-      <WatchSwipe
-        className="min-h-screen bg-[var(--chan-nav)] bg-[radial-gradient(circle_at_top_left,var(--cm-blue-9),transparent_34%),radial-gradient(circle_at_top_right,var(--cm-amber-8),transparent_30%),linear-gradient(180deg,var(--cm-card-72),transparent_42%)]"
-        currentVideoId={selectedVideo.id}
-        layout={swipeLayout}
-        fallbackVideos={sortedVideos}
-        signedIn={Boolean(userProfile)}
-        viewer={{ id: userProfile?.id ?? null, hasActivePremiumPass: userProfile?.hasActivePremiumPass ?? false }}
-        onNavigate={(video) => {
-          // The ghost already showed this page: the new one replaces it without its enter animation (no fade from empty).
-          setSwipedVideoId(video.id);
-          handleVideoSelect(video.id, false);
-        }}
-      >
+      <div className="min-h-screen bg-[var(--chan-nav)] bg-[radial-gradient(circle_at_top_left,var(--cm-blue-9),transparent_34%),radial-gradient(circle_at_top_right,var(--cm-amber-8),transparent_30%),linear-gradient(180deg,var(--cm-card-72),transparent_42%)]">
       <div className="mx-auto max-w-[1180px] px-4 pb-8 md:px-6 lg:px-8 lg:pb-10 lg:pt-5">
         <div className="grid grid-cols-12 gap-5 lg:items-start xl:gap-6">
           <div className="col-span-12 flex flex-col lg:col-span-8">
             <div
               key={selectedVideo.id}
-              className={cn(swipedVideoId !== selectedVideo.id && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200")}
+              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
             >
               <Hero
                 video={selectedVideo}
@@ -484,10 +465,10 @@ function ChannelHomeContent({
           </div>
         </div>
       </div>
-      </WatchSwipe>
       {isSupportModalOpen && (
         <SupportModal onClose={() => setIsSupportModalOpen(false)} />
       )}
+    </div>
     </>
   );
 }

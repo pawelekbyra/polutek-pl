@@ -46,8 +46,6 @@ interface SidebarPlaylistProps {
   /** Server-built layout (HomeExperience) + the viewer it was built for; skips the first fetch. */
   initialLayout?: SidebarLayout | null;
   initialLayoutViewerKey?: string;
-  /** The layout on screen, reported on every change (the watch page's swipe walks the same list). */
-  onLayoutChange?: (layout: SidebarLayout | null) => void;
 }
 
 export function SidebarPlaylist({
@@ -58,7 +56,6 @@ export function SidebarPlaylist({
   onVideoSelect,
   initialLayout,
   initialLayoutViewerKey,
-  onLayoutChange,
 }: SidebarPlaylistProps) {
   const {
     isLoaded: authLoaded,
@@ -75,11 +72,6 @@ export function SidebarPlaylist({
 
   const [layout, setLayout] = useState<SidebarLayout | null>(initialLayout ?? null);
   const [error, setError] = useState<boolean>(false);
-  useEffect(() => {
-    onLayoutChange?.(layout);
-    // Reported when the layout changes; a new callback identity alone must not repeat it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout]);
   // Nothing to show yet (no server layout and the first fetch is still running). A refetch (sign-in,
   // premiere reached) keeps the current layout on screen until the new one replaces it.
   const loading = !layout && !error;
