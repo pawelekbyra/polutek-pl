@@ -43,6 +43,12 @@ interface HeroProps {
   initialProgressSeconds?: number | null;
   initialPremiumPassUserId?: string | null;
   initialHasActivePremiumPass?: boolean;
+  /**
+   * A still, inert copy of this page's top (the swipe's neighbouring page, channel/swipe/SwipeGhostPage.tsx): the same
+   * layout and components, but `ghostPlayer` instead of the player and nothing that talks to the server, owns an id,
+   * or listens for events (no viewer-state request, no checkout host).
+   */
+  ghostPlayer?: React.ReactNode;
 }
 
 // Fixed locale and time zone: the server and the browser format these the same way, so the first
@@ -93,7 +99,7 @@ async function sendVideoReaction(videoId: string, target: ReactionTarget): Promi
   return last;
 }
 
-const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false }) => {
+const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false, ghostPlayer }) => {
   const { t, language, tx } = useLanguage();
   const toast = useToast();
   const { userId } = useAuth();
@@ -170,7 +176,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
         : undefined;
   useEffect(() => {
     userActedRef.current = false;
-    if (!userId || hasInitialInteraction) return;
+    if (ghostPlayer || !userId || hasInitialInteraction) return;
     const controller = new AbortController();
     fetch(`/api/videos/${encodeURIComponent(video.id)}/viewer-state`, {
       cache: 'no-store',
@@ -190,7 +196,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
         setFetchedProgress({ videoId: video.id, seconds: null });
       });
     return () => controller.abort();
-  }, [video.id, userId, hasInitialInteraction]);
+  }, [video.id, userId, hasInitialInteraction, ghostPlayer]);
 
   // The reaction the viewer ended up wanting is what counts, not every click: clicks are never
   // dropped or refused while a request is in flight. Each request carries the target state (not a
@@ -279,6 +285,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
     <section className="bg-transparent">
       <div className="w-full lg:rounded-[26px] lg:border lg:border-[var(--cm-line-80)] lg:bg-[var(--cm-card-92-white)] lg:p-3 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_6px_rgba(23,23,23,0.03),0_30px_60px_-26px_rgba(23,23,23,0.24)]">
         {/* FEATURED MEDIA — full-bleed edge-to-edge on phone/tablet (standard mobile video-platform layout), contained card on desktop */}
+        {ghostPlayer ?? (
         <div data-player-slot="" className="relative -mx-4 mb-3 aspect-video overflow-hidden bg-black md:-mx-6 md:mb-4 lg:mx-0 lg:rounded-[22px]">
           {/* patron zone: the video gate opens the checkout of PatronCheckoutHost (below, outside the wrapper), so the
               success screen survives the gate being replaced by the player right after the purchase. */}
@@ -301,10 +308,11 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
           </PremiumWrapper>
           </PatronCheckoutHostContext.Provider>
         </div>
+        )}
 
         {/* INFO SECTION */}
         <div className="space-y-3 pb-1 lg:px-2">
-          <h1 id="video-title" tabIndex={-1} className="font-brand font-bold not-italic uppercase outline-none text-[22px] md:text-[30px] tracking-[0.005em] text-[var(--chan-ink)] leading-[1.16] mb-2">
+          <h1 id={ghostPlayer ? undefined : "video-title"} tabIndex={-1} className="font-brand font-bold not-italic uppercase outline-none text-[22px] md:text-[30px] tracking-[0.005em] text-[var(--chan-ink)] leading-[1.16] mb-2">
              {displayTitle}
           </h1>
           {typeof video.fundraisingProgress === 'number' && (
@@ -499,7 +507,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
         </div>
         <VideoTaxonomyChips category={video.category} tags={video.tags} locale={language} tx={tx} className="mt-2 px-1" />
       </div>
-      <PatronCheckoutHost />
+      {!ghostPlayer && <PatronCheckoutHost />}
     </section>
   );
 };

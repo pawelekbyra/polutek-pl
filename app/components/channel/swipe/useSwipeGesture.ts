@@ -30,6 +30,12 @@ type Gesture = {
   committed: boolean;
 };
 
+/** The top bar (Navbar) is part of the wagon: it takes the same transform as the page, and the ghost carries its own copy. */
+const TOPBAR_SELECTOR = "header.polutek-watch-nav";
+
+/** The elements that move together with the track: the page's track and the sticky top bar. */
+type Chrome = { header: HTMLElement | null; shell: HTMLElement | null };
+
 const EASING = "cubic-bezier(0.22, 0.8, 0.3, 1)";
 /** How long the new page may take to replace the old one after the slide-out before the old one slides back. */
 const COMMIT_GUARD_MS = 900;
@@ -70,6 +76,7 @@ export function useSwipeGesture({
   const [ghostTop, setGhostTop] = useState(0);
   const onCommitRef = useRef(onCommit);
   const onCommitStartRef = useRef(onCommitStart);
+  const chrome = useRef<Chrome>({ header: null, shell: null });
   const g = useRef<Gesture>({ active: false, id: -1, x0: 0, y0: 0, dx: 0, axis: "pending", width: 0, reduced: false, samples: [], timer: 0, committed: false });
 
   useEffect(() => {
@@ -86,6 +93,14 @@ export function useSwipeGesture({
       track.style.transform = "";
       track.style.willChange = "";
     }
+    const { header, shell } = chrome.current;
+    if (header) {
+      header.style.transition = "";
+      header.style.transform = "";
+      header.style.willChange = "";
+    }
+    if (shell) shell.style.overflowX = "";
+    chrome.current = { header: null, shell: null };
     if (viewport) viewport.style.userSelect = "";
     g.current.active = false;
     g.current.axis = "pending";
@@ -124,7 +139,10 @@ export function useSwipeGesture({
     let swallowClickUntil = 0;
 
     const setX = (x: number) => {
-      track.style.transform = `translate3d(${x}px, 0, 0)`;
+      const transform = `translate3d(${x}px, 0, 0)`;
+      track.style.transform = transform;
+      const header = chrome.current.header;
+      if (header) header.style.transform = transform;
     };
 
     const settle = (target: number, duration: number, done: () => void) => {
@@ -143,6 +161,8 @@ export function useSwipeGesture({
       window.clearTimeout(state.timer);
       state.timer = window.setTimeout(finish, duration + 80);
       track.style.transition = `transform ${duration}ms ${EASING}`;
+      const header = chrome.current.header;
+      if (header) header.style.transition = track.style.transition;
       void track.offsetWidth; // start the transition from the transform the drag left
       setX(target);
     };
@@ -172,9 +192,16 @@ export function useSwipeGesture({
     const begin = () => {
       state.reduced = Boolean(reduceQuery?.matches);
       if (state.reduced) return; // reduced motion: no drag preview and no slide; the release still switches
-      const nav = document.querySelector<HTMLElement>(".polutek-watch-nav");
+      // The ghost starts where the top bar is (at the viewport top when it is stuck, above the page when the page is at its
+      // top): its own copy of the bar then sits exactly over the real one. The sticky bar is not inside the track, so it is
+      // moved with the same transform (a transform on a sticky element keeps it sticky); the page shell clips what leaves.
+      const header = document.querySelector<HTMLElement>(TOPBAR_SELECTOR);
       const top = track.getBoundingClientRect().top;
-      setGhostTop(Math.max(0, (nav?.getBoundingClientRect().height ?? 0) - top));
+      setGhostTop(header ? Math.round(header.getBoundingClientRect().top - top) : 0);
+      const shell = header?.parentElement ?? null;
+      chrome.current = { header, shell };
+      if (header) header.style.willChange = "transform";
+      if (shell) shell.style.overflowX = "clip";
       track.style.willChange = "transform";
       viewport.style.userSelect = "none";
       setPhase("dragging");

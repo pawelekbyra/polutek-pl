@@ -19,7 +19,7 @@ type PreloadStatus = "idle" | "loading" | "ready" | "error";
 
 type WarmVideoOptions = {
   includeComments?: boolean;
-  priority?: "critical" | "nearby" | "intent" | "idle";
+  priority?: "critical" | "nearby" | "intent" | "idle" | "neighbor";
   /** What showed the intent (only for "intent"): touch warms media only on a fast connection. */
   input?: WarmupInput;
 };
@@ -196,7 +196,8 @@ export function AppPreloadProvider({
    * A plan is only warmed when the player will really need it: always when the player asks
    * ("critical"), on intent (hover, focus, touch) only for a video this viewer can play, and never
    * in the background ("nearby"/"idle"): a plan opens a playback session, which should mean
-   * someone is about to watch. A guest is never sent for a sign-in-only video or a premiere
+   * someone is about to watch. "neighbor" is the swipe's previous/next page (channel/swipe/): it is about to be
+   * watched like an intent, but its media is loaded by the ghost page itself (one segment, GhostPlayer), not here. A guest is never sent for a sign-in-only video or a premiere
    * (the answer would be a 403/lock the page already shows).
    */
   const shouldWarmPlan = useCallback((videoId: string, priority: WarmVideoOptions["priority"]) => {

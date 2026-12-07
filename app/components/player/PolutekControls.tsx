@@ -1,6 +1,7 @@
 "use client";
 
-import { Captions as CaptionsLayer, Gesture, PlayButton, useMediaState } from "@vidstack/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Captions as CaptionsLayer, Gesture, PlayButton, useMediaPlayer, useMediaState } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import { SpinnerArcIcon } from "../icons/MarkerUiIcons";
 import { CaptionsSync, CaptionsToggleButton } from "./CaptionsToggle";
@@ -19,6 +20,7 @@ import { InstantTapToggle } from "./controls/InstantTapToggle";
 import { PlayIcon, ReplayIcon } from "./controls/PlayerIconSet";
 import { ScrubBar } from "./controls/ScrubBar";
 import { usePlayerCopy } from "./polutek-controls-copy";
+import { QUIET_RELEASE_EVENTS, controlsRequired, isQuietStart, isReleasingEvent } from "./quiet-start";
 
 /**
  * Rendered size of the centre glyph (`.mc-hero-icon`, 42% of the disc: 27px at the 64px desktop size) and the replay arrow's pen on screen. The set's thin
@@ -67,12 +69,52 @@ function CenterStage() {
  * screens drop the duration, the slider part of the volume, the chapters and picture-in-picture buttons (both stay
  * reachable from the settings menu), so a 360px phone keeps a long track. Visibility follows Vidstack's
  * `controlsVisible` (auto-hide after `controlsDelay`, shown on pointer activity and while paused).
+ * Quiet start (quiet-start.ts): a player that starts by itself (`quietStart`) keeps the controls hidden from the first
+ * frame until the viewer's first action; paused, ended, refused autoplay and errors show them as always.
  * The site address (PlayerWatermark) sits inside the sliding bottom box, so it moves with the bar; the captions sit in
  * the same box as the controls (a size container: the address and the captions share its cq units) and stay above
  * the address in both states.
  */
-export default function PolutekControls({ className }: { className?: string }) {
-  const controlsVisible = useMediaState("controlsVisible");
+export default function PolutekControls({ className, quietStart = false }: { className?: string; quietStart?: boolean }) {
+  const player = useMediaPlayer();
+  const vidstackVisible = useMediaState("controlsVisible");
+  const started = useMediaState("started");
+  const paused = useMediaState("paused");
+  const ended = useMediaState("ended");
+  const autoPlayError = Boolean(useMediaState("autoPlayError"));
+  const failed = Boolean(useMediaState("error"));
+  // `releasedRef` is read by the effects below in the same event as the viewer's action, before React has re-rendered.
+  const releasedRef = useRef(false);
+  const [released, setReleased] = useState(false);
+  const release = useCallback(() => {
+    if (releasedRef.current) return;
+    releasedRef.current = true;
+    setReleased(true);
+  }, []);
+  const required = controlsRequired({ started, paused, ended, autoPlayError, error: failed });
+  const quiet = isQuietStart({ quietStart, released, started, paused, ended, autoPlayError, error: failed });
+
+  // The viewer's first action on the player (tap, click, key, focus, mouse move) ends the quiet start.
+  useEffect(() => {
+    const el = player?.el;
+    if (!quietStart || !el) return;
+    const onAction = (event: Event) => {
+      if (isReleasingEvent(event as Event & { pointerType?: string })) release();
+    };
+    for (const type of QUIET_RELEASE_EVENTS) el.addEventListener(type, onAction, true);
+    return () => {
+      for (const type of QUIET_RELEASE_EVENTS) el.removeEventListener(type, onAction, true);
+    };
+  }, [player, quietStart, release]);
+  useEffect(() => {
+    if (quietStart && required) release();
+  }, [quietStart, required, release]);
+  // Vidstack shows the controls on can-play and play; while quiet, hide them again so its state (captions position,
+  // open menus) agrees with what is drawn. The class below already hides them in the same render, so nothing flashes.
+  useEffect(() => {
+    if (quietStart && !releasedRef.current && vidstackVisible) player?.controls?.hide(0);
+  }, [quietStart, vidstackVisible, player]);
+  const controlsVisible = vidstackVisible && !quiet;
 
   return (
     <ChaptersMenuProvider>

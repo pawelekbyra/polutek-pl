@@ -166,6 +166,8 @@ function ChannelHomeContent({
   const serverInteractionVideoId = resolveVideoId(currentVideoId);
   const activeTab = selectionState.activeTab;
   const preloader = useAppPreload();
+  // The video opened by the last swipe: its page was on screen as the ghost, so it appears without the enter animation.
+  const [swipedVideoId, setSwipedVideoId] = useState<string | null>(null);
   useNotificationVideoNavigation({ videos: [mainVideo, extraVideo, ...allVideos], language, onSelect: (id, comment) => {
     focusTitleRef.current = !comment;
     if (queue) setClosedQueueSlug(queue.slug);
@@ -399,15 +401,19 @@ function ChannelHomeContent({
         layout={swipeLayout}
         fallbackVideos={sortedVideos}
         signedIn={Boolean(userProfile)}
-        language={language}
-        onNavigate={(video) => handleVideoSelect(video.id, false)}
+        viewer={{ id: userProfile?.id ?? null, hasActivePremiumPass: userProfile?.hasActivePremiumPass ?? false }}
+        onNavigate={(video) => {
+          // The ghost already showed this page: the new one replaces it without its enter animation (no fade from empty).
+          setSwipedVideoId(video.id);
+          handleVideoSelect(video.id, false);
+        }}
       >
       <div className="mx-auto max-w-[1180px] px-4 pb-8 md:px-6 lg:px-8 lg:pb-10 lg:pt-5">
         <div className="grid grid-cols-12 gap-5 lg:items-start xl:gap-6">
           <div className="col-span-12 flex flex-col lg:col-span-8">
             <div
               key={selectedVideo.id}
-              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
+              className={cn(swipedVideoId !== selectedVideo.id && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200")}
             >
               <Hero
                 video={selectedVideo}
