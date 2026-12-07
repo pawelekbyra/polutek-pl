@@ -23,7 +23,7 @@ import { getSesConfig, isSesUnavailable, sendViaSes } from "./ses-email.transpor
 export const EMAIL_SENDER_NAME = 'Pawel Perfect';
 
 /** Physical identity line under every automatic mail (same entity as the Terms and Privacy Policy). */
-export const EMAIL_IDENTITY_LINE = 'Paweł Perfect P.S.A. · ul. Złota 7/28, 00-019 Warszawa · support@pawelperfect.com';
+export const EMAIL_IDENTITY_LINE = 'Paweł Perfect Inc. · ul. Złota 7/28, 00-019 Warszawa · support@pawelperfect.com';
 
 /**
  * Tag on every mail this app sends. The Resend account is shared with PP Support, and webhooks are

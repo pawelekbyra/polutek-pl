@@ -1,10 +1,10 @@
 // patron zone (docs/architecture/patron-zone.md)
-// The seller of the Premium checkout, the ONE place to edit it (owner decision 2026-12-05: Paweł Perfect P.S.A., the same
+// The seller of the Premium checkout, the ONE place to edit it (owner decision 2026-12-07: Paweł Perfect Inc., the same
 // entity the Terms and the Privacy Policy name as the owner of the service and the data controller, app/components/legal/LegalDocs.tsx).
 // The NBSPs keep the name on one line. Imported by the checkout copy (app/components/premium-pass/pass-copy.ts) and by the
 // purchase-confirmation email use case.
 //
-// The registered office is known (owner, 2026-12-05) and is a constant here. NIP and KRS are NOT in the repository on
+// The address is known (owner, 2026-12-05, kept on 2026-12-07) and is a constant here. NIP and KRS are NOT in the repository on
 // purpose: nobody may invent them. They come from build-time variables (build.env, inlined by next.config.mjs for the
 // server and the browser alike, so a change needs a new image):
 //   NEXT_PUBLIC_SELLER_NIP  10 digits with a valid checksum (dashes/spaces allowed, e.g. 123-456-32-18)
@@ -12,9 +12,9 @@
 // An empty or INVALID value counts as missing (never shown). While either is missing the seller is "incomplete": the
 // receipt and the Premium terms keep the "(demo data)" suffix, LIVE Premium sales stay closed (SELLER_INCOMPLETE in
 // payments-mode.ts), and `missingSellerFields()` says what to fill in.
-export const SELLER_NAME = "Paweł Perfect P.S.A.";
+export const SELLER_NAME = "Paweł Perfect Inc.";
 
-/** The registered office (siedziba) of the seller, as the owner gave it. Keep it identical to LegalDocs.tsx (a test checks). */
+/** The address of the seller, as the owner gave it. Keep it identical to LegalDocs.tsx (a test checks). */
 export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";
 
 export type SellerField = "nip" | "krs";
@@ -68,8 +68,8 @@ export function isSellerComplete(registry: Pick<SellerRegistry, "nip" | "krs"> =
 }
 
 /**
- * The seller in one line for durable records (the purchase-confirmation email): the name, the registered office, then the
- * registry numbers that are configured, e.g. "Paweł Perfect P.S.A., ul. Złota 7/28, 00-019 Warszawa, NIP …, KRS …".
+ * The seller in one line for durable records (the purchase-confirmation email): the name, the address, then the
+ * registry numbers that are configured, e.g. "Paweł Perfect Inc., ul. Złota 7/28, 00-019 Warszawa, NIP …, KRS …".
  * NIP and KRS are Polish register names and stay as they are in both languages.
  */
 export function sellerIdentityLine(registry: SellerRegistry = getSellerRegistry()): string {

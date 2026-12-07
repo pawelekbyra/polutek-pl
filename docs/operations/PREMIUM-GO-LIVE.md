@@ -32,10 +32,10 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 3. Co musi być prawdą przed włączeniem
 
-> **Zmiana sprzedawcy 2026-12-05.** Właściciel polecił: sprzedawcą i właścicielem serwisu jest **Paweł Perfect P.S.A.** (prosta spółka akcyjna), ul. Złota 7/28, 00-019 Warszawa (decyzja z 2026-12-04 o POLUTEK sp. z o.o. odwołana; wcześniej plan JDG). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
+> **Zmiana sprzedawcy 2026-12-07.** Właściciel polecił: sprzedawcą i właścicielem serwisu jest **Paweł Perfect Inc.**, ul. Złota 7/28, 00-019 Warszawa (zmiana nazwy z 2026-12-07; decyzja z 2026-12-04 o POLUTEK sp. z o.o. odwołana 2026-12-05; wcześniej plan JDG). „Inc.” to oznaczenie spółki amerykańskiej: forma prawna, rejestr i identyfikatory podmiotu do ustalenia z prawnikiem i księgową; repozytorium ich nie opisuje. Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
 
 **Biznes i prawo (właściciel, księgowa, prawnik)**
-- [ ] Paweł Perfect P.S.A. wpisana do KRS (sprawdzić firmę dokładnie w brzmieniu z KRS i siedzibę ul. Złota 7/28); są NIP, REGON, KRS i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`).
+- [ ] Paweł Perfect Inc.: potwierdzone forma prawna, jurysdykcja i rejestr (sprawdzić firmę dokładnie w brzmieniu z rejestru i adres ul. Złota 7/28); są identyfikatory podatkowe i rejestrowe oraz rachunek bankowy spółki. Pola w kodzie (`NEXT_PUBLIC_SELLER_NIP`, `NEXT_PUBLIC_SELLER_KRS`, etykiety „NIP”/„KRS”) zakładają polski podmiot: do decyzji, czy zostają. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`).
 - [ ] ~~JDG zarejestrowana (CEIDG, start 2027-01-01), jest NIP i adres do doręczeń.~~ Zastąpione wierszem wyżej (decyzja 2026-12-04), chyba że JDG zostaje dla napiwków.
 - [ ] Księgowa potwierdza: zwolnienie podmiotowe z VAT dla tej usługi (art. 113), sprzedaż do klientów z UE w EUR/GBP/CHF/USD (próg 10 000 EUR, potem VAT kraju klienta/OSS), zwolnienie z kasy fiskalnej przy płatności przez operatora, ewidencja przychodów, faktury na żądanie (Odoo) i ewentualnie KSeF.
 - [ ] Regulamin Strefy Premium ostateczny (dziś „(projekt)”, `PassTermsContent.tsx`, wersja `patron-2026-10-draft`), zatwierdzony przez prawnika; poprawiony regulamin serwisu i polityka prywatności (płatności, zgody, sprzedawca); podniesione `LEGAL_DOCUMENTS_VERSION` i `PASS_TERMS_VERSION`.
@@ -43,7 +43,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 - [ ] Decyzja o zwrotach (np. zwrot na prośbę w 14 dni, jeśli klient nie oglądał) wpisana do regulaminu.
 
 **Dane w kodzie (dev, po wpisie spółki)**
-- [x] Nazwa i siedziba sprzedawcy Paweł Perfect P.S.A. w jednym miejscu (`SELLER_NAME`, `SELLER_ADDRESS`, `lib/modules/patron-zone/domain/seller.ts`) i te same dane w regulaminie, polityce prywatności i stopce maili (`LEGAL_DOCUMENTS_VERSION = 2026-12-05`), 2026-12-05.
+- [x] Nazwa i siedziba sprzedawcy Paweł Perfect Inc. w jednym miejscu (`SELLER_NAME`, `SELLER_ADDRESS`, `lib/modules/patron-zone/domain/seller.ts`) i te same dane w regulaminie, polityce prywatności i stopce maili (`LEGAL_DOCUMENTS_VERSION = 2026-12-07`), 2026-12-07.
 - [ ] `NEXT_PUBLIC_SELLER_NIP` i `NEXT_PUBLIC_SELLER_KRS` w `build.env` (nowy obraz). Dopisek „(dane demo)” znika sam przy komplecie; bez nich kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`).
 - [x] Mail „Potwierdzenie zakupu” (trwały nośnik, art. 21 u.p.k.): **zrobione** (#2136, 2026-11-26), opis w [`patron-zone.md`](../architecture/patron-zone.md), „Potwierdzenie zakupu”. Treść do akceptacji prawnika razem z regulaminem.
 - [ ] Napis o zwolnieniu z VAT („sprzedawca zwolniony z VAT”) zaakceptowany przez księgową.
@@ -51,7 +51,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 - [ ] Testowe wiersze dostępu (DEMO i z kluczy testowych) usunięte z produkcji albo świadomie zostawione.
 
 **Stripe (właściciel, w panelu)**
-- [ ] Konto Stripe dla Paweł Perfect P.S.A.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: KRS, NIP, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa Paweł Perfect P.S.A., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
+- [ ] Konto Stripe dla Paweł Perfect Inc.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: dane rejestrowe i podatkowe spółki, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa Paweł Perfect Inc., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
 - [ ] Webhook live: dodać brakujące zdarzenia `payment_intent.canceled`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.updated`.
 - [ ] Metody: BLIK i P24 aktywne (są); sprawdzić w ustawieniach metod, że są włączone dla domyślnej konfiguracji; domena `www.pawelperfect.com` zarejestrowana dla Apple Pay.
 - [ ] Potwierdzenia e-mail Stripe dla klientów: włączone albo świadomie wyłączone (jeśli wysyłamy własny mail).

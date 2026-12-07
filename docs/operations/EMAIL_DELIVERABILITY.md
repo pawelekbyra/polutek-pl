@@ -31,7 +31,7 @@ Czyli SPF (przez `send.pawelperfect.com`), DKIM własny (`d=pawelperfect.com`, s
 | Brak własnej części tekstowej (Resend generował ją sam) | multipart text+HTML to podstawa; autogenerowany tekst zawierał śmieci | własne `text` z widocznym adresem linku (`htmlToPlainText`) |
 | Nagłówek i przycisk WIELKIMI LITERAMI (`text-transform: uppercase`) | shouty | usunięte z szablonów domyślnych |
 | Brak pre-headera | pusty/losowy podgląd w skrzynce | ukryty pre-header z pierwszego akapitu |
-| Brak stopki z tożsamością | mail bez fizycznego nadawcy | linia `Paweł Perfect P.S.A. · ul. Złota 7/28, 00-019 Warszawa · support@…` pod każdą wiadomością (ten sam podmiot i adres co w Regulaminie) |
+| Brak stopki z tożsamością | mail bez fizycznego nadawcy | linia `Paweł Perfect Inc. · ul. Złota 7/28, 00-019 Warszawa · support@…` pod każdą wiadomością (ten sam podmiot i adres co w Regulaminie) |
 | Brak `Auto-Submitted`, brak unikalnego ID | autorespondery mogą odpowiadać, kolejne maile łączą się w wątki | `Auto-Submitted: auto-generated`, `X-Entity-Ref-ID: <uuid>` |
 
 Zostawione bez zmian (celowo): `Reply-To: support@pawelperfect.com` (alias skrzynki, przekazywany do PP Support), link weryfikacyjny na `www.pawelperfect.com` (ta sama domena co nadawca, tekst linku nie udaje innego adresu), brak obrazków w mailach (stosunek tekst/HTML jest zdrowy).
