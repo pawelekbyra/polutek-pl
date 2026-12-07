@@ -105,7 +105,7 @@ describe('ensurePurchaseConfirmation', () => {
       paidAt: clock,
       waiverAt: new Date('2026-11-26T09:28:00.000Z'),
       vatExempt: true,
-      sellerName: 'Paweł Perfect P.S.A., ul. Złota 7/28, 00-019 Warszawa', // no NIP/KRS configured in tests: name and office
+      sellerName: 'Paweł Perfect Inc., ul. Złota 7/28, 00-019 Warszawa', // no NIP/KRS configured in tests: name and office
       testMode: false,
     });
     expect(readConfirmationMarker(row.metadata)).toMatchObject({ state: 'sent', attempts: 1, sentAt: clock.toISOString() });
