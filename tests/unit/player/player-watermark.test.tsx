@@ -77,10 +77,13 @@ vi.mock("@vidstack/react/icons", () => {
 import PolutekControls from "@/app/components/player/PolutekControls";
 import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
 import {
+  chipClearanceGap,
   fitWatermark,
+  isWideWatermark,
   restInkLeft,
   textInkPerPx,
   watermarkMaxFontPx,
+  watermarkWideFontPx,
   WATERMARK_MIN_FONT_PX,
 } from "@/app/components/player/watermark-fit";
 
@@ -183,7 +186,8 @@ describe("PlayerWatermark in PolutekControls", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(10px, 1.8cqw, 32px);");
       expect(r).toContain("--pp-wm-gap-base: max(var(--pp-wm-fit-font, var(--pp-wm-font)), 12.8px);");
-      expect(r).toContain("--pp-wm-gap-visible: calc(var(--pp-wm-gap-base) * .7);");
+      // wide players: lifted above the time chip when the letters reach over the progress track (PlayerWatermark.tsx)
+      expect(r).toContain("--pp-wm-gap-visible: max(calc(var(--pp-wm-gap-base) * .7), var(--pp-wm-fit-clear, 0px));");
       expect(r).toContain("--pp-wm-gap-hidden: calc(var(--pp-wm-gap-base) * .55);");
       expect(r).toContain("--pp-wm-descent: calc(var(--pp-wm-fit-font, var(--pp-wm-font)) * .15);");
       expect(r).toContain("--pp-wm-icon-top: calc(var(--mc-row) / 2 - 10px);");
@@ -269,5 +273,74 @@ describe("watermark-fit: the address as wide as the right control group (owner 2
   it("ignores the volume slider sliding out on hover (the group grows to the left)", () => {
     expect(restInkLeft(441, 76)).toBe(517);
     expect(restInkLeft(517, 0)).toBe(517);
+  });
+});
+
+describe("watermark-fit: larger letters on wide players and in fullscreen (owner 2026-12-07)", () => {
+  const ink = textInkPerPx({ width: 1600, actualBoundingBoxLeft: -0.5, actualBoundingBoxRight: 1598 }, 20, 100, 0.04);
+
+  it("is wide from 1200px or in fullscreen with a mouse; the 708px window and phones are not", () => {
+    expect(isWideWatermark({ width: 708, fullscreen: false, finePointer: true })).toBe(false);
+    expect(isWideWatermark({ width: 1199, fullscreen: false, finePointer: true })).toBe(false);
+    expect(isWideWatermark({ width: 1200, fullscreen: false, finePointer: true })).toBe(true);
+    expect(isWideWatermark({ width: 1920, fullscreen: true, finePointer: true })).toBe(true);
+    expect(isWideWatermark({ width: 1024, fullscreen: true, finePointer: true })).toBe(true);
+    // a phone in landscape fullscreen keeps the group-wide size
+    expect(isWideWatermark({ width: 844, fullscreen: true, finePointer: false })).toBe(false);
+    expect(isWideWatermark({ width: 375, fullscreen: false, finePointer: false })).toBe(false);
+  });
+
+  it("sizes the letters from the player height: 2.5 %, at most 32px", () => {
+    expect(watermarkWideFontPx(1080)).toBeCloseTo(27, 6);
+    expect(watermarkWideFontPx(720)).toBeCloseTo(18, 6);
+    expect(watermarkWideFontPx(1440)).toBe(32);
+    expect(watermarkWideFontPx(2160)).toBe(32);
+  });
+
+  it("fullscreen 1920x1080: 27px letters, right edge still on the fullscreen icon, sticking out to the left", () => {
+    // the group is as wide as in the window (about 12px letters), the bar box ends at x=1920
+    const group = { inkLeft: 1717, inkRight: 1900, boxRight: 1920 };
+    const inGroup = fitWatermark({ ...group, ink, minFont: 9, maxFont: watermarkMaxFontPx(1920) })!;
+    expect(inGroup.fontSize).toBeLessThan(12);
+    const fit = fitWatermark({ ...group, ink, minFont: 9, maxFont: watermarkMaxFontPx(1920), floorFont: watermarkWideFontPx(1080) })!;
+    expect(fit.fontSize).toBe(27);
+    const letterRight = 1920 - fit.right - ink.rightGap * fit.fontSize;
+    expect(Math.abs(letterRight - 1900)).toBeLessThan(0.02);
+    expect(fit.inkLeft).toBeCloseTo(1900 - ink.width * 27, 1);
+    expect(fit.inkLeft).toBeLessThan(group.inkLeft);
+  });
+
+  it("never goes below the group-wide size and never above the width-based maximum", () => {
+    // a group wider than the height-based size needs: the group wins
+    const big = fitWatermark({ inkLeft: 1000, inkRight: 1900, boxRight: 1920, ink, minFont: 9, maxFont: 32, floorFont: 18 })!;
+    expect(big.fontSize).toBeGreaterThan(18);
+    // a portrait monitor (1080x1920 fullscreen): height says 32, the 1.8 % width maximum caps it at 19.44
+    const tall = fitWatermark({ inkLeft: 877, inkRight: 1060, boxRight: 1080, ink, minFont: 9, maxFont: watermarkMaxFontPx(1080), floorFont: watermarkWideFontPx(1920) })!;
+    expect(tall.fontSize).toBeCloseTo(19.44, 2);
+    // without floorFont nothing changes (window, phone)
+    const plain = fitWatermark({ inkLeft: 505, inkRight: 688, boxRight: 708, ink, minFont: 9, maxFont: watermarkMaxFontPx(708) })!;
+    const zero = fitWatermark({ inkLeft: 505, inkRight: 688, boxRight: 708, ink, minFont: 9, maxFont: watermarkMaxFontPx(708), floorFont: 0 })!;
+    expect(zero).toEqual(plain);
+  });
+
+  it("lifts the letters above the time chip only when they reach over the progress track", () => {
+    // chip top 26px above the icon top: the baseline goes 6px above the chip
+    expect(chipClearanceGap({ lettersLeft: 1500, trackRight: 1650, chipTop: 1026, iconTop: 1052 })).toBe(32);
+    // letters end right of the track (window, phone): no lift
+    expect(chipClearanceGap({ lettersLeft: 1700, trackRight: 1650, chipTop: 1026, iconTop: 1052 })).toBe(0);
+    expect(chipClearanceGap({ lettersLeft: 1650, trackRight: 1650, chipTop: 1026, iconTop: 1052 })).toBe(0);
+    // a chip below the icon top never lowers the address
+    expect(chipClearanceGap({ lettersLeft: 0, trackRight: 10, chipTop: 1070, iconTop: 1052 })).toBe(0);
+  });
+
+  it("the lifted gap keeps the hidden resting position (the counter-move uses the same gap)", () => {
+    const font = 27, row = 36, iconTop = row / 2 - 10, H = row;
+    const base = Math.max(font, 12.8);
+    const gapHidden = base * 0.55;
+    for (const gapVisible of [base * 0.7, 32]) {
+      const baselineVisible = H - iconTop + gapVisible;
+      const baselineHidden = baselineVisible - H - (gapVisible - gapHidden - iconTop);
+      expect(baselineHidden).toBeCloseTo(gapHidden, 6);
+    }
   });
 });
