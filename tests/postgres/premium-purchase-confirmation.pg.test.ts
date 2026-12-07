@@ -103,7 +103,7 @@ describe('Premium purchase confirmation through fulfillPayment', () => {
     expect(mail.html).toContain(payment.id);
     expect(mail.html).toContain('14,99');
     expect(mail.html).toContain('regulamin-premium');
-    expect(mail.html).toContain('wyraźną zgodę');
+    expect(mail.html).toContain('wyraźnie poprosiłeś(-aś) o aktywację Premium od razu');
 
     await fulfil(payment);
     await fulfil(payment);
