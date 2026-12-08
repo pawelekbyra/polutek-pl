@@ -71,9 +71,8 @@ function CenterStage() {
  * `controlsVisible` (auto-hide after `controlsDelay`, shown on pointer activity and while paused).
  * Quiet start (quiet-start.ts): a player that starts by itself (`quietStart`) keeps the controls hidden from the first
  * frame until the viewer's first action; paused, ended, refused autoplay and errors show them as always.
- * The site address (PlayerWatermark) sits inside the sliding bottom box, so it moves with the bar; the captions sit in
- * the same box as the controls (a size container: the address and the captions share its cq units) and stay above
- * the address in both states.
+ * The site address (PlayerWatermark) stands still in the top-right corner, outside the sliding bottom box, so it does
+ * not move when the controls show or hide; it shares the size container (cq units) with the captions.
  */
 export default function PolutekControls({ className, quietStart = false }: { className?: string; quietStart?: boolean }) {
   const player = useMediaPlayer();
@@ -124,9 +123,9 @@ export default function PolutekControls({ className, quietStart = false }: { cla
       <CenterStage />
       <div className={cn("mc-controls", controlsVisible && "mc-controls--visible", className)}>
         <div className="mc-scrim" />
+        <PlayerWatermark />
         <CaptionsLayer className="vds-captions" />
         <div className="mc-bottom">
-          <PlayerWatermark />
           <div className="mc-bar">
             <PlayPauseButton />
             <div className="mc-track-area">
