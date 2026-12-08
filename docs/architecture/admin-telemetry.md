@@ -25,7 +25,7 @@ przeglądarka (TelemetryBeacon, navigator.sendBeacon, 1-3 żądania na odsłonę
            -> co 2 s: INSERT wsadowy do telemetry.{page_view, web_vital, playback} (rola pp_collector)
            -> co 5 min: telemetry.rollup_day(dziś, wczoraj) -> r_traffic_daily, r_vitals_daily, r_video_daily
            -> co 15 min (jeśli skonfigurowany token): Cloudflare GraphQL -> telemetry.external_snapshot
-           -> co 6 h: ensure_partitions() + apply_retention(90 dni, 25 mies.); wpis w telemetry.job_run
+           -> co 6 h: ensure_partitions() + apply_retention(90 dni, 25 mies., job_run 90 dni); wpis w telemetry.job_run
 panel (faza 1+): rola pp_analytics_ro czyta r_* i job_run
 ```
 
@@ -38,7 +38,7 @@ panel (faza 1+): rola pp_analytics_ro czyta r_* i job_run
 
 Surowe (partycje miesięczne UTC, 90 dni): `page_view` (ścieżka bez query, host referera, utm_*, kraj, klasa urządzenia, przeglądarka, system, język, `signed_in`), `web_vital` (metryka, wartość, ocena, typ nawigacji), `playback` (delta jednej próby odtworzenia: start, czas startu, wyjście przed startem, czas oglądania, zastoje, błąd, bitrate, maks. wysokość, zmiany jakości, bitmapa `bit(100)`).
 Agregaty (dni Europe/Warsaw, 25 mies.): `r_traffic_daily` (wymiar × wartość: odsłony i unikalni; maks. 1000 wartości na wymiar i dzień), `r_vitals_daily` (p50/p75/p95 i oceny, per urządzenie i `all`), `r_video_daily` (próby, starty, wyjścia przed startem, błędy, unikalni, czas oglądania, zastoje, czas startu p50/p95, krzywa retencji `int[100]`).
-Pomocnicze: `daily_salt` (jedna sól na dzień; nie widzi jej `pp_analytics_ro`), `job_run` (każde uruchomienie zadania okresowego; 400 dni).
+Pomocnicze: `daily_salt` (jedna sól na dzień; nie widzi jej `pp_analytics_ro`), `job_run` (każde uruchomienie zadania okresowego; 90 dni, `TELEMETRY_JOB_RUN_RETENTION_DAYS`; do 2026-12-08 domyślne 400 dni funkcji SQL).
 Funkcje: `ensure_partitions()`, `apply_retention()` (SECURITY DEFINER, tylko dla `pp_collector`), `rollup_day(date)` (idempotentna).
 Role: `pp_collector` (DML tylko w `telemetry`, brak dostępu do `public`), `pp_analytics_ro` (SELECT w `telemetry`, `statement_timeout 5s`). Migracja tworzy je jako `NOLOGIN`; hasło i logowanie ustawia operator na serwerze (SERWEREK.md, „Telemetria”).
 Prisma nie modeluje schematu `telemetry` (tabele partycjonowane, role i funkcje), więc `schema.prisma` się nie zmienia; testy na prawdziwym Postgresie: `tests/postgres/telemetry.pg.test.ts`.

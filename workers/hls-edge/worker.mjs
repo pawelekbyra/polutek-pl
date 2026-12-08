@@ -155,7 +155,9 @@ export function objectPrefix(videoId, deliveryVersion) {
 function corsHeaders(request, env) {
   const origin = request.headers.get('Origin');
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const headers = new Headers({ Vary: 'Origin' });
+  // Every response (media, errors, preflight) carries noindex (owner's rule: nothing is indexed). The zone also
+  // sets it with a Response Header Transform Rule for video. and thumbs.; this keeps it if that rule is lost.
+  const headers = new Headers({ Vary: 'Origin', 'X-Robots-Tag': 'noindex, nofollow' });
   if (origin && allowed.includes(origin)) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');

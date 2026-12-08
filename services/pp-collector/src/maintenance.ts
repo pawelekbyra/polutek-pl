@@ -1,4 +1,8 @@
-import { TELEMETRY_AGGREGATE_RETENTION_MONTHS, TELEMETRY_RAW_RETENTION_DAYS } from '../../../lib/telemetry/retention';
+import {
+  TELEMETRY_AGGREGATE_RETENTION_MONTHS,
+  TELEMETRY_JOB_RUN_RETENTION_DAYS,
+  TELEMETRY_RAW_RETENTION_DAYS,
+} from '../../../lib/telemetry/retention';
 import { recordJobRun, type Sql } from './db';
 import { warsawDay } from './visitor';
 
@@ -55,7 +59,11 @@ export async function runRetention(sql: Sql, host: string): Promise<void> {
   try {
     const [created] = await sql<{ n: number }[]>`select telemetry.ensure_partitions() as n`;
     const [dropped] = await sql<{ n: number }[]>`
-      select telemetry.apply_retention(${TELEMETRY_RAW_RETENTION_DAYS}::int, ${TELEMETRY_AGGREGATE_RETENTION_MONTHS}::int) as n`;
+      select telemetry.apply_retention(
+        ${TELEMETRY_RAW_RETENTION_DAYS}::int,
+        ${TELEMETRY_AGGREGATE_RETENTION_MONTHS}::int,
+        ${TELEMETRY_JOB_RUN_RETENTION_DAYS}::int
+      ) as n`;
     await recordJobRun(
       sql,
       'telemetry-retention',
