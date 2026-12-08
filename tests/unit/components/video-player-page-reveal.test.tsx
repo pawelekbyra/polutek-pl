@@ -9,6 +9,7 @@ vi.mock("@/app/components/preload/MatrixRain", () => ({ MatrixRain: () => null }
 
 const mocks = vi.hoisted(() => ({
   lastPlayerProps: null as Record<string, unknown> | null,
+  lastProviderProps: null as Record<string, unknown> | null,
   instance: {
     paused: true,
     muted: true,
@@ -36,7 +37,11 @@ vi.mock("@vidstack/react", async () => {
     return <div data-testid="media-player">{props.children as React.ReactNode}</div>;
   });
   MediaPlayer.displayName = "MediaPlayer";
-  return { MediaPlayer, MediaProvider: () => null, MEDIA_KEY_SHORTCUTS: { togglePaused: "k Space", toggleMuted: "m", seekForward: "l ArrowRight", speedUp: ">" } };
+  const MediaProvider = (props: Record<string, unknown>) => {
+    mocks.lastProviderProps = props;
+    return null;
+  };
+  return { MediaPlayer, MediaProvider, MEDIA_KEY_SHORTCUTS: { togglePaused: "k Space", toggleMuted: "m", seekForward: "l ArrowRight", speedUp: ">" } };
 });
 
 import VideoPlayer from "@/app/components/VideoPlayer";
@@ -128,12 +133,17 @@ describe("VideoPlayer under the first-load preloader", () => {
     expect(mocks.lastPlayerProps?.autoPlay).toBe(true);
     expect(mocks.lastPlayerProps?.muted).toBe(true);
     expect(mocks.lastPlayerProps?.preload).toBe("auto");
+    // The <video> as first rendered must not start Chrome's native HLS next to hls.js (VIDEO-PIPELINE.md §10).
+    expect((mocks.lastProviderProps?.mediaProps as { preload?: string } | undefined)?.preload).toBe("none");
 
-    // Buffered but no frame yet: still covered, start-up frame still up (spinner suppressed).
+    // `canplay` but no frame yet (hls.js fires it before any segment): still covered, and the
+    // start-up frame keeps its spinner, never a plain black box (VIDEO-PIPELINE.md §10).
     await act(async () => fire("onCanPlay"));
     expect(preloaderState()).toBe("covering");
-    expect(startOverlay().className).toContain("polutek-start-loader--ready");
+    expect(startOverlay().className).not.toContain("polutek-start-loader--ready");
     expect(startOverlay().className).not.toContain("polutek-start-loader--hidden");
+    expect(startOverlay().getAttribute("role")).toBe("status");
+    expect(startOverlay().querySelector(".polutek-start-loader-spinner")).not.toBeNull();
 
     // `play` is only a request: the dark frame must stay, or the gap flashes.
     await act(async () => fire("onPlay"));
