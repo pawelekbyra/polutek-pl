@@ -19,21 +19,22 @@ interface PlayerLoadingStateProps {
  * warm-up) never flash a spinner. The same view is shown before the playback plan, before the
  * player mounts and on top of the mounted player until its first frame, so the handoffs between
  * them never flash. `hidden` fades the layer out once the first real frame plays.
+ *
+ * The spinner stays for as long as the frame is shown: there is no "media can play" exception.
+ * With hls.js the media element reports `canplay` before any segment has arrived (measured on
+ * production 2026-12-08: `canplay` at readyState 0, the first frame 1-4 s later), so hiding the
+ * spinner there left a plain black box for most of the start-up (docs/operations/VIDEO-PIPELINE.md §10).
  */
 export function PlayerStartLoading({
   hidden = false,
-  ready = false,
 }: {
   hidden?: boolean;
-  /** The media can already play: keep the plain dark frame, never show the spinner. */
-  ready?: boolean;
 }) {
   const tx = useOptionalTx();
   return (
     <div
       className={cn(
         "polutek-start-loader",
-        ready && "polutek-start-loader--ready",
         hidden && "polutek-start-loader--hidden",
       )}
       role={hidden ? undefined : "status"}
@@ -49,10 +50,8 @@ export function PlayerStartLoading({
         .polutek-start-loader { position:absolute; inset:0; overflow:hidden; background:#000; opacity:1; transition:opacity 260ms cubic-bezier(0.16,1,0.3,1); }
         .polutek-start-loader--hidden { opacity:0; }
         .polutek-start-loader-spinner { position:absolute; left:50%; top:50%; margin:-24px 0 0 -24px; opacity:0; animation:polutek-start-spinner-in 300ms ease 450ms forwards; }
-        .polutek-start-loader--hidden .polutek-start-loader-spinner,
-        .polutek-start-loader--ready .polutek-start-loader-spinner { animation:none; opacity:0; }
-        .polutek-start-loader--hidden .mc-spinner-arc,
-        .polutek-start-loader--ready .mc-spinner-arc { animation:none; }
+        .polutek-start-loader--hidden .polutek-start-loader-spinner { animation:none; opacity:0; }
+        .polutek-start-loader--hidden .mc-spinner-arc { animation:none; }
         @keyframes polutek-start-spinner-in { to { opacity:1; } }
         @media (prefers-reduced-motion:reduce) {
           .polutek-start-loader { transition:none; }

@@ -8,6 +8,10 @@ import {
   buildSelfHlsConfig,
   createTokenFreshener,
   connectionStartEstimate,
+  startBandwidthEstimate,
+  HLS_SEGMENT_SECONDS,
+  START_SEGMENT_BUDGET_SECONDS,
+  START_ESTIMATE_FLOOR,
   streamIdentity,
   withCurrentToken,
 } from '@/app/components/player/self-hls';
@@ -56,6 +60,33 @@ describe('own HLS player helpers', () => {
     expect(connectionStartEstimate({ downlink: 0 })).toBeUndefined();
   });
 
+  it('scales the start estimate so the first 6 s segment loads in ~1.5 s, never below the lowest rung', () => {
+    expect(HLS_SEGMENT_SECONDS).toBe(6);
+    expect(START_SEGMENT_BUDGET_SECONDS).toBe(1.5);
+    expect(startBandwidthEstimate(undefined)).toBeUndefined();
+    // Chrome's usual estimate (10 Mb/s cap x 0.8): 2 Mb/s, so the 360p rung (~1.3 Mb/s peak), not 720p60 (~5 Mb/s).
+    expect(startBandwidthEstimate(8_000_000)).toBe(2_000_000);
+    expect(startBandwidthEstimate(4_000_000)).toBe(1_000_000);
+    // A slow link lands on the lowest rung (~0.5 Mb/s peak) instead of hls.js's fallback to the first variant.
+    expect(startBandwidthEstimate(800_000)).toBe(START_ESTIMATE_FLOOR);
+    expect(startBandwidthEstimate(250_000)).toBe(START_ESTIMATE_FLOOR);
+  });
+
+  it('picks 360p, not 720p60, as the first rung of the production ladder on a 10 Mb/s Chrome estimate', () => {
+    // hls.js's first pick (abr-controller findBestLevel): the highest rung whose PEAK bitrate fits the estimate.
+    const ladder = [
+      { name: '234p', peak: 504_888 },
+      { name: '360p', peak: 1_312_014 },
+      { name: '540p', peak: 3_470_660 },
+      { name: '720p', peak: 5_079_099 },
+    ];
+    const pick = (bw: number) => [...ladder].reverse().find((rung) => rung.peak <= bw)?.name ?? 'first variant';
+    expect(pick(connectionStartEstimate({ downlink: 10 })!)).toBe('720p'); // before: a 3.5 MB first segment
+    expect(pick(startBandwidthEstimate(connectionStartEstimate({ downlink: 10 }))!)).toBe('360p');
+    expect(pick(startBandwidthEstimate(connectionStartEstimate({ downlink: 5 }))!)).toBe('234p');
+    expect(pick(startBandwidthEstimate(connectionStartEstimate({ saveData: true }))!)).toBe('234p');
+  });
+
   const config = (over: Partial<Parameters<typeof buildSelfHlsConfig>[0]> = {}) => {
     const onAuthError = vi.fn();
     const ensureFreshToken = vi.fn(async () => undefined);
@@ -75,7 +106,9 @@ describe('own HLS player helpers', () => {
     expect(cfg.startLevel).toBeUndefined(); // hls.js then starts with the master's first variant
     expect(cfg.startFragPrefetch).toBe(true);
     const withEstimate = config({ connection: { downlink: 2 } }).cfg;
-    expect(withEstimate).toMatchObject({ startLevel: -1, abrEwmaDefaultEstimate: 1_600_000 });
+    expect(withEstimate).toMatchObject({ startLevel: -1, abrEwmaDefaultEstimate: START_ESTIMATE_FLOOR });
+    const fastLink = config({ connection: { downlink: 10 } }).cfg;
+    expect(fastLink).toMatchObject({ startLevel: -1, abrEwmaDefaultEstimate: 2_000_000 });
   });
 
   it('opens each request with the newest token, after making sure the token is fresh', async () => {

@@ -169,3 +169,29 @@ Historia: polecenie właściciela 2026-12-03 (znak w prawym górnym rogu), od 20
 - **Plakat i miniatury nigdy nie mają znaku** (decyzja właściciela 2026-12-03). `poster.jpg` to klatka z **czystego oryginału** (`buildPosterArgs`: to samo usuwanie przeplotu, tone mapping i skala co górna rendycja, bez nakładki), a nie z zakodowanej rendycji. Miniatura z plakatu powstaje tylko dla filmów bez własnej miniatury (`finalize-self-hls.ts`), więc przekodowanie nie nadpisuje istniejących miniatur. Testy: `encode-hls-watermark.test.ts` (polecenie ffmpeg plakatu bez PNG i `overlay`) i `encode-hls.ffmpeg.test.ts` (czarny klip: w rendycji róg jasny, na plakacie czarny).
 - **Przełącznik:** `HLS_WATERMARK_ENABLED=1` (także `true`/`yes`/`on`) w `worker.env` włącza wypalanie; brak zmiennej albo inna wartość = bez znaku (od 2026-12-06; dawne `HLS_WATERMARK` nie jest czytane). `HLS_WATERMARK_OPACITY` (0,1-1, domyślnie 0,5), `HLS_WATERMARK_SCALE` (wysokość znaku / krótszy bok, 0,015-0,067, domyślnie 0,0423; śmieciowa wartość = domyślna) działają tylko przy włączonym znaku; zmiana po `docker compose up -d encoder` i tylko dla nowych kodowań. CLI: domyślnie bez znaku; `node scripts/hls/encode-hls.mjs … --watermark` (dawny znak), `--watermark-opacity 0.4 --watermark-scale 0.0423` (też włączają), `--no-watermark`. `meta.json` wyniku zapisuje `"watermark": false` albo ustawienia (`enabled`, `opacity`, `scale`) i pozycje znaku.
 - **Istniejące filmy:** zob. początek §9 (aktywne wersje mają jeszcze wypalony znak; zdjęcie = przekodowanie bez przełącznika). Historia wypalania: [`WATERMARK-BACKFILL.md`](WATERMARK-BACKFILL.md).
+
+## 10. Start odtwarzania: czarna ramka do pierwszej klatki (pomiary 2026-12-08)
+
+Zgłoszenie właściciela: „za często i za długo widzę czarny ekran zamiast filmu”. Odtwarzacz celowo nie ma okładki (decyzja 2026-10-04, [`public-shell-and-player.md`](../architecture/public-shell-and-player.md)); do pierwszej klatki stoi czarna ramka `PlayerStartLoading`. Pomiar (Chrome bez interfejsu, produkcja, film `czesc-all-star`, 6 sekundowe segmenty, klatka kluczowa co 2 s, w treści brak czarnych klatek) i telemetria widzów (`telemetry.playback`) pokazały trzy przyczyny po naszej stronie:
+
+1. **Start od 720p60.** hls.js wybiera pierwszą rendycję z szacunku łącza przeglądarki (`navigator.connection`, w Chrome zwykle 10 Mb/s × 0,8), licząc każdy pierwszy fragment jako **jedną** sekundę filmu (zna tylko playlistę wybranej rendycji). Nasze segmenty mają 6 s, więc Chrome startował od 720p60: pierwszy segment 3,4 MB, 3-5 s pobierania; często hls.js przerywał go w połowie i schodził niżej (`hls:networkError:aborted` w telemetrii). U widzów: komputery (Chrome) mediana startu 4-8 s, telefony (głównie Safari, bez `navigator.connection`, start od pierwszego wariantu 360p) 0,7-2 s.
+2. **Goła czarna ramka bez spinnera.** Spinner ramki znikał przy `canplay`, a z hls.js `canplay` przychodzi przed pierwszym segmentem (`readyState` 0). Większość oczekiwania wyglądała jak zepsuty, czarny prostokąt.
+3. **Drugie, natywne pobieranie.** `<MediaProvider>` Vidstacka renderuje strumień jako `<source type="application/x-mpegurl">`. Chrome odtwarza dziś HLS natywnie (`canPlayType` = `maybe`), więc przy domyślnym `preload` zaczynał własne pobieranie playlist i segmentów obok hls.js (5-14 żądań z `Range` na start), które trwało dalej po przejęciu elementu przez hls.js i zabierało pasmo pierwszemu segmentowi.
+
+**Poprawki (front, bez zmian w enkoderze i na serwerze):**
+
+- `startBandwidthEstimate` (`app/components/player/self-hls.ts`): szacunek łącza × `START_SEGMENT_BUDGET_SECONDS` (1,5 s) / `HLS_SEGMENT_SECONDS` (6 s), nie mniej niż `START_ESTIMATE_FLOOR` (600 kb/s, mieści najniższą rendycję). Chrome z 10 Mb/s startuje od 360p (0,9 MB), łącze ~5 Mb/s od 234p; po pierwszym segmencie ABR hls.js podnosi jakość z własnego pomiaru. Rozgrzewka kafelków (`media-warmup.ts`) używa tej samej konfiguracji, więc grzeje ten sam segment.
+- `PlayerStartLoading` bez wyjątku „media gotowe”: spinner (po ok. 450 ms) zostaje do pierwszej klatki.
+- `VideoPlayer`: `<MediaProvider mediaProps={{ preload: 'none' }}>`; prawdziwy `preload` ustawia provider przy ładowaniu źródła (hls.js podpina własny MediaSource; natywny HLS Safari dostaje `src` i `preload` od providera).
+
+**Pomiar przed/po** (ta sama metoda, poprawki zasymulowane skryptem na produkcji przed wydaniem; czas od nawigacji do pierwszej klatki, dwa przebiegi):
+
+| Profil | Przed | Po |
+|---|---|---|
+| komputer, łącze ~10 Mb/s | 3,4-4,3 s (start 234p/720p zależnie od szacunku) | 3,2-6,2 s (start 360p; rozrzut to czas wczytania strony) |
+| komputer, „4G” 9 Mb/s | 7,1-8,1 s (720p 3,4 MB w 3,4 s albo przerwany) | 3,8-4,0 s (360p 0,9 MB w 0,9 s) |
+| telefon 390×844, „4G” | 8,1-8,4 s | 3,8-4,6 s |
+| „Fast 3G” 1,6 Mb/s | 14,6-14,9 s, raz > 16 s | 11,4-13,2 s (234p) |
+| natywne żądania obok hls.js | 5-14 na start | 0 |
+
+Zostaje: ok. 2,2-3,9 s od nawigacji do startu hls.js to wczytanie i uruchomienie strony (JS), nie wideo; przełączenie filmu montuje odtwarzacz od nowa (`key` w `ChannelHome`), więc między filmami zawsze jest czarna ramka ze spinnerem (po najechaniu kursorem rozgrzewka skraca ją do ok. 0,5 s). Okładka albo rozmyta miniatura zamiast czerni i zatrzymanie ostatniej klatki przy przełączaniu to osobne decyzje właściciela (zmieniają decyzję z 2026-10-04). Testy: `tests/unit/player/self-hls.test.ts`, `tests/unit/components/video-player-page-reveal.test.tsx`.

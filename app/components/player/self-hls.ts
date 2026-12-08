@@ -71,6 +71,33 @@ export function connectionStartEstimate(connection: NetworkInformationLike | und
   return Math.round(Math.min(Math.max(mbps, 0.3), 10) * 1_000_000 * 0.8);
 }
 
+/** Segment length the encoder writes (scripts/hls/encode-hls.mjs; Apple's HLS authoring spec: 6 s). */
+export const HLS_SEGMENT_SECONDS = 6;
+/** The first segment should arrive within about this long at the browser's estimated link speed. */
+export const START_SEGMENT_BUDGET_SECONDS = 1.5;
+/**
+ * Never estimate the start below this: the lowest rung (234p, ~0.35 Mb/s video + audio, ~0.5 Mb/s
+ * peak) always fits it, so a slow link starts there. Below every rung hls.js would fall back to
+ * the master's FIRST variant (360p), the opposite of what a slow link needs.
+ */
+export const START_ESTIMATE_FLOOR = 600_000;
+
+/**
+ * The bandwidth hls.js picks the START rung with: the link estimate scaled so the first segment
+ * downloads in about START_SEGMENT_BUDGET_SECONDS.
+ *
+ * Why: for the first pick hls.js knows only the selected rung's playlist, so it costs every rung's
+ * first fragment as ONE second of video (abr-controller `findBestLevel`: `avgDuration` falls back to 1)
+ * and takes the highest rung whose peak bitrate fits the estimate. Our segments are 6 s, so with
+ * Chrome's usual estimate (10 Mb/s cap x 0.8) it started at 720p60: a 3.5 MB first segment, 3-4 s
+ * of black frame on a 10 Mb/s link (measured on production 2026-12-08). Scaled, the same link starts
+ * at 360p (0.9 MB, under 1 s) and hls.js moves up after the first segment, from its own measurement.
+ */
+export function startBandwidthEstimate(linkEstimate: number | undefined): number | undefined {
+  if (!linkEstimate) return undefined;
+  return Math.max(START_ESTIMATE_FLOOR, Math.round((linkEstimate * START_SEGMENT_BUDGET_SECONDS) / HLS_SEGMENT_SECONDS));
+}
+
 /** Renew the delivery token before a request when it expires within this window. */
 export const TOKEN_RENEW_BEFORE_MS = 30_000;
 /** Longest a request waits for a token renewal before going out anyway. */
@@ -147,14 +174,16 @@ export type SelfHlsConfigInput = {
  * hls.js settings for a fast, single-download start of short-segment VOD:
  * - no bandwidth test fragment (`testBandwidth: false`): the old default downloaded the first
  *   segment of the lowest rung and then the same seconds again in a higher rung;
- * - start rung: from the browser's own bandwidth estimate when there is one (`startLevel: -1`
- *   picks the rung that fits it), otherwise the master's first variant, which the encoder puts
- *   at the ~2 Mb/s rung (Apple: the first listed variant is the start variant);
+ * - start rung: from the browser's own bandwidth estimate when there is one, scaled so the first
+ *   6 s segment loads in ~1.5 s (`startBandwidthEstimate`; `startLevel: -1` picks the rung that
+ *   fits it), otherwise hls.js's default 500 kb/s estimate, which usually fits no rung of ours, so
+ *   it falls back to the master's first variant (the encoder lists the ~1-2 Mb/s rung first; Apple: the first
+ *   listed variant is the start variant);
  * - the first fragment is requested while the media element is still being attached;
  * - token renewal: see the file header.
  */
 export function buildSelfHlsConfig(input: SelfHlsConfigInput): Partial<HlsConfig> {
-  const estimate = connectionStartEstimate(input.connection);
+  const estimate = startBandwidthEstimate(connectionStartEstimate(input.connection));
   return {
     testBandwidth: false,
     startFragPrefetch: true,

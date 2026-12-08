@@ -84,6 +84,15 @@ function normalizeTextTracks(tracks: VideoTextTrackDTO[] | undefined): VideoText
 // shortcuts would change it silently and step down to 0.25x. Plus the next/previous chapter keys (chapter-keys.ts).
 const PLAYER_KEY_SHORTCUTS = { ...MEDIA_KEY_SHORTCUTS, speedUp: '', slowDown: '', ...CHAPTER_KEY_SHORTCUTS };
 
+// Vidstack's <MediaProvider> renders the stream as a <source type="application/x-mpegurl"> child of the
+// <video> on its first render. Chrome now plays HLS natively (canPlayType says "maybe"), so with the
+// default preload it started a second, native download of the playlists and first segments next to
+// hls.js, which kept going after hls.js took the element over and competed with the start-up segment
+// (measured on production 2026-12-08, docs/operations/VIDEO-PIPELINE.md §10). `preload="none"` on the
+// element as rendered stops that; the provider sets the real preload when it loads the source (hls.js
+// attaches its own MediaSource, Safari's native HLS gets `src` + preload from the provider).
+const PLAYER_MEDIA_PROPS = { preload: 'none' } as React.HTMLAttributes<HTMLMediaElement>;
+
 export default function VideoPlayer({ video, onViewCounted, revealKey, startWithSound = false, signedIn = false, resumeSeconds, autoPlay = true }: VideoPlayerProps) {
     const { playbackPlan, refreshPlaybackPlan, renewPlaybackPlan, isLoading } = useVideoAccess();
     // The player never receives admin status from the session (the server decides); admin-only
@@ -586,7 +595,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                             void handleMediaError();
                         }}
                     >
-                        <MediaProvider>
+                        <MediaProvider mediaProps={PLAYER_MEDIA_PROPS}>
                             {captionTracks.map((captionTrack) => (
                                 // No `default`: CaptionsSync applies the viewer's language/on-off choice.
                                 <Track
@@ -605,9 +614,11 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                     {!bufferingOverlayTimedOut && (
                         // Same dark start-up frame the access check showed, so the handoff from
                         // PremiumWrapper to the mounted player is seamless; it fades out on the
-                        // first real frame instead of cutting away.
+                        // first real frame instead of cutting away. Its spinner stays until then:
+                        // `canplay` arrives before any segment with hls.js, so it says nothing
+                        // about how soon the first frame comes.
                         <div className="absolute inset-0 z-30 pointer-events-none">
-                            <PlayerStartLoading hidden={startOverlayHidden} ready={canPlay} />
+                            <PlayerStartLoading hidden={startOverlayHidden} />
                         </div>
                     )}
                     <UnmuteHint visible={isPlaying && muted && !userMuted} onUnmute={handleUnmuteHint} />
