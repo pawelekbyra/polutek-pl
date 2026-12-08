@@ -40,7 +40,7 @@ Nie ma `GITHUB_TOKEN` używanego w pracy. Prywatne klucze SSH do wejścia na ser
 |---|---|
 | Typ | Hetzner CX33: 4 vCPU x86, 8 GB RAM, dysk 80 GB (od 2026-11-02; wcześniej CPX22: 2 vCPU, 4 GB, 75 GB) |
 | System | Ubuntu 26.04.1 LTS, jądro 7.0.0-34-generic, strefa czasowa `Europe/Warsaw`, `chrony` |
-| Oprogramowanie | Docker 29.8.2, Compose 5.5.1, cloudflared 2026.9.3 (pakiet apt, `--no-autoupdate`), rclone 1.75.1 (`.deb`, `apt-mark hold`), age 1.2.1, Node 22.23.3 (host) |
+| Oprogramowanie | Docker 29.8.2, Compose 5.5.1, cloudflared 2026.12.0 (pakiet apt z `pkg.cloudflare.com`, `--no-autoupdate`; aktualizacja 2026-12-08 z 2026.9.3, binarka poprzedniej wersji: `/opt/serwerek/backups/cloudflared/cloudflared-2026.9.3`), rclone 1.75.1 (`.deb`, `apt-mark hold`), age 1.2.1, Node 22.23.3 (host) |
 | Swap | plik `/swapfile` 4 GB, `vm.swappiness=10` |
 | Stan 2026-10-05 (jeszcze CPX22) | dysk 50% (36 GB z 75), RAM dostępny ok. 1,5 GB, swap w użyciu ok. 1,5 GB, load ok. 0,2-0,5 |
 | Koszt | cena CX33 do odczytu w konsoli Hetzner (dawny CPX22: ok. 24,59 € z VAT); wyłączony serwer nadal kosztuje; rozmiar zmienia się tylko w konsoli Hetzner („Rescale”); wszystko razem w limicie 50 EUR/mies. (DP09) |
@@ -151,9 +151,10 @@ Pełnej listy ingress **nie odczytano 2026-10-05** (wymaga tokenu API); poniższ
 | `test.pawelperfect.com` | `127.0.0.1:8088` wg stanu z 2026-10-05 (lista ingress zdalna, nie odczytana ponownie: lokalnie brak `/etc/cloudflared`; trasa może już nie istnieć). Pod 8088 odpowiada teraz `static-demo-web` (eksperyment SIKUBENZA), nie placeholder, więc po Access pokazałaby eksperyment, nie błąd bramy | Access | 302 na Access (2026-10-05) |
 | `apptest.pawelperfect.com` | `127.0.0.1:3000` (czyli PRODUKCJA, wg audytu 2026-10-03) | Access | 302 na Access |
 | `video.pawelperfect.com` | Worker `polutek-hls-edge` (nie tunel) | publiczny, wymaga tokenu w ścieżce | 404 dla `/` (oczekiwane) |
+| `thumbs.pawelperfect.com` | publiczny bucket R2 `polutek-thumbnails` (domena własna R2, nie tunel) | publiczny | 404 dla `/` (oczekiwane), `X-Robots-Tag: noindex, nofollow` |
 | inne | `http_status:404` | | |
 
-Uwagi: `http://www.pawelperfect.com/` zwraca 200 bez przekierowania na HTTPS (sprawdzone 2026-10-05; zob. „Znane problemy”). `pawelperfect.pl` i
+Uwagi: od 2026-12-08 w strefie `pawelperfect.com` włączone jest **Always Use HTTPS** (`http://www.pawelperfect.com/...` → 301 na `https://`, ścieżka i zapytanie zachowane; wcześniej 200 po HTTP). Ta sama data: reguła **Transform Rules → Response Header** (faza `http_response_headers_transform`) ustawia `X-Robots-Tag: noindex, nofollow` dla hostów `video.pawelperfect.com` i `thumbs.pawelperfect.com` (thumbs to publiczny bucket R2 `polutek-thumbnails` z domeną własną, bez Workera; Worker `polutek-hls-edge` ustawia ten nagłówek także sam). Kopie stanu sprzed zmiany: `/root/.ai-secrets/cloudflare-backup/zone-*-pre-cleanup-20261208-*.json`. `pawelperfect.pl` i
 `thumbs.pawelperfect.pl` nie odpowiadają (domena `.pl` wygasła 2026-10-03, do przywrócenia w home.pl do 2026-11-02 wg `STATUS.md`).
 
 Cloudflare Access: organizacja `pawelperfect` (logowanie `https://pawelperfect.cloudflareaccess.com`), plan Free, dostawca tożsamości One-time PIN,
@@ -371,6 +372,20 @@ Strażnik nie sprawdza jeszcze `admin.pawelperfect.com`.
 
 **Panel administratora** pokazuje stan hosta z `status.json`, wiek kopii i wyniki zadań z `telemetry.job_run`.
 
+### Logi kontenerów (sekcja „Logi”)
+
+Od wydania z PR `chore/cleanup-noindex-https-logs` (2026-12) usługi `app`, `encoder`, `admin` i `collector` piszą logi do dziennika systemowego hosta (sterownik Dockera `journald`, znacznik `polutek-<usługa>`), nie do plików `json-file` kontenera. Dzięki temu logi **przeżywają wdrożenie** (każde wdrożenie tworzy kontener od nowa, a razem z nim znikał jego plik logów). Dziennik jest trwały (`/var/log/journal`) i ma domyślny limit journald (10% systemu plików, najwyżej 4 GB; stan 2026-12-08: ok. 0,5 GB); najstarsze wpisy usuwa sam journald.
+
+```bash
+journalctl -t polutek-app --since -2h            # także polutek-encoder, polutek-admin, polutek-collector
+journalctl -t polutek-app -p err --since today   # tylko błędy
+docker compose logs --tail 100 app               # działa jak dawniej (sterownik journald obsługuje odczyt)
+```
+
+Zmiana działa dopiero po skopiowaniu `deploy/serwerek/docker-compose.yml` na serwer (compose nie synchronizuje się sam, rozdz. 7) i przy następnym odtworzeniu kontenera (każde wdrożenie). Baza (`db`) celowo zostaje na `json-file` bez limitu rozmiaru: zmiana jej logowania odtwarza kontener bazy. Jej plik logu ma 322 MB (2026-12-08), prawie w całości z pętli awarii 6–8.11.2026 (`PANIC ... No space left on device`, ok. 93 tys. restartów); na co dzień rośnie wolno (wpisy `checkpoint`, rzędu 100 KB na dobę). Bez limitu znika dopiero przy odtworzeniu kontenera; limit (`logging: json-file` z `max-size`/`max-file`) warto dodać w oknie serwisowym, bo wymaga odtworzenia bazy.
+
+Log dostępowy (kto, co, kiedy, czas odpowiedzi): na razie brak na serwerze. `cloudflared` na poziomie `info` nie loguje żądań, a `debug` loguje nagłówki (ciasteczka sesji), więc się nie nadaje. Najlżejsze źródło to Cloudflare (panel: Analytics & Logs → HTTP Traffic, oraz Security → Events) i własna telemetria (`telemetry.page_view`, czasy z `web_vital`).
+
 ## 11. Sekrety (tylko nazwy, nigdy wartości)
 
 | Gdzie | Pliki | Zawartość (nazwy) |
@@ -437,7 +452,7 @@ Rzeczy zweryfikowane na żywo 2026-10-05 oznaczono (S); pozostałe pochodzą z a
 
 - (S) Brak rotacji logów kontenerów: `app`, `db`, `redis`, `srh` i kontenery PP Support mają `json-file` bez limitu rozmiaru; nie ma `/etc/docker/daemon.json`. Limity mają tylko `encoder`, `collector`, `admin`.
 - (S) Swap ok. 1,5-1,9 GB w spoczynku, próg alertu 2 GB: ostrzeżenie `swap-over-2gb` wraca przy wdrożeniach i kodowaniu (ostatnie 2026-10-05 09:25). Rozważ podniesienie progu lub powiększenie serwera (decyzja właściciela).
-- (S) `http://www.pawelperfect.com/` zwraca 200 bez przekierowania na HTTPS (Cloudflare nie wymusza HTTPS; brak sprawdzenia konfiguracji strefy).
+- ~~(S) `http://www.pawelperfect.com/` zwraca 200 bez przekierowania na HTTPS.~~ Naprawione 2026-12-08: Always Use HTTPS w strefie (rozdz. 6).
 - (S) `/etc/motd` na serwerze jest nieaktualny (mówi „nie produkcja”, wymienia tylko `test.`/`apptest.` i „sekrety tylko w /etc/serwerek”). Do poprawy przy najbliższej zmianie na serwerze.
 - (S) `docker-compose.yml` na serwerze różni się od repo jedną linią (`command` bazy bez `pg_stat_statements`; zadanie z rozdziału 14 pominęło restart); `docker-compose.override.yml` różni się tylko komentarzami.
 - (S) Wpisy tunelu `test.` i `apptest.` są zbędne (usługa `serwerek-placeholder` wyłączona 2026-10-05); `apptest.` kieruje na produkcyjną aplikację (za Access). Zmienne `MUX_*` usunięto z `app.env` 2026-10-05 10:06 (wpis w `ai-log`; działa od następnego restartu `app`).

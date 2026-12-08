@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createSaltStore, createSql, insertRows } from '@/services/pp-collector/src/db';
 import { processBeacon } from '@/services/pp-collector/src/handler';
 import { runRetention, runRollup } from '@/services/pp-collector/src/maintenance';
+import { TELEMETRY_JOB_RUN_RETENTION_DAYS } from '@/lib/telemetry/retention';
 import { warsawDay } from '@/services/pp-collector/src/visitor';
 
 const sql = createSql(process.env.DATABASE_URL!);
@@ -94,6 +95,20 @@ describe('telemetry retention', () => {
     const partition = `page_view_${oldMonth.slice(0, 4)}${oldMonth.slice(5, 7)}`;
     const [exists] = await sql<{ present: boolean }[]>`select to_regclass(${`telemetry.${partition}`}) is not null as present`;
     expect(exists.present).toBe(false);
+  });
+
+  it('deletes job_run rows older than TELEMETRY_JOB_RUN_RETENTION_DAYS and keeps recent ones', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const tooOld = new Date(Date.now() - (TELEMETRY_JOB_RUN_RETENTION_DAYS + 5) * day);
+    const recent = new Date(Date.now() - (TELEMETRY_JOB_RUN_RETENTION_DAYS - 5) * day);
+    await sql`insert into telemetry.job_run (job, status, started_at, host) values
+      (${`${RUN}-old`}, 'ok', ${tooOld}, ${RUN}), (${`${RUN}-recent`}, 'ok', ${recent}, ${RUN})`;
+
+    await runRetention(sql, RUN);
+    const jobs = (await sql<{ job: string }[]>`select job from telemetry.job_run where host = ${RUN}`).map((r) => r.job);
+    expect(jobs).toContain(`${RUN}-recent`);
+    expect(jobs).not.toContain(`${RUN}-old`);
+    expect(jobs).toContain('telemetry-retention');
   });
 
   it('keeps one salt per day and deletes the older ones', async () => {

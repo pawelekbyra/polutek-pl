@@ -4,6 +4,11 @@ import { SITE_IS_BETA } from '@/lib/site-stage';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/routing';
 
 export default function robots(): MetadataRoute.Robots {
+  // Beta (owner's rule 2026-12-08: noindex everywhere): crawling of the whole site is disallowed and no
+  // sitemap is advertised. Pages also carry meta robots noindex and the X-Robots-Tag header (next.config.mjs).
+  if (SITE_IS_BETA) {
+    return { rules: { userAgent: '*', disallow: '/' } };
+  }
   return {
     rules: {
       userAgent: '*',
@@ -16,8 +21,6 @@ export default function robots(): MetadataRoute.Robots {
         '/search',
       ],
     },
-    // Beta: pages are noindex, so no sitemap is advertised (it would list URLs we ask not to index).
-    // The rules above stay as they are: crawling must remain allowed or the crawler never sees the noindex.
-    ...(SITE_IS_BETA ? {} : { sitemap: `${getBaseUrl()}/sitemap.xml` }),
+    sitemap: `${getBaseUrl()}/sitemap.xml`,
   };
 }

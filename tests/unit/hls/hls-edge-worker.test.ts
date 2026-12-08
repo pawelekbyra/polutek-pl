@@ -129,6 +129,7 @@ describe('hls edge worker', () => {
       const second = await worker.fetch(new Request(url(token)), env, ctx);
       expect(second.headers.get('x-hls-cache')).toBe('HIT');
       expect(gets).toHaveLength(1);
+      for (const res of [first, second]) expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     } finally {
       Date.now = real;
     }
@@ -192,11 +193,14 @@ describe('hls edge worker', () => {
     const pre = await worker.fetch(new Request(url('t'), { method: 'OPTIONS', headers: { Origin: 'https://www.pawelperfect.com' } }), env, ctx);
     expect(pre.status).toBe(204);
     expect(pre.headers.get('access-control-allow-headers')).toBe('Range');
+    expect(pre.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     const real = Date.now;
     Date.now = () => NOW;
     try {
       const { token } = SelfHlsTokenService.sign({ videoId: VIDEO, version: 'v1', secret: SECRET, nowMs: NOW }, 'https://x');
-      expect((await worker.fetch(new Request(url(token)), env, ctx)).status).toBe(404);
+      const missing = await worker.fetch(new Request(url(token)), env, ctx);
+      expect(missing.status).toBe(404);
+      expect(missing.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     } finally {
       Date.now = real;
     }

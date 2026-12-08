@@ -3,6 +3,10 @@
 # No secrets in this file: everything secret is in app.env / db.env (root, 600, never committed).
 # Everything listens on 127.0.0.1 only; the public path is Cloudflare Tunnel -> 127.0.0.1:3000.
 # Tunnel ingress for www.pawelperfect.com must point at http://127.0.0.1:3000. Runbook: docs/operations/SERWEREK.md.
+# Logs of app, encoder, admin and collector go to the host journal (logging driver journald, persistent
+# /var/log/journal, size capped by journald), so they survive the container recreate of every deploy:
+#   journalctl -t polutek-app --since -2h      (also -t polutek-encoder / polutek-admin / polutek-collector)
+# `docker compose logs` keeps working. SERWEREK.md section "Logi".
 name: polutek
 
 services:
@@ -35,6 +39,9 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     mem_limit: 1g
+    logging:
+      driver: journald
+      options: { tag: polutek-app }
 
   encoder:
     # Own video pipeline worker: pulls encode jobs from Postgres, runs ffmpeg (nice 10), uploads HLS to R2.
@@ -54,8 +61,8 @@ services:
     mem_limit: 1500m              # SERWEREK.md section 14: ffmpeg needs ~300-500 MB; the limit is only a fuse
     cpu_shares: 256               # lower weight than app/db when the 2 vCPUs are contended (plus nice 10 inside)
     logging:
-      driver: json-file
-      options: { max-size: "20m", max-file: "3" }
+      driver: journald
+      options: { tag: polutek-encoder }
 
   admin:
     # Admin panel (apps/admin), admin.pawelperfect.com. Profile "admin": NOT started by deploy.sh or a plain
@@ -83,8 +90,8 @@ services:
     mem_limit: 384m
     cpu_shares: 512
     logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      driver: journald
+      options: { tag: polutek-admin }
 
   collector:
     # pp-collector: anonymous analytics beacons forwarded by the app (POST /api/t), batch insert into the
@@ -103,8 +110,8 @@ services:
     cap_drop: ["ALL"]
     pids_limit: 64
     logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      driver: journald
+      options: { tag: polutek-collector }
 
   migrate:
     # One-off, run by deploy.sh:  docker compose --profile tools run --rm migrate

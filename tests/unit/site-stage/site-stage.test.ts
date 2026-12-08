@@ -78,18 +78,21 @@ describe("robots.txt and sitemap while beta", () => {
     vi.resetModules();
   });
 
-  it("robots keeps crawling allowed and the Disallow rules, but advertises no sitemap in beta", async () => {
+  it("robots disallows the whole site and advertises no sitemap in beta", async () => {
     vi.resetModules();
     const beta = (await import("@/app/robots")).default();
     expect(beta.sitemap).toBeUndefined();
-    const rule = Array.isArray(beta.rules) ? beta.rules[0] : beta.rules;
-    expect(rule.allow).toBe("/");
-    expect(rule.disallow).toEqual(expect.arrayContaining(["/admin/", "/api/"]));
+    expect(beta.rules).toEqual({ userAgent: "*", disallow: "/" });
+  });
 
+  it("robots allows crawling with the Disallow rules and the sitemap after launch", async () => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_SITE_BETA", "false");
     const launched = (await import("@/app/robots")).default();
     expect(launched.sitemap).toMatch(/\/sitemap\.xml$/);
+    const rule = Array.isArray(launched.rules) ? launched.rules[0] : launched.rules;
+    expect(rule.allow).toBe("/");
+    expect(rule.disallow).toEqual(expect.arrayContaining(["/admin/", "/api/"]));
   });
 
   it("sitemap is empty in beta", async () => {
