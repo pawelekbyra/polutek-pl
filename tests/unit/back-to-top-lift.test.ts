@@ -39,16 +39,19 @@ describe('syncFooterLift', () => {
 });
 
 describe('back-to-top button wiring', () => {
-  const embedded = readFileSync('app/components/comments/EmbeddedComments.tsx', 'utf8');
+  const embedded = readFileSync('app/components/comments/BackToTopButton.tsx', 'utf8');
+  const host = readFileSync('app/components/comments/EmbeddedComments.tsx', 'utf8');
   it('the footer carries the marker the hook looks up', () => {
     expect(readFileSync('app/components/Footer.tsx', 'utf8')).toContain(SITE_FOOTER_ATTR);
   });
   it('the button wrapper follows the lift, keeps >= 16 px from the edges and keeps its a11y', () => {
-    expect(embedded).toContain('useFooterLift(backToTopRef, showStickyHeader)');
+    expect(embedded).toContain('useFooterLift(wrapperRef, visible)');
+    expect(host).toContain('<BackToTopButton visible={showStickyHeader}');
     expect(embedded).toContain('calc(var(--footer-lift, 0px) + 16px)');
     expect(embedded).toContain('max(16px,env(safe-area-inset-bottom))');
     expect(embedded).toContain('right-4');
-    expect(embedded).toContain('aria-label={tx("Wróć na górę strony", "Back to the top of the page")}');
+    expect(embedded).toContain('aria-label={label}');
+    expect(host).toContain('tx("Wróć na górę strony", "Back to the top of the page")');
     expect(embedded).toContain('h-12 w-12');
   });
 });
