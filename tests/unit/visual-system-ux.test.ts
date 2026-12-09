@@ -74,4 +74,19 @@ describe("shared visual system contracts", () => {
     expect(watchActions).not.toContain("color-mix(");
   });
 
+  it("centres the support button's icon + label group whichever of its two labels is visible", () => {
+    const hero = read("app/components/Hero.tsx");
+    const watchActions = read("app/components/watch-actions.module.css");
+    const start = hero.indexOf("styles.supportStack");
+    const block = hero.slice(start, hero.indexOf("</button>", start));
+
+    // One grid cell holds two icon+label groups; each is its own centred flex row (icon 6px = gap-1.5 from its text).
+    expect(block.match(/col-start-1 row-start-1 inline-flex items-center justify-center gap-1\.5/g)).toHaveLength(2);
+    expect(block).toContain("<Coins");
+    expect(block).toContain("<Sparkles");
+    expect(watchActions).toMatch(/\.supportAction \.supportStack \{\s*justify-items: center;/);
+    // The old left-aligned labels pushed the group to the left edge of the button.
+    expect(watchActions).not.toMatch(/\.supportLabel > span \{\s*text-align: left/);
+  });
+
 });
