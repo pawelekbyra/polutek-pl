@@ -264,7 +264,7 @@ export interface UpdateChannelProfileInput {
   country?: string | null;
 }
 
-/** Owner edits of the channel profile: name (rate limited), bio, language and country. */
+/** Owner edits of the channel profile: name (no change limit; every rename is audited), bio, language and country. */
 export async function updateChannelProfile(
   ctx: AppContext,
   input: UpdateChannelProfileInput,
@@ -281,9 +281,6 @@ export async function updateChannelProfile(
     const name = validateChannelName(input.name, { allowBrand: ctx.actor.type === "admin" || (await isMainChannelId(ctx.prisma, channel.id)) });
     if (!name.ok) return fail(new AppError(name.message, 400, `CHANNEL_NAME_${name.problem}`));
     if (name.name !== channel.name) {
-      if ((await recentChanges(ctx, channel.id, "CHANNEL_RENAMED")) >= NAME_CHANGE_LIMIT) {
-        return fail(new AppError("Nazwę kanału można zmienić najwyżej dwa razy na 14 dni.", 429, "CHANNEL_RENAME_RATE_LIMITED"));
-      }
       data.name = name.name;
       renamed = true;
     }

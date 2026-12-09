@@ -40,7 +40,6 @@ export default function StudioProfile({ channel, onChanged }: { channel: StudioC
           <Field
             label={tx("Nazwa kanału", "Channel name")}
             htmlFor="pr-name"
-            hint={tx("Nazwę można zmienić najwyżej dwa razy na 14 dni.", "You can change the name at most twice in 14 days.")}
           >
             <input id="pr-name" className={inputClass} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
           </Field>

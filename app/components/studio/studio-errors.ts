@@ -53,8 +53,6 @@ function byCode(code: string | undefined, tx: Tx): string | null {
       return tx("Ten uchwyt jest już zajęty.", "That handle is already taken.");
     case "CHANNEL_HANDLE_RATE_LIMITED":
       return tx("Uchwyt można zmienić najwyżej dwa razy na 14 dni.", "You can change the handle at most twice in 14 days.");
-    case "CHANNEL_RENAME_RATE_LIMITED":
-      return tx("Nazwę kanału można zmienić najwyżej dwa razy na 14 dni.", "You can rename the channel at most twice in 14 days.");
     case "CHANNEL_BANNER_INVALID":
       return tx("Baner musi być obrazem JPG, PNG lub WebP o rozmiarze do 300 KB po przycięciu.", "The banner must be a JPG, PNG or WebP image up to 300 KB after cropping.");
     case "CHANNEL_BIO_TOO_LONG":
