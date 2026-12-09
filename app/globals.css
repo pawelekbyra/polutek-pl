@@ -658,10 +658,13 @@
     --mc-pad-b: 0px;
     /* The site address over the picture (PlayerWatermark), fixed in the top-right corner (owner 2026-12-08).
        cq units resolve against this box (a size container, below), i.e. the player. Letters: 2.5% of the player
-       HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap to the top and right
-       edges: 3% of the player's SHORTER side, at least 12px (clear of rounded corners; 32px in 1080p fullscreen). */
+       HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap of the letters to the top
+       edge: 2.25% of the player's SHORTER side, at least 9px; to the right edge: 4.5%, at least 18px (owner 2026-12-09:
+       the right gap is larger than the top one, so the address looks evenly spaced next to the rounded corner;
+       was 3% / 12px on both). */
     --pp-wm-font: clamp(11px, 2.5cqh, 30px);
-    --pp-wm-inset: max(12px, 3cqmin);
+    --pp-wm-inset-top: max(9px, 2.25cqmin);
+    --pp-wm-inset-right: max(18px, 4.5cqmin);
     position:absolute; inset:0; z-index:20;
     /* Size container for the cq units above. The box is absolutely positioned with inset:0, so containment never
        changes its size; no descendant is position:fixed. */
@@ -721,8 +724,8 @@
      box is pulled up and right by those amounts. Painted below the captions and the control bar (open menus cover it). */
   .pp-wm {
     position:absolute;
-    top: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .15);
-    right: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .14);
+    top: calc(var(--pp-wm-inset-top) - var(--pp-wm-font) * .15);
+    right: calc(var(--pp-wm-inset-right) - var(--pp-wm-font) * .14);
     z-index:1;
     pointer-events:none;
     user-select:none; -webkit-user-select:none;
@@ -737,8 +740,8 @@
   }
   /* Fullscreen on a phone: keep clear of the notch / rounded screen corners (the insets are 0 elsewhere). */
   .polutek-vidstack-player[data-fullscreen] .pp-wm {
-    top: calc(var(--pp-wm-inset) + env(safe-area-inset-top, 0px) - var(--pp-wm-font) * .15);
-    right: calc(var(--pp-wm-inset) + env(safe-area-inset-right, 0px) - var(--pp-wm-font) * .14);
+    top: calc(var(--pp-wm-inset-top) + env(safe-area-inset-top, 0px) - var(--pp-wm-font) * .15);
+    right: calc(var(--pp-wm-inset-right) + env(safe-area-inset-right, 0px) - var(--pp-wm-font) * .14);
   }
 
   .mc-bar {
