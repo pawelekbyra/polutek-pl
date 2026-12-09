@@ -5,11 +5,12 @@ import { SiFacebook, SiInstagram, SiX, SiYoutube } from "@icons-pack/react-simpl
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 
-const ICON_SIZE = 18;
+// Quiet glyphs, about the cap height of the 12px footer text. The 32px hit area comes from the <a>, not the icon.
+const ICON_SIZE = 15;
 
 // Simple Icons (MIT). Named imports only, so just these four glyphs reach the bundle.
 // color="currentColor" keeps them one muted colour (no brand colours), driven by the link's text colour.
-const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; "aria-hidden"?: boolean }>> = {
+const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; className?: string; "aria-hidden"?: boolean }>> = {
   instagram: SiInstagram,
   facebook: SiFacebook,
   youtube: SiYoutube,
@@ -17,7 +18,7 @@ const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; "ar
 };
 
 const itemClass =
-  "inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
+  "flex h-8 w-8 items-center justify-center rounded-full text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
 
 interface SocialIconsProps {
   /** Accessible name of the whole group (translated by the caller). */
@@ -29,19 +30,19 @@ interface SocialIconsProps {
 
 export default function SocialIcons({ groupLabel, links = SOCIAL_LINKS, className }: SocialIconsProps) {
   return (
-    <ul role="list" aria-label={groupLabel} className={cn("m-0 flex list-none items-center gap-1 p-0", className)}>
+    <ul role="list" aria-label={groupLabel} className={cn("m-0 flex list-none items-center gap-0 p-0", className)}>
       {links.map((link) => {
         const Icon = ICONS[link.id];
         return (
-          <li key={link.id} className="flex">
+          <li key={link.id} className="flex items-center">
             {link.href ? (
               <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className={itemClass}>
-                <Icon size={ICON_SIZE} color="currentColor" aria-hidden />
+                <Icon size={ICON_SIZE} color="currentColor" aria-hidden className="block" />
               </a>
             ) : (
               // No profile URL yet: clickable but inert (no navigation, no scroll to top).
               <a href="#" onClick={(event) => event.preventDefault()} aria-label={link.label} className={itemClass}>
-                <Icon size={ICON_SIZE} color="currentColor" aria-hidden />
+                <Icon size={ICON_SIZE} color="currentColor" aria-hidden className="block" />
               </a>
             )}
           </li>

@@ -59,4 +59,15 @@ describe("footer social icons", () => {
     expect(fireEvent.click(live)).toBe(true);
     expect(screen.getByRole("link", { name: "X" }).getAttribute("href")).toBe("#");
   });
+
+  it("keeps the glyphs quiet (15px, block) inside a 32px hit area", () => {
+    render(<SocialIcons groupLabel="Social" links={SOCIAL_LINKS} />);
+    const link = screen.getByRole("link", { name: "Instagram" });
+    const svg = link.querySelector("svg");
+    expect(svg?.getAttribute("width")).toBe("15");
+    expect(svg?.getAttribute("height")).toBe("15");
+    expect(svg?.getAttribute("class")).toContain("block");
+    expect(link.className).toContain("h-8");
+    expect(link.className).toContain("w-8");
+  });
 });
