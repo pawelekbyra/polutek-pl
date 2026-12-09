@@ -86,7 +86,7 @@ function token() {
   return t;
 }
 
-async function api(method, path, body) {
+async function api(method, path, body, { attempts = 12 } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${API}${path}`, {
       method,
@@ -99,7 +99,7 @@ async function api(method, path, body) {
     if (res.ok) return data;
     const code = data?.error?.code || res.status;
     const retryable = res.status === 429 || res.status >= 500 || code === 'locked' || code === 'conflict' || code === 'resource_in_use';
-    if (retryable && attempt < 12) { await sleep(5000); continue; }
+    if (retryable && attempt < attempts) { await sleep(5000); continue; }
     throw new Error(`${method} ${path}: HTTP ${res.status} ${code}: ${data?.error?.message || ''}`.trim());
   }
 }
@@ -145,26 +145,54 @@ async function runResources(selector) {
   return { servers, firewalls, keys };
 }
 
-async function deleteResources({ servers, firewalls, keys }, prodIp, log) {
+// Hetzner detaches a firewall from a deleted server asynchronously, some time AFTER the server's delete action has
+// succeeded: DELETE /firewalls/<id> answers 422 resource_in_use (seen 2026-12-09, longer than 60 s, three builds in a row).
+// So the firewall gets its own growing waits (about 3.5 minutes in total).
+export const FIREWALL_WAITS_MS = Object.freeze([5000, 10000, 15000, 30000, 30000, 30000, 30000, 30000, 30000]);
+
+/**
+ * Servers are strict: an error propagates and the build fails (a running builder is billed and holds the source).
+ * A firewall or SSH key that cannot be deleted yet is only a WARNING: it costs nothing and release-gc.sh removes it later
+ * (release-build.sh runs the expired-only gc at every start). `deps` is injectable for tests.
+ */
+export async function deleteResources({ servers, firewalls, keys }, prodIp, log, deps = {}) {
+  const { call = api, wait = waitAction, pause = sleep, waits = FIREWALL_WAITS_MS } = deps;
   const deleted = { servers: [], firewalls: [], ssh_keys: [] };
   for (const s of servers) {
     if (!isOurs(s, prodIp)) { log(`refusing to delete server ${s.id} ${s.name}: not a builder`); continue; }
-    const r = await api('DELETE', `/servers/${s.id}`);
-    if (r.action) await waitAction(r.action.id);
+    const r = await call('DELETE', `/servers/${s.id}`);
+    if (r.action) await wait(r.action.id);
     deleted.servers.push(s.id);
     log(`deleted server ${s.id} ${s.name}`);
   }
   for (const f of firewalls) {
     if (!isOurs(f, prodIp)) { log(`refusing to delete firewall ${f.id}: not a builder`); continue; }
-    if (!(await api('DELETE', `/firewalls/${f.id}`)).notFound) log(`deleted firewall ${f.id} ${f.name}`);
-    deleted.firewalls.push(f.id);
+    for (let i = 0; ; i += 1) {
+      try {
+        if (!(await call('DELETE', `/firewalls/${f.id}`, undefined, { attempts: 1 })).notFound) log(`deleted firewall ${f.id} ${f.name}`);
+        deleted.firewalls.push(f.id);
+        break;
+      } catch (error) {
+        if (i >= waits.length) { log(`WARN: firewall ${f.id} ${f.name} not deleted (${error.message}); release-gc.sh removes it later`); break; }
+        await pause(waits[i]);
+      }
+    }
   }
   for (const k of keys) {
     if (!isOurs(k, prodIp)) { log(`refusing to delete ssh key ${k.id}: not a builder`); continue; }
-    if (!(await api('DELETE', `/ssh_keys/${k.id}`)).notFound) log(`deleted ssh key ${k.id} ${k.name}`);
-    deleted.ssh_keys.push(k.id);
+    try {
+      if (!(await call('DELETE', `/ssh_keys/${k.id}`)).notFound) log(`deleted ssh key ${k.id} ${k.name}`);
+      deleted.ssh_keys.push(k.id);
+    } catch (error) {
+      log(`WARN: ssh key ${k.id} ${k.name} not deleted (${error.message}); release-gc.sh removes it later`);
+    }
   }
   return deleted;
+}
+
+/** `destroy` fails only when a builder SERVER of the run still exists (checked by listing after the deletes). */
+export function destroyExitCode(left) {
+  return left.servers.length ? 3 : 0;
 }
 
 function summarize({ servers, firewalls, keys }) {
@@ -234,7 +262,8 @@ async function main() {
     const deleted = await deleteResources(await runResources(sel), prodIp, log);
     const left = summarize(await runResources(sel));
     print({ deleted, left });
-    if (left.servers.length || left.firewalls.length || left.ssh_keys.length) process.exitCode = 3;
+    if (destroyExitCode(left)) process.exitCode = destroyExitCode(left);
+    else if (left.firewalls.length || left.ssh_keys.length) log('WARN: builder server is gone; leftover firewall / ssh key stays until release-gc.sh');
     return undefined;
   }
   if (cmd === 'gc') {
