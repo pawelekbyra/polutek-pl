@@ -16,6 +16,7 @@ const HELP = `Lokalne CI (odpowiednik .github/workflows/ci.yml)
   --build            build i admin build (next build)
   --coverage         testy z --coverage (jak job tests/coverage)
   --strict           SKIP z braku narzedzia (Docker, siec, ffmpeg) liczy sie jako FAIL
+  --allow-dirty      pozwol na --build/--full z niezatwierdzonymi zmianami (raport dirty:true, nie do wydania)
   --only=a,b         tylko wskazane bramki (plus ich zaleznosci)
   --skip=a,b         pomin wskazane bramki
   --base=<ref>       punkt odniesienia dla zmian (domyslnie origin/main)
@@ -29,11 +30,29 @@ export function helpText() {
 }
 
 /** Parses CLI flags. Unknown flags are returned in `unknown` so the caller can fail loudly. */
+/**
+ * A release-grade run (--build / --full) on a worktree with uncommitted tracked changes is refused up front: its report
+ * says `dirty: true` and release-build.sh rejects it, so the ~15 minutes would be wasted. --allow-dirty overrides (the
+ * report stays dirty and unusable for a release). Plain runs (changed-files mode while developing) stay allowed.
+ */
+export function dirtyTreeRefusal({ build, dirty, allowDirty }, porcelain = '') {
+  if (!(build && dirty && !allowDirty)) return null;
+  const files = String(porcelain).split('\n').filter(Boolean).slice(0, 10).join('\n  ');
+  return [
+    'Lokalne CI: odmowa startu, drzewo robocze ma niezatwierdzone zmiany sledzonych plikow, a bieg z --build/--full',
+    'daje raport dirty:true, ktorego release-build.sh nie przyjmie (15 min na nic).',
+    `  ${files}`,
+    'Napraw: zatwierdz zmiany albo odrzuc je (git checkout -- <plik>; po poprzednim buildzie zwykle: git checkout -- next-env.d.ts),',
+    'albo swiezy klon/worktree. Tylko do pracy na zywo, bez raportu do wydania: --allow-dirty.',
+  ].join('\n');
+}
+
 export function parseArgs(argv) {
   const opts = {
     lintAll: false,
     unitFull: false,
     build: false,
+    allowDirty: false,
     coverage: false,
     strict: false,
     only: [],
@@ -50,6 +69,7 @@ export function parseArgs(argv) {
     else if (arg === '--all') opts.lintAll = true;
     else if (arg === '--unit-full') opts.unitFull = true;
     else if (arg === '--build') opts.build = true;
+    else if (arg === '--allow-dirty') opts.allowDirty = true;
     else if (arg === '--coverage') opts.coverage = true;
     else if (arg === '--strict') opts.strict = true;
     else if (arg === '--list') opts.list = true;

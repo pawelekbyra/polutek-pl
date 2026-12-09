@@ -178,6 +178,46 @@ tools/deploy/release/release-ledger.sh adopt <manifest> "po rotacji <data>"   # 
 Kotwice starej epoki zostają w R2 (blokada 14 dni) i już nie obowiązują; `--check` pisze o nich przy braku kotwicy
 nowej epoki. Powrót do starego pliku przy nowszej epoce w R2 daje `MISMATCH`.
 
+### Szybka ścieżka: zielone CI z GitHuba zamiast lokalnego (tylko wydania bez ryzyka)
+
+Lokalne CI trwa ok. 15 minut i powtarza to, co robi `ci.yml` na GitHubie. Dla wydań, które **nie mogą** dotknąć pieniędzy,
+dostępu, danych ani encodera, bramką może być zielony bieg `CI` z GitHuba dla scalonego commita. Reszta procesu jest ta sama:
+budowa na maszynie, `--check`, backup + zrzut bazy, wdrożenie, health, ledger i kotwica. Wydania z migracją, płatnościami,
+dostępem, encoderem, infrastrukturą albo zmianą zależności bez zgody właściciela idą **pełną ścieżką** (lokalne CI).
+
+Raport nie jest podróbką lokalnego CI: ma `source: "github-actions"`, id i adres biegu, joby z wynikami, commit bazowy
+(to, co działa na produkcji) i pełną listę zmienionych plików. Robi go skrypt, który **odmawia**, gdy cokolwiek się nie zgadza:
+
+```bash
+# komputer wydającego, z klonem zawierającym oba commity; gh zalogowany
+git fetch origin
+BASE=$(ssh serwerek 'docker inspect polutek-app-1 --format "{{.Config.Image}}"' | sed 's/.*://; s/-b.*//')   # np. 981db014
+node scripts/ops/ci-report-from-github.mjs --sha <pełny sha wydawanego commita> --base "$BASE"
+scp .claude/ci-github-<drzewo>.json serwerek:/opt/serwerek/releases/ci-reports/<drzewo>.json   # ścieżka jest w wyjściu skryptu
+# dalej jak zwykle: release-build.sh <sha>, --check, release-deploy.sh
+```
+
+Skrypt (`scripts/ops/ci-report-from-github.mjs`) i serwer (`release-build.sh` → `manifest.mjs ci-gate`, jedna implementacja reguł:
+`deploy/release/lib/ci-github.mjs`) wymagają, żeby:
+
+| Reguła | Odmowa, gdy |
+|---|---|
+| Bieg | to nie jest bieg `CI` typu **push na main** dla dokładnie wydawanego commita (PR-owy bieg się nie liczy), nie zakończył się `success` |
+| Joby | któryś z `static`, `unit`, `postgres`, `actionlint` nie jest `success` (brak, anulowany, pominięty, powtórzony). `heavy` i `audit` nie są wymagane |
+| Baza | commit bazowy (to, co działa na produkcji) nie jest przodkiem wydawanego commita |
+| Zmiany | różnica `baza..wydanie` dotyka czegokolwiek spoza listy dozwolonej: `app/components/**` (tsx, ts, css), `app/globals.css`, `public/**`, `docs/**`, `*.md`, `tests/**`, `lib/i18n/catalog/**`. Zawsze odmowa dla ścieżek z `prisma`, `migration`, `payment`, `stripe`, `checkout`, `auth`, `access`, `premium-pass`, `webhook`, `encoder`, `hls`, `video-pipeline`, `deploy/`, `.github/`, `scripts/`, `workers/`, `apps/`, `lib/` (poza katalogiem tłumaczeń), `middleware`, `next.config`, Dockerfile, compose |
+| Zależności | `package.json` / `package-lock.json` w różnicy, chyba że `--owner-approved-deps` (zgoda właściciela, zapisana w raporcie) |
+
+Serwer **nie ufa raportowi**: sam liczy `git diff baza..wydanie` w swoim repo i porównuje z listą w raporcie, sprawdza drzewo,
+commit, bieg i joby jeszcze raz, a obcy `source` odrzuca. `release-deploy.sh` odmawia, jeśli baza z raportu nie jest tym,
+co działa na produkcji w chwili wdrożenia (reguła „nic z płatności/dostępu/danych” była sprawdzona względem bazy).
+Ślad w ledgerze: pola `ci_source`, `ci_run` (adres biegu), `ci_base`. `--check` pokazuje „local CI ok=true (4 gates) via github-actions <adres>”.
+
+Granica zaufania jest taka sama jak przy lokalnym CI: raport przychodzi z komputera wydającego (tam działa `gh`). Serwer nie ma
+tokenu GitHuba, więc nie sprawdza biegu u źródła; sprawdza wszystko, co da się policzyć z samego repo.
+
+Instalacja zmian narzędzi na serwerze: `release-install.sh` (zob. wyżej), po scaleniu PR-a. Nie edytuje się plików ręcznie.
+
 ### Kotwica ledgera poza serwerem i chattr +a (K06-P7)
 
 Sam łańcuch wykrywa edycję, ale root mógłby przepisać cały plik z nowymi hashami. Dlatego:

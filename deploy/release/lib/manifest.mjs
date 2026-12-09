@@ -7,6 +7,7 @@
 //   verify --manifest FILE            sidecar sha256 matches, every image exists locally with the recorded ID and labels
 //   env    --manifest FILE            print APP_IMAGE=... lines (validated refs) for release-deploy.sh
 //   local-ci --report F --tree T --out F   summary of a local CI report bound to git tree T
+//   (ci-gate also accepts a `source: github-actions` report, deploy/release/lib/ci-github.mjs; it then needs --repo and --sha)
 //   ci-gate --report F --tree T --out-dir D --allow-no-ci 0|1 --reason R --by U --strict 0|1
 //                                     release-build.sh (K06-P7): valid report -> D/local-ci.json, or the recorded
 //                                     emergency exception -> D/override.json, otherwise exit 1 (nothing built)
@@ -16,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { githubCiFacts, SOURCE as GITHUB_CI_SOURCE } from './ci-github.mjs';
 
 // /2 (K06-P5) adds the release proof: `artifacts` (sha256 of every artifact and image) and `gates` (result of the
 // builder gate and, when given, of local CI). /1 manifests (built before) still verify, deploy and roll back.
@@ -314,13 +316,30 @@ function main() {
         const raw = readFileSync(a.report);
         let report = null;
         try { report = JSON.parse(raw.toString('utf8')); } catch { /* reported by localCiFacts */ }
-        const { facts, errors } = localCiFacts(report, { tree: a.tree, reportSha256: sha256(raw), strict });
+        let facts; let errors; const fast = report && typeof report === 'object' && report.source !== undefined;
+        if (fast) {
+          // Fast path (frontend-only releases): the green GitHub Actions run of the merged commit. Any other `source` is refused.
+          if (report.source !== GITHUB_CI_SOURCE) { facts = null; errors = [`unknown CI report source '${String(report.source).slice(0, 40)}'`]; }
+          else {
+            // The server computes base..release itself from its own copy of the repo; the report's claim must match it.
+            const repo = a.repo; const base = String(report.diff?.base || '');
+            const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+            let diffFiles = null; let baseIsAncestor = false;
+            try {
+              if (/^[0-9a-f]{40}$/.test(base) && repo && a.sha) {
+                try { git('merge-base', '--is-ancestor', base, a.sha); baseIsAncestor = true; } catch { baseIsAncestor = false; }
+                if (baseIsAncestor) diffFiles = git('diff', '--name-only', '--no-renames', '-z', base, a.sha).split('\0').filter(Boolean);
+              }
+            } catch { diffFiles = null; }
+            ({ facts, errors } = githubCiFacts(report, { sha: a.sha, tree: a.tree, reportSha256: sha256(raw), diffFiles, baseIsAncestor }));
+          }
+        } else ({ facts, errors } = localCiFacts(report, { tree: a.tree, reportSha256: sha256(raw), strict }));
         if (!errors.length) {
           writeFileSync(path.join(a['out-dir'], 'local-ci.json'), `${JSON.stringify(facts)}\n`, { mode: 0o644 });
-          process.stdout.write(`${JSON.stringify({ ok: true, local_ci: { report: a.report, results: facts.results.length, skipped: facts.skipped, report_sha256: facts.report_sha256 } })}\n`);
+          process.stdout.write(`${JSON.stringify({ ok: true, local_ci: { source: facts.source ?? 'local-ci', report: a.report, results: facts.results.length, skipped: facts.skipped, report_sha256: facts.report_sha256, run: facts.run?.url } })}\n`);
           return;
         }
-        reportError = `local CI report ${a.report}: ${errors.join('; ')}`;
+        reportError = `${fast ? 'CI' : 'local CI'} report ${a.report}: ${errors.join('; ')}`;
       }
     } else reportError = 'no local CI report (RB_CI_REPORT)';
     if (a['allow-no-ci'] !== '1') {

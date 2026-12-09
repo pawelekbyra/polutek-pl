@@ -163,7 +163,7 @@ log "commit $sha, tag $tag"
 if [[ "$mode" == full ]]; then
   RB_CI_DIR="${RB_CI_DIR:-$RB_HOME/ci-reports}"
   if [[ -z "${RB_CI_REPORT:-}" && -f "$RB_CI_DIR/$tree.json" ]]; then RB_CI_REPORT="$RB_CI_DIR/$tree.json"; log "local CI report found for tree ${tree:0:12}: $RB_CI_REPORT"; fi
-  ci="$(node "$RELEASE_LIB/manifest.mjs" ci-gate --report "${RB_CI_REPORT:-}" --tree "$tree" --out-dir "$facts" \
+  ci="$(node "$RELEASE_LIB/manifest.mjs" ci-gate --report "${RB_CI_REPORT:-}" --tree "$tree" --sha "$sha" --repo "$RB_REPO" --out-dir "$facts" \
     --allow-no-ci "${RB_ALLOW_NO_CI:-0}" --reason "${RB_NO_CI_REASON:-}" --by "${SUDO_USER:-${USER:-root}}" --strict "${RB_CI_STRICT:-0}")" \
     || die "no valid local CI for this release (see above); nothing built"
   if [[ -f "$facts/override.json" ]]; then log "WARN: OVERRIDE (RB_ALLOW_NO_CI=1): released WITHOUT a valid local CI report, recorded in the manifest and ledger: $ci"

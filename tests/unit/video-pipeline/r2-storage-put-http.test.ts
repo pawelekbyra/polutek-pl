@@ -19,7 +19,9 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | "ti
 }
 
 describe("HlsWriter.putFile over the AWS SDK HTTP protocol", () => {
-  it("aborts an in-flight PUT and the receiver observes the interrupted request", async () => {
+  // Timing-sensitive (loopback server, 512 MiB sparse file, real sockets): it failed in full parallel runs of the whole suite and
+  // passed alone. Generous waits plus up to 2 retries keep a loaded machine from failing a release gate; a real regression fails 3 times.
+  it("aborts an in-flight PUT and the receiver observes the interrupted request", { retry: 2, timeout: 30_000 }, async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "hls-put-abort-http-"));
     const file = path.join(dir, "segment.m4s");
     await writeFile(file, "");
@@ -74,9 +76,9 @@ describe("HlsWriter.putFile over the AWS SDK HTTP protocol", () => {
       controller.abort();
 
       const putResult = await withTimeout(put.then(() => "resolved", (error: unknown) =>
-        error instanceof Error ? error.name : "rejected"), 3_000);
+        error instanceof Error ? error.name : "rejected"), 8_000);
       expect(putResult).toBe("AbortError");
-      const requestResult = await withTimeout(requestFinished, 3_000);
+      const requestResult = await withTimeout(requestFinished, 8_000);
       expect(requestResult).toBe("aborted");
     } finally {
       controller.abort();
@@ -86,5 +88,5 @@ describe("HlsWriter.putFile over the AWS SDK HTTP protocol", () => {
       await once(server, "close");
       await rm(dir, { recursive: true, force: true });
     }
-  }, 10_000);
+  });
 });

@@ -80,6 +80,8 @@ export function manifestFacts(manifestBytes) {
     images,
     gates_ok: m.gates?.builder?.ok ?? m.gate?.ok ?? null,
     local_ci_ok: m.gates?.local_ci ? m.gates.local_ci.ok === true : null,
+    // Fast path (ci-github.mjs): the ledger line names the GitHub run the CI verdict rests on. Absent for a local CI report.
+    ...(m.gates?.local_ci?.source ? { ci_source: m.gates.local_ci.source, ci_run: m.gates.local_ci.run?.url ?? null, ci_base: m.gates.local_ci.base ?? null } : {}),
     // K06-P7: an emergency release without local CI carries its reason and time into the ledger line.
     override: m.override ? { kind: m.override.kind ?? null, reason: m.override.reason ?? null, at: m.override.at ?? null, by: m.override.by ?? null } : undefined,
   };
