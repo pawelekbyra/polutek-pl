@@ -5,7 +5,7 @@ import { R2ThumbnailStorageClient } from "@/lib/modules/media";
 import { VideoPlaybackRouteService, attemptPublishAfterAssetReady, syncPublicThumbnailById } from "@/lib/modules/video";
 import { createScopedLogger } from "@/lib/logger";
 import type { ExistingEncodeOutput, FinalizeInput, ProcessorPorts } from "./process-encode-job";
-import { hlsAssetKey } from "../domain/keys";
+import { hlsAssetKey, isSafeFirstFrameFile } from "../domain/keys";
 import { RouteActivationOutcomeUnknownError } from "../domain/route-activation-outcome-unknown";
 
 const logger = createScopedLogger("FinalizeSelfHls");
@@ -65,6 +65,7 @@ export function createSelfHlsFinalizer(prisma: PrismaClient): ProcessorPorts["fi
               processingEndedAt: new Date(),
               isPrimary: false,
               sizeBytes: Number.isFinite(input.totalBytes) && input.totalBytes >= 0 ? BigInt(Math.trunc(input.totalBytes)) : null,
+              firstFrameFile: isSafeFirstFrameFile(input.firstFrameFile) ? input.firstFrameFile : null,
             },
             select: { id: true },
           })

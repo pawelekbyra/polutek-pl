@@ -192,16 +192,95 @@ describe("VideoPlayer under the first-load preloader", () => {
   });
 });
 
-describe("VideoPlayer start-up frame", () => {
-  it("never shows the video's cover image in the player area", async () => {
-    const { container } = render(withPlan(<VideoPlayer video={VIDEO} />));
-    // Pre-mount frame and the frame over the mounted player alike.
-    expect(container.querySelector("img")).toBeNull();
+describe("VideoPlayer start-up cover (owner 2026-12-08: the first frame instead of a black box)", () => {
+  const COVER = "https://video.example/h/1.sig/video-1/v1/first-frame.jpg";
+  const PLAN_WITH_COVER = {
+    ...(PLAN as object),
+    source: { ...((PLAN as { source: object }).source), coverUrl: COVER },
+  } as never;
+  function withCoverPlan(children: React.ReactNode, plan: unknown = PLAN_WITH_COVER) {
+    return (
+      <VideoAccessContext.Provider
+        value={{
+          hasAccess: true,
+          playbackPlan: plan as never,
+          isLoading: false,
+          effectiveTier: "PUBLIC",
+          refreshPlaybackPlan: async () => {},
+          renewPlaybackPlan: async () => null,
+        }}
+      >
+        {children}
+      </VideoAccessContext.Provider>
+    );
+  }
+  const coverImage = () => screen.getByTestId("player-cover-image");
+  const coverState = () => screen.getByTestId("player-cover").getAttribute("data-cover-state");
+
+  it("shows the plan's first frame with the spinner, before and after the player mounts, as Vidstack's <video> has no poster", async () => {
+    const { container } = render(withCoverPlan(<VideoPlayer video={VIDEO} />));
     await act(async () => {});
-    expect(container.querySelector("img")).toBeNull();
-    expect(container.innerHTML).not.toContain("poster.jpg");
+    expect(coverImage().getAttribute("src")).toBe(COVER);
+    expect(coverImage().getAttribute("fetchpriority")).toBe("high");
+    expect(coverState()).toBe("shown");
+    expect(startOverlay().className).not.toContain("polutek-start-loader--hidden");
+    // The cover is ours (inside the player, under its controls), not Vidstack's poster attribute.
     expect(mocks.lastPlayerProps?.poster).toBeUndefined();
-    expect(startOverlay()).toBeTruthy();
+    expect(screen.getByTestId("media-player").contains(coverImage())).toBe(true);
+    // While the spinner is up, the centre play button waits under it.
+    expect(container.querySelector("[data-pp-starting]")).not.toBeNull();
+  });
+
+  it("falls back to the thumbnail when the version has no first frame", async () => {
+    render(withCoverPlan(<VideoPlayer video={VIDEO} />, PLAN));
+    await act(async () => {});
+    expect(coverImage().getAttribute("src")).toBe("/poster.jpg");
+  });
+
+  it("fades out on the first real frame (`playing`), not on `play` or `canplay`", async () => {
+    render(withCoverPlan(<VideoPlayer video={VIDEO} />));
+    await act(async () => {});
+    await act(async () => fire("onCanPlay"));
+    await act(async () => fire("onPlay"));
+    expect(coverState()).toBe("shown");
+    await act(async () => fire("onPlaying"));
+    expect(coverState()).toBe("hidden");
+  });
+
+  it("stays with the play button when autoplay is refused (like YouTube): only the spinner goes", async () => {
+    const { container } = render(withCoverPlan(<VideoPlayer video={VIDEO} />));
+    await act(async () => {});
+    await act(async () => fire("onCanPlay"));
+    await act(async () => fire("onAutoPlayFail", { muted: true, error: new Error("NotAllowedError") }));
+    expect(coverState()).toBe("shown");
+    expect(startOverlay().className).toContain("polutek-start-loader--hidden");
+    expect(container.querySelector("[data-pp-starting]")).toBeNull();
+  });
+
+  it("stays after the 15 s start-up fallback (which used to leave a black box)", async () => {
+    render(withCoverPlan(<VideoPlayer video={VIDEO} />));
+    await act(async () => {});
+    await act(async () => {
+      vi.advanceTimersByTime(15_001);
+    });
+    expect(screen.queryByTestId("player-start-loading")).toBeNull();
+    expect(coverState()).toBe("shown");
+  });
+
+  it("keeps the cover URL of the stream it started with when the token is renewed", async () => {
+    const renewed = {
+      ...(PLAN_WITH_COVER as object),
+      source: {
+        ...((PLAN_WITH_COVER as { source: object }).source),
+        playbackUrl: "https://video.example/h/2.sig2/video-1/v1/master.m3u8",
+        coverUrl: "https://video.example/h/2.sig2/video-1/v1/first-frame.jpg",
+      },
+    };
+    const { rerender } = render(withCoverPlan(<VideoPlayer video={VIDEO} />));
+    await act(async () => {});
+    rerender(withCoverPlan(<VideoPlayer video={VIDEO} />, renewed));
+    await act(async () => {});
+    expect(coverImage().getAttribute("src")).toBe(COVER);
   });
 });
 

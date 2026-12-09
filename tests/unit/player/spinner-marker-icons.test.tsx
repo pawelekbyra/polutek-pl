@@ -45,10 +45,12 @@ describe("buffering spinner (set B, Marker)", () => {
     expect(reduced).not.toMatch(/\.mc-spinner-arc\s*\{\s*animation:none/);
   });
 
-  it("keeps its own 48px size, inside the centre play button disc (44-64px, 20% of the frame height; the glyph is 42% of it)", () => {
-    expect(rule(".mc-hero")).toMatch(/--mc-hero-size: clamp\(44px, calc\(var\(--media-height, 220px\) \* \.2\), 64px\)/);
+  it("keeps its own 48px size, the same as the biggest centre play button disc (36-48px, 12.5% of the frame height; the glyph keeps its old pixel size)", () => {
+    expect(rule(".mc-hero")).toMatch(/--mc-hero-size: clamp\(36px, calc\(var\(--media-height, 220px\) \* \.125\), 48px\)/);
+    expect(rule(".mc-hero")).toMatch(/--mc-hero-glyph-size: clamp\(18\.48px, calc\(var\(--media-height, 220px\) \* \.084\), 26\.88px\)/);
+    expect(css).toMatch(/\.mc-hero::before \{[^}]*width:max\(100%, 44px\); height:max\(100%, 44px\)/);
     expect(rule(".mc-hero")).toMatch(/width:var\(--mc-hero-size\); height:var\(--mc-hero-size\)/);
-    expect(rule(".mc-hero-icon")).toMatch(/width:calc\(var\(--mc-hero-size\) \* \.42\)/);
+    expect(rule(".mc-hero-icon")).toMatch(/width:var\(--mc-hero-glyph-size\)/);
     expect(rule(".mc-spinner-arc")).toMatch(/width:48px; height:48px/);
   });
 

@@ -65,6 +65,7 @@ Decyzje właściciela, które nadal obowiązują, od najnowszych. Nowa decyzja: 
 
 | Data | Decyzja | Gdzie |
 |---|---|---|
+| 2026-12-08 | Odtwarzacz jak duże serwisy: do pierwszej klatki okładka = pierwsza klatka filmu, przy przełączaniu ostatnia klatka, nigdy czarna ramka (zastępuje „bez okładki w odtwarzaczu” z 2026-10-04) | `VIDEO-PIPELINE.md` §11, `../architecture/public-shell-and-player.md` |
 | 2026-11-30 | Profil produktu (Premium płatne, napiwek tylko dla Premium, bez sprzedaży cudzych treści i wypłat) i DP02–DP09 (wyżej) | ten dokument, `CLAUDE.md` §1 |
 | 2026-11-30 | Wydatki: twardy limit 50 EUR miesięcznie (DP09); nowe płatne usługi nadal tylko za zgodą | wyżej |
 | 2026-11-30 | Audyt i naprawy prowadzą agenci Claude; Codex wyłączony | `CLAUDE.md` §9 |

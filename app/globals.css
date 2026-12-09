@@ -28,6 +28,23 @@
     object-fit: cover;
   }
 
+  /* Player cover until the first frame plays (app/components/player/PlayerCover.tsx): the first frame of the video,
+     framed exactly like Vidstack's <video> (full width, 16:9 box centred vertically, object-fit contain), so the cut
+     to the video does not move the picture. Fades out in ~150 ms on the first frame. The black of the player behind
+     it only shows in the letterbox bars, exactly as around the video. */
+  .pp-cover { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 1; transition: opacity 150ms ease-out; }
+  .pp-cover--hidden { opacity: 0; }
+  .pp-cover-media {
+    position: absolute; left: 0; top: 50%; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    transform: translateY(-50%); object-fit: contain; user-select: none;
+  }
+  /* While the start-up spinner is up, the centre play button stays hidden (it showed under the old black frame);
+     it appears over the cover when autoplay is refused (the start-up view then hides, like YouTube). */
+  [data-pp-starting] .mc-center { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .pp-cover { transition: none; }
+  }
+
   .polutek-vidstack-player .vds-time-slider {
     --media-slider-height: 24px;
   }
@@ -658,10 +675,13 @@
     --mc-pad-b: 0px;
     /* The site address over the picture (PlayerWatermark), fixed in the top-right corner (owner 2026-12-08).
        cq units resolve against this box (a size container, below), i.e. the player. Letters: 2.5% of the player
-       HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap to the top and right
-       edges: 3% of the player's SHORTER side, at least 12px (clear of rounded corners; 32px in 1080p fullscreen). */
+       HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap of the letters to the top
+       edge: 2.25% of the player's SHORTER side, at least 9px; to the right edge: 4.5%, at least 18px (owner 2026-12-09:
+       the right gap is larger than the top one, so the address looks evenly spaced next to the rounded corner;
+       was 3% / 12px on both). */
     --pp-wm-font: clamp(11px, 2.5cqh, 30px);
-    --pp-wm-inset: max(12px, 3cqmin);
+    --pp-wm-inset-top: max(9px, 2.25cqmin);
+    --pp-wm-inset-right: max(18px, 4.5cqmin);
     position:absolute; inset:0; z-index:20;
     /* Size container for the cq units above. The box is absolutely positioned with inset:0, so containment never
        changes its size; no descendant is position:fixed. */
@@ -721,8 +741,8 @@
      box is pulled up and right by those amounts. Painted below the captions and the control bar (open menus cover it). */
   .pp-wm {
     position:absolute;
-    top: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .15);
-    right: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .14);
+    top: calc(var(--pp-wm-inset-top) - var(--pp-wm-font) * .15);
+    right: calc(var(--pp-wm-inset-right) - var(--pp-wm-font) * .14);
     z-index:1;
     pointer-events:none;
     user-select:none; -webkit-user-select:none;
@@ -737,8 +757,8 @@
   }
   /* Fullscreen on a phone: keep clear of the notch / rounded screen corners (the insets are 0 elsewhere). */
   .polutek-vidstack-player[data-fullscreen] .pp-wm {
-    top: calc(var(--pp-wm-inset) + env(safe-area-inset-top, 0px) - var(--pp-wm-font) * .15);
-    right: calc(var(--pp-wm-inset) + env(safe-area-inset-right, 0px) - var(--pp-wm-font) * .14);
+    top: calc(var(--pp-wm-inset-top) + env(safe-area-inset-top, 0px) - var(--pp-wm-font) * .15);
+    right: calc(var(--pp-wm-inset-right) + env(safe-area-inset-right, 0px) - var(--pp-wm-font) * .14);
   }
 
   .mc-bar {
@@ -1031,12 +1051,15 @@
   /* Centre button (owner 2026-11-03, the shop mock-up's play mark in the brand blue): a solid disc in the same blue as the
      progress fill (--chan-blue), the play triangle (solid, rounded corners, optically shifted right) or the replay arrow
      (Marker pen, ICON_PEN_PX) inside in --mc-hero-glyph. A hairline dark rim and a soft shadow lift the disc off both
-     bright and dark frames; hover and press darken the blue a step. The size follows the frame (owner 2026-11-04, "pick the
-     ideal size" on phones): 20% of the player height, never below 44px (the touch target; 44px is 20% of a 390px phone's
-     219px frame) and never above 64px (reached from a 320px tall frame up: tablets and desktop). --media-height is
-     Vidstack's live player height, so landscape and fullscreen scale too. */
+     bright and dark frames; hover and press darken the blue a step. The size follows the frame: 12.5% of the player height,
+     36-48px (owner 2026-12-09: was 20%, 44-64px, "the circle is too large"; 48px from a 384px tall frame up, i.e.
+     the 708px window and fullscreen; 36px on a 390px phone, whose touch target stays 44px through ::before).
+     --media-height is Vidstack's live player height, so landscape and fullscreen scale too. The buffering mark (.mc-spinner)
+     keeps its 48px, the same as the biggest disc, centred in the same grid cell. */
   .mc-hero {
-    --mc-hero-size: clamp(44px, calc(var(--media-height, 220px) * .2), 64px);
+    --mc-hero-size: clamp(36px, calc(var(--media-height, 220px) * .125), 48px);
+    --mc-hero-glyph-size: clamp(18.48px, calc(var(--media-height, 220px) * .084), 26.88px);
+    position:relative;
     --mc-hero-bg: var(--chan-blue);
     --mc-hero-glyph: #fff;
     --mc-hero-shadow: 0 0 0 1px rgba(0,0,0,.2), 0 6px 22px rgba(0,0,0,.42);
@@ -1051,6 +1074,11 @@
     cursor:pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Touch target: the disc can be smaller than 44px (phone: 36px), the transparent hit area never is. */
+  .mc-hero::before {
+    content:""; position:absolute; left:50%; top:50%;
+    width:max(100%, 44px); height:max(100%, 44px); transform:translate(-50%, -50%); border-radius:999px;
+  }
   @media (hover:hover) { .mc-hero:hover { transform: scale(1.06); background: color-mix(in srgb, var(--mc-hero-bg) 86%, #000); } }
   .mc-hero:active { transform: scale(.96); background: color-mix(in srgb, var(--mc-hero-bg) 74%, #000); }
   .mc-hero:focus-visible {
@@ -1058,8 +1086,10 @@
     box-shadow: var(--mc-hero-shadow), 0 0 0 2px #fff, 0 0 0 4px var(--chan-blue);
   }
 
-  /* The glyph: 42% of the disc (27px in 64px, the mock-up's ratio, 30 in 76; 18.5px in 44px). No glow: the disc carries the contrast. */
-  .mc-hero-icon { display:block; width:calc(var(--mc-hero-size) * .42); height:calc(var(--mc-hero-size) * .42); }
+  /* The glyph keeps its pixel size from before the disc was shrunk (owner 2026-12-09: "the icon is fine, the circle is
+     too big"): 27px at a 20%-of-height disc of 64px (desktop, 708px window), 18.5px at 44px (phone), i.e. clamp(18.48px,
+     8.4% of the player height, 26.88px); the disc is 48px / 36px, so the glyph now fills 56% of it. No glow: the disc carries the contrast. */
+  .mc-hero-icon { display:block; width:var(--mc-hero-glyph-size); height:var(--mc-hero-glyph-size); }
 
   /* Buffering mark: one arc drawn with the same Marker stroke as the icons (SpinnerArcIcon, 2.4 in the 24 box = 4.8px at
      48px, round ends), white, no disc and no border behind it. The glow is the big play mark's: a drop-shadow on the WRAPPER

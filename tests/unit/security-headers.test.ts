@@ -118,6 +118,11 @@ describe('Security Headers', () => {
     expect(directive('img-src')).toContain('https://thumbs.pawelperfect.com');
   });
 
+  it('allows the first-frame cover from the HLS delivery host in img-src (VIDEO-PIPELINE.md §11)', () => {
+    const directive = (name: string) => generateCSP().split('; ').find((part) => part.startsWith(`${name} `)) ?? '';
+    expect(directive('img-src')).toContain('https://video.pawelperfect.com');
+  });
+
   it('allows the hosts Stripe.js needs (script, frames incl. 3-D Secure) and restricts form targets', () => {
     const csp = generateCSP();
     const directive = (name: string) => csp.split('; ').find((part) => part.startsWith(`${name} `)) ?? '';

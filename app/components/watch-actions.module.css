@@ -143,6 +143,12 @@
   animation: ctaSheen 9s ease-in-out infinite;
 }
 
+/* Both labels sit in one grid cell as wide as the longer one. Centred text left a gap after the icon whenever the shorter
+   label ("Napiwkuj") was showing; left-aligned, the icon and the label are one tight group (gap 6px). */
+.supportAction .supportLabel > span {
+  text-align: left;
+}
+
 .supportAction .supportSpark {
   flex: none;
   width: 14px;
@@ -163,7 +169,7 @@
 }
 
 .supportAction {
-  gap: 4px;
+  gap: 6px;
 }
 
 .supportAction .supportDivider {
@@ -444,7 +450,7 @@
 /* Narrow phones: the three buttons share one row, so "Zostań patronem" gets the room. */
 @media (max-width: 420px) {
   .supportAction {
-    gap: 3px !important;
+    gap: 6px !important;
     padding-left: 8px !important;
     padding-right: 8px !important;
     font-size: 14px !important;

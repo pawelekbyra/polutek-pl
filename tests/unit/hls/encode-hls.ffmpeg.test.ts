@@ -6,11 +6,12 @@
  * ENCODE_SMOKE=1, which turns a missing ffmpeg into a failure instead of a skip.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { encodeHls, probeSource } from '@/scripts/hls/encode-hls.mjs';
+import { extractFirstFrame, firstFrameSources } from '@/scripts/hls/first-frame.mjs';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0;
 const required = process.env.ENCODE_SMOKE === '1';
@@ -72,6 +73,39 @@ describe.skipIf(!hasFfmpeg)('encode-hls with real ffmpeg', () => {
     expect(master).toContain('mp4a.40.2');
     expect(statSync(path.join(out, 'poster.jpg')).size).toBeGreaterThan(1000);
     expect((meta as { rungs: unknown[] }).rungs).toHaveLength(4);
+    // The player's cover (VIDEO-PIPELINE.md §11), framed like the top rung.
+    expect((meta as { firstFrame?: string }).firstFrame).toBe('first-frame.jpg');
+    const cover = probeStream(path.join(out, 'first-frame.jpg'));
+    expect([cover.width, cover.height]).toEqual([1280, 720]);
+  }, 180_000);
+
+  it('the cover is the FIRST frame (not the poster moment), both from the source and from an existing rendition (backfill)', async () => {
+    // White for the first 3 frames, then black: the first frame is white, the poster (10 % in) black.
+    const src = makeClip('white-start.mp4', [
+      '-f', 'lavfi', '-i', "color=c=black:size=1280x720:rate=30:duration=4,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='lt(t,0.1)'",
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+    ]);
+    const out = path.join(work, 'white-start');
+    const { issues } = await encodeHls({ input: src, out, opts: FAST });
+    expect(issues).toEqual([]);
+    const mean = (file: string) => {
+      const px = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=64:36,format=gray', '-f', 'rawvideo', 'pipe:1']);
+      return px.reduce((a, v) => a + v, 0) / px.length;
+    };
+    expect(mean(path.join(out, 'first-frame.jpg'))).toBeGreaterThan(200);
+    expect(mean(path.join(out, 'poster.jpg'))).toBeLessThan(40);
+
+    // Backfill path (scripts/ops/backfill-first-frame.ts): the top rendition's init + first segment, joined.
+    const master = readFileSync(path.join(out, 'master.m3u8'), 'utf8');
+    const picked = await firstFrameSources(master, (rel: string) => readFileSync(path.join(out, rel), 'utf8'));
+    expect(picked.variant).toBe('720p/index.m3u8');
+    const joined = path.join(work, 'white-start-joined.mp4');
+    writeFileSync(joined, Buffer.concat([readFileSync(path.join(out, picked.init)), readFileSync(path.join(out, picked.segment))]));
+    const fromRendition = path.join(work, 'white-start-backfill.jpg');
+    await extractFirstFrame({ input: joined, outFile: fromRendition });
+    expect(mean(fromRendition)).toBeGreaterThan(200);
+    const probed = probeStream(fromRendition);
+    expect([probed.width, probed.height]).toEqual([1280, 720]);
   }, 180_000);
 
   it('by default burns NO watermark (owner 2026-12-06: the mark is a player overlay) and says so in meta.json', async () => {

@@ -41,12 +41,25 @@ const CONTENT_TYPES: Record<string, string> = {
   ".m4s": "video/iso.segment",
   ".mp4": "video/mp4",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".json": "application/json",
 };
 
 export function hlsContentType(fileName: string): string {
   const dot = fileName.lastIndexOf(".");
   return (dot >= 0 && CONTENT_TYPES[fileName.slice(dot).toLowerCase()]) || "application/octet-stream";
+}
+
+/**
+ * The player's cover until playback starts: the first frame of the video, inside the HLS output, so it is served by
+ * the same token as the stream and only to a viewer with access (docs/operations/VIDEO-PIPELINE.md §11). Mirror of
+ * FIRST_FRAME_FILE in scripts/hls/encode-hls.mjs.
+ */
+export const FIRST_FRAME_FILE = "first-frame.jpg";
+
+/** A cover file name that may be put into a delivery URL (VideoAsset.firstFrameFile): one plain image file name. */
+export function isSafeFirstFrameFile(value: string | null | undefined): value is string {
+  return typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,62}\.(?:jpg|webp)$/.test(value);
 }
 
 /** Files that stay on the server and are never uploaded (meta.json holds local timings). */

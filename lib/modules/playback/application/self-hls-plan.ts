@@ -2,6 +2,7 @@ import type { VideoAsset } from '@prisma/client';
 import type { AppContext } from '@/lib/modules/shared/app-context';
 import { SelfHlsTokenService } from '../infrastructure/self-hls-token.service';
 import type { PlaybackAssetContract, PlaybackPlan } from '../domain/playback.dto';
+import { firstFrameCoverUrl } from '../domain/first-frame-cover';
 import { captionDeliveryPath, parseCaptionRef } from '@/lib/modules/media';
 import { isAdultVideo, PLAYBACK_HEARTBEAT_INTERVAL_SECONDS, PLAYBACK_SESSION_MAX_AGE_MS } from '@/lib/modules/video';
 
@@ -95,6 +96,7 @@ export async function buildSelfHlsPlan(args: SelfHlsPlanArgs): Promise<PlaybackP
     SelfHlsTokenService.baseUrl(),
   );
   const sessionId = await reuseOrCreateSession(args);
+  const coverUrl = firstFrameCoverUrl(signed.deliveryPrefix, asset.firstFrameFile);
 
   return {
     videoId,
@@ -106,6 +108,8 @@ export async function buildSelfHlsPlan(args: SelfHlsPlanArgs): Promise<PlaybackP
       kind: 'self_hls',
       playbackUrl: signed.masterUrl,
       posterUrl: args.thumbnailUrl,
+      // First-frame cover under the same token (only a playable plan has one; VIDEO-PIPELINE.md §11).
+      ...(coverUrl ? { coverUrl } : {}),
       mimeType: 'application/x-mpegURL',
       isSignedUrl: true,
       expiresAt: signed.expiresAt.toISOString(),

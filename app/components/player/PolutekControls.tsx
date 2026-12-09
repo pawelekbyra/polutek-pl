@@ -23,7 +23,7 @@ import { usePlayerCopy } from "./polutek-controls-copy";
 import { QUIET_RELEASE_EVENTS, controlsRequired, isQuietStart, isReleasingEvent } from "./quiet-start";
 
 /**
- * Rendered size of the centre glyph (`.mc-hero-icon`, 42% of the disc: 27px at the 64px desktop size) and the replay arrow's pen on screen. The set's thin
+ * Rendered size of the centre glyph (`.mc-hero-icon`, `--mc-hero-glyph-size`: 27px on desktop, 18.5px on a phone; the disc around it is 48px / 36px since 2026-12-09) and the replay arrow's pen on screen. The set's thin
  * pen (ICON_PEN_PX 1.2px) looked frail next to the solid play triangle in the preview sheet, so the arrow uses 1.8px,
  * the weight at which it balances the filled triangle (still round caps, Marker path).
  */

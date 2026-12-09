@@ -15,6 +15,8 @@ import { PublicVideoDTO as VideoType, type VideoTextTrackDTO } from '@/app/types
 import { PlayerErrorOverlay } from './PlayerErrorOverlay';
 import { PlayerStateFrame } from './PlayerStateFrame';
 import { PlayerStartLoading } from './PlayerLoadingState';
+import { PlayerCover } from './player/PlayerCover';
+import { useStartCover } from './player/useStartCover';
 import { UnmuteHint } from './player/UnmuteHint';
 import {
     mayTryAudibleAutoplay,
@@ -161,6 +163,15 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     // overlay must stay until a frame actually renders, or the gap shows as a black
     // flash. `hasRenderedFrame` tracks the real first frame (`playing` / time > 0).
     const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
+    // The picture until the first frame (first frame of the version, else thumbnail; last frame on reload / switch).
+    const startCover = useStartCover({
+        videoId: video.id,
+        streamKey,
+        coverUrl: source?.coverUrl || null,
+        posterUrl: source?.posterUrl || playerConfig?.poster || null,
+        hasRenderedFrame,
+    });
+    const { keepFrameForReload } = startCover;
     const [autoPlayFailed, setAutoPlayFailed] = useState(false);
     // True once the browser has buffered at least TARGET_BUFFER_SECONDS of video.
     // The preloader waits for this alongside the first rendered frame so the page
@@ -214,9 +225,13 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
             recoveryAttemptedRef.current = true;
             const current = player.current;
             resumeRef.current = current ? { time: current.currentTime || 0, play: current.paused === false } : null;
+            // The new <video> starts black: the frame on screen now covers it until it plays (taken before the await).
+            keepFrameForReload();
             const fresh = await renewRef.current().catch(() => null);
             const freshUrl = fresh?.source?.playbackUrl;
             if (freshUrl && streamIdentity(freshUrl) === streamKey) {
+                setHasRenderedFrame(false);
+                setCanPlay(false);
                 setMountedStream({ key: streamKey, url: freshUrl });
                 setPlayerKey((key) => key + 1);
                 return;
@@ -225,7 +240,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         resumeRef.current = null;
         setLoadError(tx('Nie udało się załadować materiału wideo. Spróbuj ponownie za chwilę.', 'Could not load the video. Please try again in a moment.'));
         qoe.error('LOAD_FAILED', true);
-    }, [qoe, streamKey, tx]);
+    }, [qoe, keepFrameForReload, streamKey, tx]);
 
     const maybeSendView = useCallback(async (currentTimeSeconds: number, durationSeconds?: number) => {
         if (hasReached10s.current || viewCountRequestInFlight.current || !shouldSendViewForPlaybackPosition(currentTimeSeconds, durationSeconds)) return;
@@ -418,13 +433,14 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         hasRenderedFrame ||
         (canPlay && (!autoPlayWanted || autoPlayFailed));
 
-    // PremiumWrapper owns the loading placeholder before this mounts. For the one pre-mount
-    // frame here, keep showing the same dark start-up frame rather than an empty box, so the
-    // handoff from PremiumWrapper to the player never flashes.
+    // PremiumWrapper owns the loading placeholder before this mounts. The pre-mount frame (also the server HTML) shows the
+    // same cover + spinner, so no handoff flashes; the cover is fetched with high priority (the page's LCP picture).
+    const cover = { src: startCover.coverSrc, fallbackSrc: startCover.coverFallbackSrc, priority: true };
     if (!isMounted || isLoading) {
         return (
             <div className="relative h-full w-full">
-                <PlayerStartLoading />
+                <PlayerCover {...cover} />
+                <PlayerStartLoading waitKey={video.id} />
             </div>
         );
     }
@@ -450,7 +466,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     const src = mountedStream.key === streamKey && mountedStream.url ? mountedStream.url : resolvedSource.src;
 
     return (
-        <div className="relative h-full w-full min-h-0 overflow-hidden rounded-none border border-black/10 bg-black shadow-[0_18px_48px_rgba(15,23,42,0.16)] sm:min-h-[220px]">
+        <div ref={startCover.wrapperRef} className="relative h-full w-full min-h-0 overflow-hidden rounded-none border border-black/10 bg-black shadow-[0_18px_48px_rgba(15,23,42,0.16)] sm:min-h-[220px]">
             {loadError ? (
                 <PlayerErrorOverlay
                     errorCode="MEDIA_LOAD_FAILED"
@@ -463,7 +479,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                     isAdmin={isAdmin}
                 />
             ) : (
-                <div className="relative h-full w-full">
+                <div className="relative h-full w-full" data-pp-starting={!startOverlayHidden && !bufferingOverlayTimedOut ? '' : undefined}>
                     <MediaPlayer
                         key={playerKey}
                         ref={player}
@@ -584,7 +600,9 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                             const currentTime = Number.isFinite(detail.currentTime) ? detail.currentTime : player.current?.currentTime || 0;
                             const duration = Number.isFinite(detail.duration) ? detail.duration : player.current?.duration;
                             if (currentTime > 0 && !hasStartedPlayback) setHasStartedPlayback(true);
-                            if (currentTime > 0 && !hasRenderedFrame) setHasRenderedFrame(true);
+                            // Only a decoded frame counts (a start position set before playback moves the time too).
+                            const media = player.current?.el?.querySelector('video');
+                            if (currentTime > 0 && !hasRenderedFrame && (!media || (media.readyState >= 2 && !media.seeking))) setHasRenderedFrame(true);
 
                             progress.noteTime(currentTime, Number.isFinite(duration) && duration ? duration : null);
                             void maybeSendView(currentTime, duration);
@@ -608,17 +626,16 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                                 />
                             ))}
                         </MediaProvider>
+                        {/* Over the <video>, under gestures, centre button and controls (they show over it on refused autoplay). */}
+                        <PlayerCover {...cover} hidden={hasRenderedFrame} />
                         <ChaptersParts videoId={video.id} chapters={playerConfig?.chapters} />
                         {(playerConfig ? playerConfig.controls : true) && <PolutekControls quietStart={autoPlayWanted} />}
                     </MediaPlayer>
                     {!bufferingOverlayTimedOut && (
-                        // Same dark start-up frame the access check showed, so the handoff from
-                        // PremiumWrapper to the mounted player is seamless; it fades out on the
-                        // first real frame instead of cutting away. Its spinner stays until then:
-                        // `canplay` arrives before any segment with hls.js, so it says nothing
-                        // about how soon the first frame comes.
+                        // The access check's spinner over the cover, until the first real frame (`canplay` comes before
+                        // any segment with hls.js). After 15 s only the spinner goes; the cover stays (never black).
                         <div className="absolute inset-0 z-30 pointer-events-none">
-                            <PlayerStartLoading hidden={startOverlayHidden} />
+                            <PlayerStartLoading hidden={startOverlayHidden} waitKey={video.id} />
                         </div>
                     )}
                     <UnmuteHint visible={isPlaying && muted && !userMuted} onUnmute={handleUnmuteHint} />

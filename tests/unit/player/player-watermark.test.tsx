@@ -154,8 +154,8 @@ describe("PlayerWatermark in PolutekControls", () => {
 
     it("stands still in the top-right corner: no transform, no transition, no state-dependent rule", () => {
       const r = rule("  .pp-wm");
-      expect(r).toContain("top: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .15);");
-      expect(r).toContain("right: calc(var(--pp-wm-inset) - var(--pp-wm-font) * .14);");
+      expect(r).toContain("top: calc(var(--pp-wm-inset-top) - var(--pp-wm-font) * .15);");
+      expect(r).toContain("right: calc(var(--pp-wm-inset-right) - var(--pp-wm-font) * .14);");
       expect(r).not.toMatch(/\sbottom:|\stransform:|transition/); // text-transform:uppercase is fine
       expect(css).not.toMatch(/mc-controls--visible[^{]*\.pp-wm/);
       expect(css).not.toMatch(/--pp-wm-(fit|gap|icon|descent|right)/);
@@ -170,16 +170,21 @@ describe("PlayerWatermark in PolutekControls", () => {
     it("letters follow the player height, the gap the shorter side (cq units of the size container)", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(11px, 2.5cqh, 30px);");
-      expect(r).toContain("--pp-wm-inset: max(12px, 3cqmin);");
+      expect(r).toContain("--pp-wm-inset-top: max(9px, 2.25cqmin);");
+      expect(r).toContain("--pp-wm-inset-right: max(18px, 4.5cqmin);");
       expect(r).toContain("container-type: size;");
       const font = (h: number) => Math.min(30, Math.max(11, h * 0.025));
-      const inset = (w: number, h: number) => Math.max(12, Math.min(w, h) * 0.03);
+      const top = (w: number, h: number) => Math.max(9, Math.min(w, h) * 0.0225);
+      const right = (w: number, h: number) => Math.max(18, Math.min(w, h) * 0.045);
       expect(font(398)).toBe(11); // 708 x 398 window
-      expect(inset(708, 398)).toBe(12);
+      expect([top(708, 398), right(708, 398)]).toEqual([9, 18]);
       expect(font(219)).toBe(11); // 390px phone
-      expect(inset(390, 219)).toBe(12);
+      expect([top(390, 219), right(390, 219)]).toEqual([9, 18]);
       expect(font(1080)).toBe(27); // 1080p fullscreen
-      expect(inset(1920, 1080)).toBeCloseTo(32.4, 6);
+      expect(top(1920, 1080)).toBeCloseTo(24.3, 6);
+      expect(right(1920, 1080)).toBeCloseTo(48.6, 6);
+      // the right gap is always larger than the top one (rounded corner)
+      for (const [w, h] of [[708, 398], [390, 219], [1920, 1080]]) expect(right(w, h)).toBeGreaterThan(top(w, h));
     });
 
     it("captions keep their own place at the bottom, above the bar when it is shown", () => {

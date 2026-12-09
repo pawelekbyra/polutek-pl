@@ -126,6 +126,7 @@ export const PlaybackPlanResponseSchema = z.object({
     kind: z.string().min(1),
     playbackUrl: z.string().min(1).optional(),
     posterUrl: z.string().min(1).optional(),
+    coverUrl: z.string().min(1).optional(),
     mimeType: z.string().optional(),
     isSignedUrl: z.boolean(),
     expiresAt: z.string().optional(),
