@@ -62,7 +62,7 @@ Scala tylko przy PASS (`gh pr merge --squash --admin --match-head-commit <sha>`,
 | `migrations` | część integration-postgres | UTF-8 bez BOM; nowe migracje: nazwa `<14 cyfr>_<snake_case>`, znacznik późniejszy niż ostatnia migracja na bazie, tylko operacje addytywne (migracja czyszcząca zatwierdzona przez właściciela musi mieć komentarz `-- local-ci: allow-destructive <powód>`); istniejących migracji nie wolno edytować ani usuwać |
 | `unit` | tests/coverage | domyślnie `vitest related` dla zmienionych źródeł i testów + wszystkie testy czytające źródła jako tekst (graf importów ich nie widzi); cały zestaw przy `--full`/`--unit-full` albo zmianie `package*.json`, `vitest*.config.*`, `tsconfig*.json`, `tests/setup.ts`, `prisma/schema.prisma`; pokrycie tylko z `--coverage` | <!-- docs-check:ignore -->
 | `typecheck` | typecheck | `tsc -p tsconfig.typecheck.json --noEmit` |
-| `typecheck-all` | (nowa) | `tsc -p tsconfig.json --noEmit` na całym repo razem z testami (CI ich nie sprawdza); każdy błąd, także w `.next/`, daje FAIL (stary build: usuń `.next`) |
+| `typecheck-all` | typecheck | `tsc -p tsconfig.json --noEmit` na całym repo razem z testami (CI od 2026-12-09 też); każdy błąd, także w `.next/`, daje FAIL (stary build: usuń `.next`) |
 | `lint` | lint | eslint zmienionych plików (z cache w `.claude/local-ci-cache/`, wynik jak bez cache); całe repo przy `--all`/`--full` albo zmianie `eslint.config.mjs`, `package*.json`, `tsconfig.json` |
 | `architecture`, `hotspots`, `strict-escapes` | jak w CI | |
 | `env` | environment validation | `validate-env --mode=production` na fikcyjnych wartościach z ci.yml |
@@ -78,7 +78,7 @@ Równoległość: każda bramka zajmuje „sloty” CPU (Vitest: rdzenie − 1 i
 - Node: lokalny (na maszynie właściciela 24), CI używa 22 z `.nvmrc`; skrypt to wypisuje. Różnice wersji w praktyce dotyczą tylko ostrzeżeń `EBADENGINE`.
 - Domyślnie testy i lint tylko dla zmian; pełny odpowiednik CI to `--full --coverage`.
 - `postgres` i `encode-smoke` wymagają Dockera i ffmpeg; bez nich SKIP (na maszynie właściciela 2026-10-04 nie ma żadnego z nich). `--strict` zamienia to w FAIL.
-- Dodatkowo względem CI: `ci-parity`, `migrations` i `typecheck-all`.
+- Dodatkowo względem CI: `ci-parity` i `migrations`.
 - Nie jest odwzorowany workflow `images.yml` (obrazy GHCR, uśpione); obrazy buduje proces wydań (`deploy/release/`).
 
 ## Czas i co spowalnia testy (2026-10-04, Windows 10, 4 rdzenie, maszyna obciążona innymi agentami)
