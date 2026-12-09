@@ -1,24 +1,31 @@
 "use client";
 
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { SpinnerArcIcon } from "./icons/MarkerUiIcons";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 import { cn } from "@/lib/utils";
 import { useOptionalTx } from "@/lib/i18n/language-context";
+import { PlayerCover } from "./player/PlayerCover";
+import { loaderElapsedMs, spinnerDelayMs } from "./player/loader-epoch";
 
 interface PlayerLoadingStateProps {
   className?: string;
   fill?: boolean;
   variant?: "default" | "thumbnail" | "thumbnailCompact";
+  /** The video being started (spinner delay shared with the player's own start-up view). */
+  waitKey?: string;
 }
 
 /**
- * Start-up view of the full-size player: the player's own dark frame, never the cover image
- * (covers belong to thumbnails and the playlist only), with a small spinner that fades in only
- * if the start takes longer than ~0.45 s, so fast switches (the common case, thanks to intent
- * warm-up) never flash a spinner. The same view is shown before the playback plan, before the
- * player mounts and on top of the mounted player until its first frame, so the handoffs between
- * them never flash. `hidden` fades the layer out once the first real frame plays.
+ * Start-up spinner of the full-size player: a transparent layer over the cover (player/PlayerCover.tsx: the
+ * video's first frame, or the last frame of the previous video during a switch; owner's decision 2026-12-08,
+ * replacing the black frame of 2026-10-04) with a small spinner that fades in only if the start takes longer than
+ * ~0.45 s, so fast switches never flash a spinner. The same view is shown before the playback plan, before the
+ * player mounts and on top of the mounted player until its first frame. `hidden` fades the layer out once the
+ * first real frame plays (or autoplay is refused: then the cover stays with the play button).
+ *
+ * `waitKey` (the video id) makes the ~0.45 s delay count from the FIRST of these views (player/loader-epoch.ts):
+ * each handover mounts a new element, and a restarted CSS delay left up to ~0.75 s without a spinner.
  *
  * The spinner stays for as long as the frame is shown: there is no "media can play" exception.
  * With hls.js the media element reports `canplay` before any segment has arrived (measured on
@@ -27,10 +34,18 @@ interface PlayerLoadingStateProps {
  */
 export function PlayerStartLoading({
   hidden = false,
+  waitKey,
 }: {
   hidden?: boolean;
+  waitKey?: string;
 }) {
   const tx = useOptionalTx();
+  const spinnerRef = useRef<HTMLDivElement>(null);
+  // After mount only (the server-rendered HTML keeps the CSS default), so hydration sees the same markup.
+  useLayoutEffect(() => {
+    if (!waitKey || !spinnerRef.current) return;
+    spinnerRef.current.style.animationDelay = `${spinnerDelayMs(loaderElapsedMs(waitKey))}ms`;
+  }, [waitKey]);
   return (
     <div
       className={cn(
@@ -43,11 +58,11 @@ export function PlayerStartLoading({
       aria-hidden={hidden || undefined}
       data-testid="player-start-loading"
     >
-      <div className="polutek-start-loader-spinner mc-spinner" aria-hidden="true">
+      <div ref={spinnerRef} className="polutek-start-loader-spinner mc-spinner" aria-hidden="true">
         <SpinnerArcIcon className="mc-spinner-arc" />
       </div>
       <style jsx global>{`
-        .polutek-start-loader { position:absolute; inset:0; overflow:hidden; background:#000; opacity:1; transition:opacity 260ms cubic-bezier(0.16,1,0.3,1); }
+        .polutek-start-loader { position:absolute; inset:0; overflow:hidden; background:transparent; opacity:1; transition:opacity 260ms cubic-bezier(0.16,1,0.3,1); }
         .polutek-start-loader--hidden { opacity:0; }
         .polutek-start-loader-spinner { position:absolute; left:50%; top:50%; margin:-24px 0 0 -24px; opacity:0; animation:polutek-start-spinner-in 300ms ease 450ms forwards; }
         .polutek-start-loader--hidden .polutek-start-loader-spinner { animation:none; opacity:0; }
@@ -55,7 +70,7 @@ export function PlayerStartLoading({
         @keyframes polutek-start-spinner-in { to { opacity:1; } }
         @media (prefers-reduced-motion:reduce) {
           .polutek-start-loader { transition:none; }
-          .polutek-start-loader-spinner { animation:polutek-start-spinner-in 1ms linear 450ms forwards; }
+          .polutek-start-loader-spinner { animation-duration:1ms; animation-timing-function:linear; }
         }
       `}</style>
     </div>
@@ -91,11 +106,14 @@ export function PlayerLoadingState({
   className,
   fill = false,
   variant = "default",
+  waitKey,
 }: PlayerLoadingStateProps) {
   if (variant === "default") {
+    // No plan yet, so no cover URL: during a switch the last frame of the previous video stays here (never black).
     return (
       <PlayerStateFrame className={className} fill={fill}>
-        <PlayerStartLoading />
+        <PlayerCover />
+        <PlayerStartLoading waitKey={waitKey} />
       </PlayerStateFrame>
     );
   }

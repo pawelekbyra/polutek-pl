@@ -10,6 +10,7 @@ import { resolvePlaybackViewerKey } from "./playback-viewer-key";
 import type { InitialPlaybackPlan } from "./initial-playback-plan";
 import { isUpcomingPremiere } from "@/lib/premiere";
 import { isPlayablePlaybackPlan, isStalePlaybackPlan } from "../playback-plan-state";
+import { preloadCoverImage } from "../player/PlayerCover";
 import { MediaWarmup, isConstrainedConnection, type ConnectionLike, type WarmupInput } from "./media-warmup";
 import { usePassActivated } from "../premium-pass/pass-activation";
 
@@ -220,6 +221,8 @@ export function AppPreloadProvider({
           const url = plan?.source?.playbackUrl;
           if (warmsMedia && url && plan && isPlayablePlaybackPlan(plan, videoId)) {
             getMediaWarmup().provide(videoId, url);
+            // The new video's cover (first frame) too: the switch then shows it at once instead of the old frame.
+            preloadCoverImage(plan.source?.coverUrl || plan.source?.posterUrl);
           }
           return plan;
         })

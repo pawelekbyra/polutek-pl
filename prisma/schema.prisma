@@ -1021,6 +1021,9 @@ model VideoAsset {
   /// Total size of the HLS output in bytes. BigInt: a tree can exceed 2 GiB (an Int column forced null);
   /// JSON-facing code converts to number (lib/modules/video/domain/video.dto.ts).
   sizeBytes         BigInt?
+  /// SELF_HLS only: file name of the first-frame cover inside the output (e.g. "first-frame.jpg"), served with the
+  /// stream's token; null = none yet (older encodes until scripts/ops/backfill-first-frame.ts). VIDEO-PIPELINE.md §11.
+  firstFrameFile    String?
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
 

@@ -172,7 +172,7 @@ Historia: polecenie właściciela 2026-12-03 (znak w prawym górnym rogu), od 20
 
 ## 10. Start odtwarzania: czarna ramka do pierwszej klatki (pomiary 2026-12-08)
 
-Zgłoszenie właściciela: „za często i za długo widzę czarny ekran zamiast filmu”. Odtwarzacz celowo nie ma okładki (decyzja 2026-10-04, [`public-shell-and-player.md`](../architecture/public-shell-and-player.md)); do pierwszej klatki stoi czarna ramka `PlayerStartLoading`. Pomiar (Chrome bez interfejsu, produkcja, film `czesc-all-star`, 6 sekundowe segmenty, klatka kluczowa co 2 s, w treści brak czarnych klatek) i telemetria widzów (`telemetry.playback`) pokazały trzy przyczyny po naszej stronie:
+Zgłoszenie właściciela: „za często i za długo widzę czarny ekran zamiast filmu”. W chwili tych pomiarów odtwarzacz nie miał okładki (decyzja 2026-10-04, zastąpiona 2026-12-08, §11); do pierwszej klatki stała czarna ramka `PlayerStartLoading`. Pomiar (Chrome bez interfejsu, produkcja, film `czesc-all-star`, 6 sekundowe segmenty, klatka kluczowa co 2 s, w treści brak czarnych klatek) i telemetria widzów (`telemetry.playback`) pokazały trzy przyczyny po naszej stronie:
 
 1. **Start od 720p60.** hls.js wybiera pierwszą rendycję z szacunku łącza przeglądarki (`navigator.connection`, w Chrome zwykle 10 Mb/s × 0,8), licząc każdy pierwszy fragment jako **jedną** sekundę filmu (zna tylko playlistę wybranej rendycji). Nasze segmenty mają 6 s, więc Chrome startował od 720p60: pierwszy segment 3,4 MB, 3-5 s pobierania; często hls.js przerywał go w połowie i schodził niżej (`hls:networkError:aborted` w telemetrii). U widzów: komputery (Chrome) mediana startu 4-8 s, telefony (głównie Safari, bez `navigator.connection`, start od pierwszego wariantu 360p) 0,7-2 s.
 2. **Goła czarna ramka bez spinnera.** Spinner ramki znikał przy `canplay`, a z hls.js `canplay` przychodzi przed pierwszym segmentem (`readyState` 0). Większość oczekiwania wyglądała jak zepsuty, czarny prostokąt.
@@ -194,4 +194,31 @@ Zgłoszenie właściciela: „za często i za długo widzę czarny ekran zamiast
 | „Fast 3G” 1,6 Mb/s | 14,6-14,9 s, raz > 16 s | 11,4-13,2 s (234p) |
 | natywne żądania obok hls.js | 5-14 na start | 0 |
 
-Zostaje: ok. 2,2-3,9 s od nawigacji do startu hls.js to wczytanie i uruchomienie strony (JS), nie wideo; przełączenie filmu montuje odtwarzacz od nowa (`key` w `ChannelHome`), więc między filmami zawsze jest czarna ramka ze spinnerem (po najechaniu kursorem rozgrzewka skraca ją do ok. 0,5 s). Okładka albo rozmyta miniatura zamiast czerni i zatrzymanie ostatniej klatki przy przełączaniu to osobne decyzje właściciela (zmieniają decyzję z 2026-10-04). Testy: `tests/unit/player/self-hls.test.ts`, `tests/unit/components/video-player-page-reveal.test.tsx`.
+Zostaje: ok. 2,2-3,9 s od nawigacji do startu hls.js to wczytanie i uruchomienie strony (JS), nie wideo; przełączenie filmu montuje odtwarzacz od nowa (`key` w `ChannelHome`), więc między filmami zawsze jest czarna ramka ze spinnerem (po najechaniu kursorem rozgrzewka skraca ją do ok. 0,5 s). Okładkę z pierwszej klatki zamiast czerni i zatrzymanie ostatniej klatki przy przełączaniu właściciel zamówił 2026-12-08: §11. Testy: `tests/unit/player/self-hls.test.ts`, `tests/unit/components/video-player-page-reveal.test.tsx`.
+
+## 11. Okładka: pierwsza klatka filmu, ostatnia klatka przy przełączaniu (2026-12-08)
+
+Decyzja właściciela 2026-12-08 („zrób tak, jak duże serwisy”, zastępuje „bez okładki” z 2026-10-04): do pierwszej klatki odtwarzacz pokazuje **pierwszą klatkę tego filmu** ze spinnerem, przy przełączaniu filmu **ostatnią klatkę poprzedniego**, aż nowy obraz będzie gotowy; nigdy czarnej ramki. Odtwarzacz: [`public-shell-and-player.md`](../architecture/public-shell-and-player.md) („Okładka i ostatnia klatka”).
+
+**Skąd klatka.**
+
+- **Nowe kodowania:** enkoder zapisuje obok `poster.jpg` plik `first-frame.jpg` (`buildFirstFrameArgs` w `scripts/hls/encode-hls.mjs`): **pierwsza** zdekodowana klatka czystego oryginału (bez `-ss`), z tym samym usuwaniem przeplotu, tone mappingiem i skalą co górna rendycja, najwyżej 1280 px, JPEG `-q:v 2` (ok. 50-150 kB). `poster.jpg` zostaje bez zmian (10% filmu, z niego powstaje miniatura filmów bez własnej). Plik jedzie do R2 razem z resztą wyjścia (`polutek-hls`, `videos/<id>/v/v<N>/attempts/<uuid>/first-frame.jpg`), a finalizacja zapisuje jego nazwę w `VideoAsset.firstFrameFile` (migracja `20261208120000_video_asset_first_frame`, kolumna dopuszcza `null`). `meta.json` ma `"firstFrame": "first-frame.jpg"`.
+- **Starsze wersje** (zakodowane przed tą zmianą) nie mają pliku, a ich `firstFrameFile` jest `null`: odtwarzacz pokazuje wtedy miniaturę filmu (`posterUrl`), dopóki nie przejdzie jednorazowe uzupełnienie (niżej).
+
+**Dostęp (nic nie wycieka).** Plan odtwarzalny (`buildSelfHlsPlan`) dostaje `source.coverUrl = <deliveryPrefix>/first-frame.jpg`, czyli adres Workera `video.pawelperfect.com` z **tym samym tokenem** co `master.m3u8` (Worker obsługiwał już `.jpg`; bez zmian w Workerze). Token wystawia tylko `PlaybackService` po `checkVideoAccess()` i bramce premiery, więc gość przy filmie tylko dla zalogowanych, widz bez Premium i film przed premierą dostają plan bez `source` (`toPublicPlaybackPlan`) i widzą swoją bramkę/blokadę jak dotąd, bez adresu klatki. Klatka filmu chronionego ma krótki token (5 min, DP05) i prywatne nagłówki cache, jak segmenty; film publiczny ma długi token `.pub` i zwykły cache brzegowy. Nie ma publicznej kopii w `thumbs.pawelperfect.com`. CSP: host Workera dopisany do `img-src` (`generateCSP`).
+
+**LCP.** Plan filmu głównego jest w HTML z serwera, więc okładka też: `<img fetchpriority="high">` i `<link rel="preload" as="image">` (React `preload()`) w pierwszym HTML. Pomiary przed/po: opis PR.
+
+**Uzupełnienie istniejących wersji (jednorazowo, po wydaniu tej zmiany).** Skrypt `scripts/ops/backfill-first-frame.ts` (uruchamiany w kontenerze `encoder`: ma ffmpeg, R2 i bazę) dla każdej wersji `SELF_HLS` `READY` bez okładki, na którą wskazuje aktywna trasa (`--all-versions`: także starsze): czyta `master.m3u8`, wybiera górną rendycję, skleja jej segment init i pierwszy segment, wyjmuje pierwszą klatkę ffmpeg-iem (`scripts/hls/first-frame.mjs`), wgrywa `<objectKey>/first-frame.jpg`, sprawdza, że jest w R2, i dopiero wtedy ustawia `firstFrameFile` (warunkowo, tylko gdy nadal `null`). Klatka z rendycji to dokładnie to, co widz zobaczy na starcie (także wypalony znak w 5 wersjach z 2026-12-04/05, które i tak czekają na przekodowanie, §9). Niczego nie kasuje; drugi przebieg pomija zrobione; błąd jednego filmu nie zatrzymuje reszty.
+
+```bash
+# 1. podgląd (nic nie zapisuje):
+ssh serwerek 'cd /opt/serwerek/apps/polutek && docker compose exec -T encoder npx tsx scripts/ops/backfill-first-frame.ts'
+# 2. opcjonalnie: same JPEG-i do obejrzenia, bez R2 i bazy:
+ssh serwerek 'cd /opt/serwerek/apps/polutek && docker compose exec -T encoder npx tsx scripts/ops/backfill-first-frame.ts --preview /work/first-frame-preview'
+# 3. właściwy przebieg:
+ssh serwerek 'cd /opt/serwerek/apps/polutek && docker compose exec -T encoder npx tsx scripts/ops/backfill-first-frame.ts --apply'
+# jeden film: ... --apply --video <videoId>
+```
+
+Warunek: wydana wersja z tą zmianą (migracja i obraz `encoder` ze skryptem). Wpis `ai-log` po przebiegu. Testy: `tests/unit/hls/first-frame.test.ts`, `tests/unit/hls/encode-hls.ffmpeg.test.ts` (prawdziwy ffmpeg: klatka to pierwsza klatka, nie chwila plakatu; ta sama klatka z rendycji), `tests/unit/playback-first-frame-cover.test.ts` (adres pod tokenem strumienia, brak dla odmowy, premiery i wersji bez klatki).

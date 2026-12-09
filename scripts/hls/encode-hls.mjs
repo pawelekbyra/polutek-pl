@@ -11,7 +11,8 @@
  * the folder from any prefix):
  *   master.m3u8
  *   540p/index.m3u8, 540p/init.mp4, 540p/seg_00001.m4s, ...
- *   poster.jpg           (frame of the clean source: never carries a watermark)
+ *   poster.jpg           (frame of the clean source at 10 %: never carries a watermark)
+ *   first-frame.jpg      (the FIRST frame of the clean source: the player's cover until playback starts)
  *   meta.json            (what was encoded, timings, sizes, validation result)
  *
  * Choices (Apple HLS authoring specification; validated on the pilot, see the operations doc):
@@ -696,6 +697,23 @@ export function buildPosterArgs({ input, seconds, top, interlaced, color, outFil
   return ['-hide_banner', '-nostdin', '-y', '-ss', Math.max(0, seconds).toFixed(2), '-i', input, '-frames:v', '1', '-an', '-vf', vf, '-q:v', '3', outFile];
 }
 
+/** File name of the first-frame cover inside an HLS output (mirror: lib/modules/video-pipeline/domain/keys.ts). */
+export const FIRST_FRAME_FILE = 'first-frame.jpg';
+
+/**
+ * ffmpeg arguments for first-frame.jpg (pure; tested): the FIRST decoded frame of the clean source, framed exactly
+ * like the video (same de-interlace / tone-map / top-rung scale as the poster, capped at 1280 px), in a higher
+ * JPEG quality than the poster. The player shows it as the cover until the first real frame plays, so the switch
+ * from cover to video does not jump (owner's decision 2026-12-08, docs/operations/VIDEO-PIPELINE.md §11).
+ * No `-ss`: the first frame the decoder gives, the one the ladder starts with.
+ */
+export function buildFirstFrameArgs({ input, top, interlaced, color, outFile }) {
+  const args = buildPosterArgs({ input, seconds: 0, top, interlaced, color, outFile });
+  args.splice(args.indexOf('-ss'), 2);
+  args[args.indexOf('-q:v') + 1] = '2';
+  return args;
+}
+
 /** Poster time: 10 % into the video (the first second is often black or a fade), never past the end. */
 export function posterTimeSeconds(durationSeconds) {
   if (!(durationSeconds > 0)) return 0;
@@ -801,6 +819,10 @@ export async function encodeHls(options) {
   await run('ffmpeg', buildPosterArgs({
     input, seconds: posterTimeSeconds(info.videoDuration), top: ladder[0], interlaced: info.interlaced, color: info.color, outFile: path.join(out, 'poster.jpg'),
   }), { niceLevel: opts.nice, signal });
+  // The player's cover until the first frame plays (§11): the very first frame, same framing as the video.
+  await run('ffmpeg', buildFirstFrameArgs({
+    input, top: ladder[0], interlaced: info.interlaced, color: info.color, outFile: path.join(out, FIRST_FRAME_FILE),
+  }), { niceLevel: opts.nice, signal });
 
   const issues = await validateOutput(out, [info.videoDuration, info.duration]);
   let totalBytes = 0;
@@ -815,6 +837,7 @@ export async function encodeHls(options) {
     options: opts,
     watermark: watermark ? { enabled: true, file: path.basename(watermark.file), opacity: watermark.opacity, scale: watermark.heightPerShortSide, placements: Object.fromEntries(ladder.map((r) => [r.name, watermarkPlacement(r.width, r.height, watermark.aspect, watermark)])) } : false,
     loudness,
+    firstFrame: FIRST_FRAME_FILE,
     rungs: rungSummaries,
     timings,
     totalEncodeSeconds: (Date.now() - t0) / 1000,

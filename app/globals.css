@@ -28,6 +28,23 @@
     object-fit: cover;
   }
 
+  /* Player cover until the first frame plays (app/components/player/PlayerCover.tsx): the first frame of the video,
+     framed exactly like Vidstack's <video> (full width, 16:9 box centred vertically, object-fit contain), so the cut
+     to the video does not move the picture. Fades out in ~150 ms on the first frame. The black of the player behind
+     it only shows in the letterbox bars, exactly as around the video. */
+  .pp-cover { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 1; transition: opacity 150ms ease-out; }
+  .pp-cover--hidden { opacity: 0; }
+  .pp-cover-media {
+    position: absolute; left: 0; top: 50%; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    transform: translateY(-50%); object-fit: contain; user-select: none;
+  }
+  /* While the start-up spinner is up, the centre play button stays hidden (it showed under the old black frame);
+     it appears over the cover when autoplay is refused (the start-up view then hides, like YouTube). */
+  [data-pp-starting] .mc-center { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .pp-cover { transition: none; }
+  }
+
   .polutek-vidstack-player .vds-time-slider {
     --media-slider-height: 24px;
   }

@@ -52,6 +52,8 @@ export function generateCSP({ embeddable = false }: CspOptions = {}) {
     // Public thumbnails of published videos are served straight from the public R2 bucket.
     'thumbs.pawelperfect.com',
     ...parseMediaHosts(process.env.NEXT_PUBLIC_R2_PUBLIC_HOST),
+    // The player's first-frame cover comes from the HLS delivery Worker, under the stream's token (VIDEO-PIPELINE.md §11).
+    ...selfHlsHosts,
   ])).map(h => `https://${h}`).join(' ');
 
   const connectHosts = Array.from(new Set([

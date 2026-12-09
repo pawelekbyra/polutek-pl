@@ -29,6 +29,7 @@ import { VideoAccessContext, useVideoAccess } from "./VideoAccessContext";
 import { useOptionalTx } from "@/lib/i18n/language-context";
 import { usePageRevealReady } from "./preload/PageRevealGate";
 import { usePlaybackTokenRenewal } from "./player/usePlaybackTokenRenewal";
+import { clearLastFrame } from "./player/last-frame-handoff";
 import {
   BLOCKED_PLAYBACK_STATES,
   getSafePlaybackState,
@@ -312,10 +313,12 @@ export default function PremiumWrapper({
     !safeFetchError &&
     resolvedViewerKey === viewerKey &&
     isPlayablePlaybackPlan(playbackPlan, videoId);
-  usePageRevealReady(
-    revealKey,
-    showsComingSoon || showsGuestLock || (!safeIsLoading && !rendersPlayer),
-  );
+  const settledWithoutPlayer = showsComingSoon || showsGuestLock || (!safeIsLoading && !rendersPlayer);
+  usePageRevealReady(revealKey, settledWithoutPlayer);
+  // A lock, countdown or error replaces the player: the previous video's last frame must not wait for a later one.
+  useEffect(() => {
+    if (settledWithoutPlayer && variant === "default") clearLastFrame();
+  }, [settledWithoutPlayer, variant]);
 
   if (showsComingSoon) {
     return <AccessLockOverlay state="COMING_SOON" variant={variant} premiereAt={premiereAt} />;
@@ -325,7 +328,7 @@ export default function PremiumWrapper({
     return showsGuestLock ? (
       <AccessLockOverlay state="LOGIN_REQUIRED" variant={variant} />
     ) : (
-      <PlayerLoadingState variant={variant} />
+      <PlayerLoadingState variant={variant} waitKey={videoId} />
     );
   }
 
@@ -339,7 +342,7 @@ export default function PremiumWrapper({
         />
       );
     }
-    return <PlayerLoadingState variant={variant} />;
+    return <PlayerLoadingState variant={variant} waitKey={videoId} />;
   }
 
   if (safeHasAccess) {

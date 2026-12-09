@@ -15,7 +15,7 @@ import {
   estimateEtaSeconds,
   overallProgress,
 } from "../domain/encode-job.state";
-import { hlsAttemptAssetKey, hlsAttemptObjectKey, hlsContentType, isUploadableHlsFile, sortForUpload } from "../domain/keys";
+import { FIRST_FRAME_FILE, hlsAttemptAssetKey, hlsAttemptObjectKey, hlsContentType, isUploadableHlsFile, sortForUpload } from "../domain/keys";
 import type { EncodeJobStore } from "../infrastructure/encode-job.repository";
 import { RouteActivationOutcomeUnknownError } from "../domain/route-activation-outcome-unknown";
 
@@ -48,6 +48,8 @@ export interface FinalizeInput {
   assetKey: string;
   hlsBucket: string;
   posterPath: string;
+  /** The first-frame cover uploaded with this output (relative name), or null when the encoder made none. */
+  firstFrameFile?: string | null;
   meta: Record<string, unknown>;
   totalBytes: number;
 }
@@ -354,6 +356,7 @@ export async function processEncodeJob(job: VideoEncodeJob, ports: ProcessorPort
       assetKey,
       hlsBucket: ports.hls.bucket,
       posterPath: path.join(outDir, "poster.jpg"),
+      firstFrameFile: files.includes(FIRST_FRAME_FILE) ? FIRST_FRAME_FILE : null,
       meta: encoded.meta,
       totalBytes,
     });

@@ -41,6 +41,11 @@ export type PlaybackSourceContract = {
    */
   playbackUrl?: string;
   posterUrl?: string;
+  /**
+   * First frame of the video under the stream's token (VIDEO-PIPELINE.md §11): the player's cover until playback
+   * starts. Only on a playable own-HLS plan whose version has one; otherwise the player falls back to posterUrl.
+   */
+  coverUrl?: string;
   mimeType?: string;
   isSignedUrl: boolean;
   expiresAt?: string;

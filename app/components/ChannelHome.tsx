@@ -392,10 +392,10 @@ function ChannelHomeContent({
       <div className="mx-auto max-w-[1180px] px-4 pb-8 md:px-6 lg:px-8 lg:pb-10 lg:pt-5">
         <div className="grid grid-cols-12 gap-5 lg:items-start xl:gap-6">
           <div className="col-span-12 flex flex-col lg:col-span-8">
-            <div
-              key={selectedVideo.id}
-              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
-            >
+            {/* A new video remounts the hero (fresh access check and player). No fade on this wrapper: the player
+                area must never fade in from nothing; it keeps the last frame / shows the new cover at once (Hero
+                animates only its info section). */}
+            <div key={selectedVideo.id}>
               <Hero
                 video={selectedVideo}
                 initialInteraction={
