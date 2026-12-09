@@ -33,10 +33,11 @@ describe("Footer (bottom bar)", () => {
     expect(screen.getByRole("link", { name: "Polityka prywatności" })).toBeTruthy();
   });
 
-  it("keeps the brand centred on desktop with an empty twin column instead of the picker", () => {
+  it("keeps the brand centred on desktop with equal flexible side columns, no language picker", () => {
     const source = readFileSync(path.join(process.cwd(), "app/components/Footer.tsx"), "utf8");
     expect(source).not.toMatch(/LanguageSwitcher|useSwitchLanguage/);
-    expect(source).toMatch(/hidden md:block md:flex-1/);
+    expect(source).toMatch(/md:flex-1 md:justify-start/);
+    expect(source).toMatch(/md:flex-1 md:justify-end/);
   });
 
   it("the navbar still owns the language picker", () => {
