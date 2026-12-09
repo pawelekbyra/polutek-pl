@@ -22,7 +22,6 @@ describe('seller card', () => {
     // The label is on its own row and the company name (bold) on the next one, so the name never breaks away from it.
     expect(card.querySelector('[class*="sellerLabel"]')?.textContent).toBe('Sprzedawca:');
     expect(card.querySelector('b')?.textContent).toBe('POLUTEK sp. z o.o.');
-    expect(card).not.toHaveTextContent('sp. z o.o.');
     expect(card).toHaveTextContent('ul. Złota 7/28, 00-019 Warszawa');
     expect(card).not.toHaveTextContent('Spółka zarejestrowana');
     // The label span and one details line (the office only, no NIP/KRS).
