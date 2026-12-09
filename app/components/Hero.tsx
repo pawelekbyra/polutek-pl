@@ -26,7 +26,7 @@ import VideoTaxonomyChips from './search/VideoTaxonomyChips';
 import { LinkedDescription } from './video/LinkedDescription';
 import { DescriptionChapters } from './video/DescriptionChapters';
 import { MAIN_CREATOR_NAME } from '@/lib/constants';
-import { Heart, ThumbsUp, ThumbsDown, Sparkles } from 'lucide-react';
+import { Coins, ThumbsUp, ThumbsDown, Sparkles } from 'lucide-react';
 import { useHeroPassState } from './premium-pass/useHeroPassState';
 import { PatronCheckoutHostContext } from './premium-pass/PatronCheckoutHost';
 import styles from './watch-actions.module.css';
@@ -379,7 +379,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
                  title={supportLabel}
                >
                  {hasActivePremiumPass
-                   ? <Heart aria-hidden="true" className={styles.supportSpark} strokeWidth={2.2} />
+                   ? <Coins aria-hidden="true" className={styles.supportSpark} style={{ fill: "none" }} strokeWidth={2.2} />
                    : <Sparkles aria-hidden="true" className={styles.supportSpark} strokeWidth={2.2} />}
                  {/* Both labels share one grid cell: the button is as wide as the longer of the two, so the swap after the pass status is known never moves the row. */}
                  <span className={cn(styles.supportLabel, "inline-grid")}>

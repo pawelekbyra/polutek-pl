@@ -433,7 +433,7 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         hasRenderedFrame ||
         (canPlay && (!autoPlayWanted || autoPlayFailed));
 
-    // PremiumWrapper owns the loading view before this mounts. The pre-mount frame (also the server HTML) shows the
+    // PremiumWrapper owns the loading placeholder before this mounts. The pre-mount frame (also the server HTML) shows the
     // same cover + spinner, so no handoff flashes; the cover is fetched with high priority (the page's LCP picture).
     const cover = { src: startCover.coverSrc, fallbackSrc: startCover.coverFallbackSrc, priority: true };
     if (!isMounted || isLoading) {

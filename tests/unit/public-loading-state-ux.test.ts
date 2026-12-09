@@ -8,13 +8,13 @@ describe("public loading/access state UX contracts", () => {
     const wrapper = read("app/components/PremiumWrapper.tsx");
     const player = read("app/components/VideoPlayer.tsx");
 
-    expect(wrapper).toContain("return <PlayerLoadingState variant={variant} />;");
+    expect(wrapper).toContain("return <PlayerLoadingState variant={variant} waitKey={videoId} />;");
     expect(wrapper).not.toContain("setMounted(true)");
     expect(player).toContain("PremiumWrapper owns the loading placeholder before this mounts");
     // The pre-mount frame shows the same dark start-up frame, never an empty box or a second
     // loader card (rendered behaviour: tests/unit/components/video-player-page-reveal.test.tsx).
     expect(player).toContain("if (!isMounted || isLoading) {");
-    expect(player).toContain("<PlayerStartLoading />");
+    expect(player).toContain("<PlayerStartLoading waitKey={video.id} />");
     expect(player).not.toContain("<PlayerLoadingState");
   });
 
