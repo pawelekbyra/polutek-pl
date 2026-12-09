@@ -143,10 +143,10 @@
   animation: ctaSheen 9s ease-in-out infinite;
 }
 
-/* Both labels sit in one grid cell as wide as the longer one. Centred text left a gap after the icon whenever the shorter
-   label ("Napiwkuj") was showing; left-aligned, the icon and the label are one tight group (gap 6px). */
-.supportAction .supportLabel > span {
-  text-align: left;
+/* Icon + label groups: both sit in one grid cell as wide as the wider group; each group is centred in that cell (justify-center
+   in Hero), so the visible icon + label (gap 6px) is one group centred in the button whichever label is showing. */
+.supportAction .supportStack {
+  justify-items: center;
 }
 
 .supportAction .supportSpark {

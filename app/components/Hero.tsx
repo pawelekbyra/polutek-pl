@@ -378,13 +378,16 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
                  aria-label={supportLabel}
                  title={supportLabel}
                >
-                 {hasActivePremiumPass
-                   ? <Coins aria-hidden="true" className={styles.supportSpark} style={{ fill: "none" }} strokeWidth={2.2} />
-                   : <Sparkles aria-hidden="true" className={styles.supportSpark} strokeWidth={2.2} />}
-                 {/* Both labels share one grid cell: the button is as wide as the longer of the two, so the swap after the pass status is known never moves the row. */}
-                 <span className={cn(styles.supportLabel, "inline-grid")}>
-                   <span className={cn("col-start-1 row-start-1", hasActivePremiumPass && "invisible")} aria-hidden={hasActivePremiumPass || undefined}>{tx("Kup se Premium", "Get Premium")}</span>
-                   <span className={cn("col-start-1 row-start-1", !hasActivePremiumPass && "invisible")} aria-hidden={!hasActivePremiumPass || undefined}>{tx("Napiwkuj", "Tip The Guy")}</span>
+                 {/* Two icon+label groups share one grid cell: the button is as wide as the wider of the two, so the swap after the pass status is known never moves the row. Each group centres itself in that cell (icon 6px from its text), so whichever one is visible sits in the middle of the button. */}
+                 <span className={cn(styles.supportStack, "inline-grid")}>
+                   <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5", hasActivePremiumPass && "invisible")} aria-hidden={hasActivePremiumPass || undefined}>
+                     <Sparkles aria-hidden="true" className={styles.supportSpark} strokeWidth={2.2} />
+                     <span className={styles.supportLabel}>{tx("Kup se Premium", "Get Premium")}</span>
+                   </span>
+                   <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5", !hasActivePremiumPass && "invisible")} aria-hidden={!hasActivePremiumPass || undefined}>
+                     <Coins aria-hidden="true" className={styles.supportSpark} style={{ fill: "none" }} strokeWidth={2.2} />
+                     <span className={styles.supportLabel}>{tx("Napiwkuj", "Tip The Guy")}</span>
+                   </span>
                  </span>
                </button>
                <div className={cn("relative flex h-[36px] shrink-0 items-center rounded-[12px] bg-[var(--chan-surface)]", styles.actionCluster)}>
