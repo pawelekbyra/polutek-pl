@@ -72,6 +72,17 @@ describe("footer social icons", () => {
     expect(iconShift("instagram")).toBe(0);
   });
 
+  it("on a phone pulls the name up so both visible gaps of the stacked footer are equal", () => {
+    render(
+      <LanguageProvider forcedLanguage="pl" initialLanguage="pl">
+        <Footer />
+      </LanguageProvider>,
+    );
+    const column = screen.getByRole("list", { name: "Media społecznościowe" }).parentElement;
+    expect(column?.className).toContain("max-md:-mb-[9.5px]");
+    expect(column?.className).toContain("max-md:[@media(min-resolution:2.5dppx)]:-mb-[9.6px]");
+  });
+
   it("renders block svgs on the baseline with the hit area as padding of the link", () => {
     render(<SocialIcons groupLabel="Social" links={SOCIAL_LINKS} />);
     const link = screen.getByRole("link", { name: "Instagram" });
@@ -80,6 +91,9 @@ describe("footer social icons", () => {
     expect(svg?.getAttribute("height")).toBe("9");
     expect(svg?.getAttribute("class")).toContain("block");
     expect(link.className).toContain("py-[11.5px]");
+    // phone: the touch target grows to 44px with an invisible pseudo-element, the layout does not
+    expect(link.className).toContain("max-md:after:-top-2");
+    expect(link.className).toContain("max-md:after:-bottom-1");
     expect(screen.getByRole("list", { name: "Social" }).className).toContain("items-baseline");
   });
 });

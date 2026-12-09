@@ -21,7 +21,9 @@ const Footer = () => {
       />
       <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-center gap-[14px] md:items-baseline px-6 pb-[26px] pt-[14px] md:flex-row md:py-[26px] md:justify-between md:gap-[14px]">
         {/* Equal flexible side columns keep the brand centred on desktop. */}
-        <div className="order-1 flex justify-center md:order-none md:flex-1 md:justify-start">
+        {/* Phone: -mb makes the visible gap icons-to-name equal the one name-to-links (17px of ink, measured in pixels);
+            the link padding (invisible) would otherwise add 9.5px. 3x screens round the glyphs differently: 9.6px there. */}
+        <div className="order-1 flex justify-center max-md:-mb-[9.5px] max-md:[@media(min-resolution:2.5dppx)]:-mb-[9.6px] md:order-none md:flex-1 md:justify-start">
           <SocialIcons groupLabel={tx("Media społecznościowe", "Social media")} />
         </div>
 

@@ -29,7 +29,7 @@ const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; cla
 };
 
 const itemClass =
-  "flex items-end justify-center rounded-full px-[7.5px] py-[11.5px] text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
+  "flex items-end justify-center rounded-full px-[7.5px] py-[11.5px] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-2 max-md:after:-bottom-1 text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
 
 interface SocialIconsProps {
   /** Accessible name of the whole group (translated by the caller). */
