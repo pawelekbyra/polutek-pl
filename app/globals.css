@@ -674,14 +674,14 @@
     --mc-pad-x: 12px;
     --mc-pad-b: 0px;
     /* The site address over the picture (PlayerWatermark), fixed in the top-right corner (owner 2026-12-08).
-       cq units resolve against this box (a size container, below), i.e. the player. Letters: 2.5% of the player
-       HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap of the letters to the top
-       edge: 2.25% of the player's SHORTER side, at least 9px; to the right edge: 3.25%, at least 13px (owner 2026-12-09:
-       the right gap is a bit larger than the top one (ratio ~1.44), so the address looks evenly spaced next to the
-       rounded corner; was 4.5% / 18px, before that 3% / 12px on both). */
+       cq units resolve against this box (a size container, below), i.e. the player. These are the values of a SMALL
+       player (narrower than 600px: phones); wider players override them below (.pp-wm, @container). Letters: 2.5% of
+       the player HEIGHT, 11-30px (11px on a phone). Gap of the letters to the top edge: 1.6% of the player's SHORTER
+       side, at least 6.5px; to the right edge: 2.3%, at least 9.5px (owner 2026-12-10: a bit more into the corner on
+       phones; was 9px / 13px). The right gap stays a bit larger than the top one (rounded corner). */
     --pp-wm-font: clamp(11px, 2.5cqh, 30px);
-    --pp-wm-inset-top: max(9px, 2.25cqmin);
-    --pp-wm-inset-right: max(13px, 3.25cqmin);
+    --pp-wm-inset-top: max(6.5px, 1.6cqmin);
+    --pp-wm-inset-right: max(9.5px, 2.3cqmin);
     position:absolute; inset:0; z-index:20;
     /* Size container for the cq units above. The box is absolutely positioned with inset:0, so containment never
        changes its size; no descendant is position:fixed. */
@@ -754,6 +754,15 @@
     text-transform:uppercase;
     color: rgba(255,255,255,.82);
     text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.35);
+  }
+  /* Players 600px and wider (desktop, tablets, landscape fullscreen): bigger letters (owner 2026-12-10: too small on
+     desktop; 13px at 708x398, 31px in 1080p fullscreen) and the roomier gaps (2.25% / 3.25%, at least 9px / 13px). */
+  @container (min-width: 600px) {
+    .pp-wm {
+      --pp-wm-font: clamp(13px, 3.3cqh, 31px);
+      --pp-wm-inset-top: max(9px, 2.25cqmin);
+      --pp-wm-inset-right: max(13px, 3.25cqmin);
+    }
   }
   /* Fullscreen on a phone: keep clear of the notch / rounded screen corners (the insets are 0 elsewhere). */
   .polutek-vidstack-player[data-fullscreen] .pp-wm {
