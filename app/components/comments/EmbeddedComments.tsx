@@ -1,6 +1,7 @@
 "use client";
 
 import { scrollToPageTop, scrollToWatchTabsWhenSettled } from "./scroll-to-watch-tabs";
+import { useFooterLift } from "./back-to-top-lift";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -143,6 +144,8 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
   }
 
   const commentsTopRef = useRef<HTMLDivElement>(null);
+  const backToTopRef = useRef<HTMLDivElement>(null);
+  useFooterLift(backToTopRef, showStickyHeader);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -352,7 +355,12 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
       {showStickyHeader &&
         createPortal(
         // In the body, so "fixed" is the screen corner whatever transforms the comments column has.
-        <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] right-3 z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-200 sm:bottom-6 sm:right-6">
+        // The bottom offset follows the footer's top edge (useFooterLift), so the button never covers footer text.
+        <div
+          ref={backToTopRef}
+          style={{ bottom: "max(var(--btt-base), calc(var(--footer-lift, 0px) + 16px))" }}
+          className="fixed right-4 z-50 [--btt-base:max(16px,env(safe-area-inset-bottom))] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-200 sm:right-6 sm:[--btt-base:24px]"
+        >
           <button
             type="button"
             onClick={handleBackToTop}
