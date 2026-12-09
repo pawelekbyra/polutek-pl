@@ -74,10 +74,10 @@ describe('report generation refuses unless every rule holds', () => {
     const res = buildGithubCiReport(input());
     expect(res.errors).toEqual([]);
     expect(res.report).toMatchObject({ source: 'github-actions', schema: 'polutek-ci-github/1', ok: true, dirty: false, head: SHA, tree: TREE, base: BASE, owner_approved_deps: false });
-    expect(res.report.run).toMatchObject({ id: 77, url: run.url, event: 'push', branch: 'main', conclusion: 'success' });
-    expect(res.report.diff.files).toEqual(['app/components/footer/SocialIcons.tsx', 'app/globals.css']);
-    expect(res.report.results.map((r: { id: string }) => r.id)).toEqual(['static', 'unit', 'postgres', 'actionlint']);
-    expect(res.report.options).toBeUndefined();
+    expect(res.report!.run).toMatchObject({ id: 77, url: run.url, event: 'push', branch: 'main', conclusion: 'success' });
+    expect(res.report!.diff.files).toEqual(['app/components/footer/SocialIcons.tsx', 'app/globals.css']);
+    expect(res.report!.results.map((r: { id: string }) => r.id)).toEqual(['static', 'unit', 'postgres', 'actionlint']);
+    expect(res.report!).not.toHaveProperty('options');
   });
 
   it('refuses a run for another commit, a PR run, a run on another branch, a red or unfinished run, or a missing run', () => {
@@ -111,7 +111,7 @@ describe('report generation refuses unless every rule holds', () => {
   it('records an owner-approved dependency change and refuses it without the approval', () => {
     expect(buildGithubCiReport(input({ files: ['package.json'] })).ok).toBe(false);
     const ok = buildGithubCiReport(input({ files: ['package.json', 'package-lock.json'], ownerApprovedDeps: true }));
-    expect(ok.report.owner_approved_deps).toBe(true);
+    expect(ok.report!.owner_approved_deps).toBe(true);
   });
 });
 
@@ -132,7 +132,7 @@ describe('the CLI logic (git and gh replaced by fakes)', () => {
   it('produces a report for a green run', () => {
     const res = generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake());
     expect(res.ok).toBe(true);
-    expect(res.report.run.url).toBe(run.url);
+    expect(res.report!.run.url).toBe(run.url);
     expect(res.tree).toBe(TREE);
   });
 
@@ -210,7 +210,7 @@ describe('server side gate (manifest.mjs ci-gate) on a real git repository', () 
     expect(gate(reportFor(uiSha, uiTree, ['app/components/A.tsx']), dbSha, dbTree).status).not.toBe(0);
     expect(gate(reportFor(uiSha, uiTree, ['app/components/A.tsx'], { source: 'somebody-else' }), uiSha, uiTree).stderr).toContain("unknown CI report source 'somebody-else'");
     const red = reportFor(uiSha, uiTree, ['app/components/A.tsx']);
-    red.run = { ...red.run, conclusion: 'failure' };
+    red.run = { ...red.run!, conclusion: 'failure' } as typeof red.run;
     expect(gate(red, uiSha, uiTree).status).not.toBe(0);
   });
 
