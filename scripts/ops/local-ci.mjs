@@ -288,6 +288,7 @@ const gates = [
   {
     id: 'typecheck-all',
     title: 'typecheck calego repo z testami (tsconfig.json)',
+    ci: ['npx tsc -p tsconfig.json --noEmit'],
     weight: 1,
     deps: ['prisma'],
     run: async () => {

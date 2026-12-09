@@ -10,7 +10,7 @@ i nie publikuje obrazów (żadnego GHCR), nie wdraża, nie ma sekretów ani dost
 
 | Job | Co robi | Blokuje? |
 |---|---|---|
-| `static` | `npm ci`, `prisma validate/generate`, `tsc` (tsconfig.typecheck.json), lint, granice architektury, hotspots, strict-escapes, walidacja env, parytet i18n | tak |
+| `static` | `npm ci`, `prisma validate/generate`, `tsc` (tsconfig.typecheck.json, potem całe repo z testami: tsconfig.json), lint, granice architektury, hotspots, strict-escapes, walidacja env, parytet i18n | tak |
 | `unit` | cały Vitest (`tests/unit`, `tests/integration`), 2 workery; bez testu z prawdziwym ffmpeg (idzie do `heavy`) | tak |
 | `postgres` | pusta baza `postgres:17`, `prisma migrate deploy` (wszystkie migracje od zera), `db:smoke`, testy `tests/postgres/**` | tak |
 | `actionlint` | sprawdza składnię wszystkich workflow (binarka 1.7.12, suma SHA-256) | tak |

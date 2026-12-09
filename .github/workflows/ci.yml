@@ -79,6 +79,12 @@ jobs:
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npx tsc -p tsconfig.typecheck.json --noEmit
+      # The whole repo WITH tests, as `next build` and local CI (typecheck-all) see it. Without it a type error in a test passes CI
+      # here and fails the release gate; the fast release path trusts this job.
+      - run: npx tsc -p tsconfig.json --noEmit
+        if: ${{ !cancelled() }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
       - run: npm run lint
       # The checks below run even when an earlier one failed, so one red step does not hide the rest.
       - run: npm run quality:architecture-boundaries
