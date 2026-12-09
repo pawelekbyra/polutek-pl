@@ -5,4 +5,6 @@
  * (app/components/player/PlayerWatermark.tsx). Since 2026-12-06 (owner's decision) this overlay replaces the watermark
  * that used to be burned into every HLS rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny").
  */
-export const PLAYER_WATERMARK_TEXT = "WWW.PAWELPERFECT.COM";
+/** The visible address mark (player watermark and footer centre column). Only these two places; legal texts, mails and metadata keep pawelperfect.com. */
+export const SITE_MARK_TEXT = "WWW.POLUTEK.COM";
+export const PLAYER_WATERMARK_TEXT = SITE_MARK_TEXT;
