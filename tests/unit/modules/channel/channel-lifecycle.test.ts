@@ -182,14 +182,17 @@ describe("changeChannelHandle", () => {
 });
 
 describe("updateChannelProfile", () => {
-  it("renames within the rate limit and refuses a third change", async () => {
-    const ok = makeCtx(owner, { channels: [own], channelId: "ch-1" });
-    expect((await updateChannelProfile(ok.ctx, { name: "Nowa nazwa" })).ok).toBe(true);
-    expect(audit.recordAuditEvent).toHaveBeenCalledWith(ok.ctx, expect.objectContaining({ action: "CHANNEL_RENAMED" }), expect.anything());
-
-    const limited = makeCtx(owner, { channels: [own], channelId: "ch-1", recentChanges: 2 });
-    const refused = await updateChannelProfile(limited.ctx, { name: "Jeszcze inna" });
-    expect(!refused.ok && refused.error.code).toBe("CHANNEL_RENAME_RATE_LIMITED");
+  it("renames any number of times in a row (no change limit) and audits each rename", async () => {
+    audit.recordAuditEvent.mockClear();
+    const { ctx, db } = makeCtx(owner, { channels: [own], channelId: "ch-1", recentChanges: 99 });
+    for (const name of ["Nowa nazwa", "Druga nazwa", "Trzecia nazwa", "Czwarta nazwa"]) {
+      const result = await updateChannelProfile(ctx, { name });
+      expect(result.ok).toBe(true);
+    }
+    expect(db.creator.update).toHaveBeenCalledTimes(4);
+    const calls = audit.recordAuditEvent.mock.calls as unknown as Array<[unknown, { action: string }]>;
+    expect(calls.filter(([, event]) => event.action === "CHANNEL_RENAMED")).toHaveLength(4);
+    expect(db.auditLog.count).not.toHaveBeenCalled();
   });
 
   it("keeps the platform's name for staff and caps the bio", async () => {
