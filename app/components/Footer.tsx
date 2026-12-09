@@ -19,7 +19,7 @@ const Footer = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,var(--cm-line-92)_18%,var(--cm-line-92)_82%,transparent)]"
       />
-      <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-center gap-[14px] px-6 pb-[26px] pt-[14px] md:flex-row md:py-[26px] md:justify-between md:gap-[14px]">
+      <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-center gap-[14px] md:items-baseline px-6 pb-[26px] pt-[14px] md:flex-row md:py-[26px] md:justify-between md:gap-[14px]">
         {/* Equal flexible side columns keep the brand centred on desktop. */}
         <div className="order-1 flex justify-center md:order-none md:flex-1 md:justify-start">
           <SocialIcons groupLabel={tx("Media społecznościowe", "Social media")} />
@@ -30,7 +30,7 @@ const Footer = () => {
           {SITE_MARK_TEXT}
         </span>
 
-        <div className="order-3 flex shrink-0 items-center justify-center gap-5 text-center lg:gap-[26px] leading-none md:order-none md:flex-1 md:justify-end">
+        <div className="order-3 flex shrink-0 items-baseline justify-center gap-5 text-center lg:gap-[26px] leading-none md:order-none md:flex-1 md:justify-end">
           <Link href={getLocalizedHref(language, "terms")} className={linkClass}>
             {tx("Regulamin", "Terms")}
           </Link>

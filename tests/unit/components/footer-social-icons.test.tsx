@@ -5,7 +5,7 @@ import React from "react";
 
 import Footer from "@/app/components/Footer";
 import { LanguageProvider } from "@/app/components/LanguageContext";
-import SocialIcons from "@/app/components/footer/SocialIcons";
+import SocialIcons, { GLYPH_HEIGHT, ICON_CAP_HEIGHT, iconShift, iconSize } from "@/app/components/footer/SocialIcons";
 import { SOCIAL_LINKS, type SocialLink } from "@/app/components/footer/social-links";
 
 afterEach(cleanup);
@@ -60,14 +60,26 @@ describe("footer social icons", () => {
     expect(screen.getByRole("link", { name: "X" }).getAttribute("href")).toBe("#");
   });
 
-  it("keeps the glyphs quiet (15px, block) inside a 32px hit area", () => {
+  it("sizes every glyph so its INK is as tall as the 9px caps of the footer text", () => {
+    // simple-icons glyph heights inside the 24x24 viewBox (getBBox): ink height = size * glyph / 24 = cap height.
+    for (const id of ["instagram", "facebook", "youtube", "x"] as const) {
+      expect((iconSize(id) * GLYPH_HEIGHT[id]) / 24).toBeCloseTo(ICON_CAP_HEIGHT, 1);
+    }
+    expect(iconSize("instagram")).toBe(9);
+    expect(iconSize("youtube")).toBeCloseTo(12.77, 1); // wide glyph, 3.5 units of empty space above and below
+    // YouTube is centred in its viewBox: it is pushed down by the empty space so the ink rests on the baseline.
+    expect(iconShift("youtube")).toBeCloseTo(1.88, 1);
+    expect(iconShift("instagram")).toBe(0);
+  });
+
+  it("renders block svgs on the baseline with the hit area as padding of the link", () => {
     render(<SocialIcons groupLabel="Social" links={SOCIAL_LINKS} />);
     const link = screen.getByRole("link", { name: "Instagram" });
     const svg = link.querySelector("svg");
-    expect(svg?.getAttribute("width")).toBe("15");
-    expect(svg?.getAttribute("height")).toBe("15");
+    expect(svg?.getAttribute("width")).toBe("9");
+    expect(svg?.getAttribute("height")).toBe("9");
     expect(svg?.getAttribute("class")).toContain("block");
-    expect(link.className).toContain("h-8");
-    expect(link.className).toContain("w-8");
+    expect(link.className).toContain("py-[11.5px]");
+    expect(screen.getByRole("list", { name: "Social" }).className).toContain("items-baseline");
   });
 });
