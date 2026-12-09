@@ -174,7 +174,7 @@ describe("PlayerWatermark in PolutekControls", () => {
       expect(r).toContain("--pp-wm-inset-right: max(9.5px, 2.3cqmin);");
       expect(r).toContain("container-type: size;");
       const wide = css.slice(css.indexOf("@container (min-width: 600px)"));
-      expect(wide).toMatch(/^@container (min-width: 600px) {s*.pp-wm {/);
+      expect(wide).toMatch(/^@container \(min-width: 600px\) \{\s*\.pp-wm \{/);
       expect(wide.slice(0, 260)).toContain("--pp-wm-font: clamp(13px, 3.3cqh, 31px);");
       expect(wide.slice(0, 260)).toContain("--pp-wm-inset-top: max(9px, 2.25cqmin);");
       expect(wide.slice(0, 260)).toContain("--pp-wm-inset-right: max(13px, 3.25cqmin);");
