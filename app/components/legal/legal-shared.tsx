@@ -1,19 +1,14 @@
 // Shared building blocks of the legal documents (Terms and Privacy Policy, PL and EN). The documents themselves live in
 // TermsPl.tsx, TermsEn.tsx, PrivacyPl.tsx and PrivacyEn.tsx; LegalDocs.tsx is the one public entry point.
 import React from 'react';
+import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME, SELLER_SEAT } from '@/lib/legal/seller';
 
 /**
- * The service is owned by Paweł Perfect Inc., ul. Złota 7/28, 00-019 Warszawa (see § 1 of the Terms; the same entity and
- * office as the Premium seller, SELLER_NAME/SELLER_ADDRESS in lib/modules/patron-zone/domain/seller.ts, a test checks).
- * Every legal document (Terms and Privacy Policy, PL and EN) names the same owner and this one contact address.
- *
- * NIP 0000000000 and REGON 000000000 below are the owner's explicit decision (2026-12-07) for the TEXT of the legal
- * documents only. They are NOT the seller registry numbers: those still come only from NEXT_PUBLIC_SELLER_* (seller.ts),
- * and while they are missing LIVE Premium sales stay closed (SELLER_INCOMPLETE). Do not copy these zeros anywhere else.
+ * The service is owned by the company in lib/legal/seller.ts (the same one that sells Premium; see
+ * § 1 of the Terms). Every legal document (Terms and Privacy Policy, PL and EN) names it with this one contact address.
+ * Name, address and register data are edited ONLY in seller.ts.
  */
 export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
-export const LEGAL_DOCS_NIP = '0000000000';
-export const LEGAL_DOCS_REGON = '000000000';
 
 export function LegalSection({ nr, title, children }: { nr: string; title: string; children: React.ReactNode }) {
   return (
@@ -81,15 +76,22 @@ export function ExternalLink({ href, children }: { href: string; children: React
   );
 }
 
-/** The provider's identification block (§ 1 of the Terms, section 1 of the Privacy Policy). */
-export function ProviderBlock({ registry }: { registry: string }) {
+/** The provider's identification block (§ 1 of the Terms, section 1 of the Privacy Policy), with the art. 206 KSH data. */
+export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
+  const pl = language === 'pl';
+  const data = sellerCompanyData(language);
   return (
     <span className="my-2 block border-l-2 border-[var(--chan-ink)]/15 pl-3 text-[var(--chan-ink)]">
-      <strong>Paweł Perfect Inc.</strong>
+      <strong>{SELLER_NAME}</strong>
       <br />
-      ul. Złota 7/28, 00-019 Warszawa
+      {SELLER_SEAT[language]}, {SELLER_ADDRESS}
       <br />
-      {registry}
+      {pl ? 'Rejestr przedsiębiorców KRS: ' : 'Register of entrepreneurs (KRS): '}
+      {data.court}
+      <br />
+      KRS {data.krs} · NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
+      <br />
+      {pl ? 'Kapitał zakładowy' : 'Share capital'}: {data.shareCapital}
       <br />
       e-mail: <ContactLink />
     </span>

@@ -1,6 +1,6 @@
 import { TECHNICAL_DATA_RETENTION_DAYS } from '@/lib/modules/privacy/domain/retention';
 import { TELEMETRY_AGGREGATE_RETENTION_MONTHS, TELEMETRY_RAW_RETENTION_DAYS } from '@/lib/telemetry/retention';
-import { LegalSection, ContactLink, ExternalLink, ProviderBlock, CookieName, PurposeRow, OL, TABLE, TH, LEGAL_DOCS_NIP, LEGAL_DOCS_REGON } from './legal-shared';
+import { LegalSection, ContactLink, ExternalLink, ProviderBlock, CookieName, PurposeRow, OL, TABLE, TH } from './legal-shared';
 
 /** Full Privacy Policy body (English translation, no page chrome), used by the /en/privacy-policy page. */
 export function PrivacyContentEn() {
@@ -10,7 +10,7 @@ export function PrivacyContentEn() {
         <p>
           The controller of your personal data is the Service Provider, which runs the website WWW.PAWELPERFECT.COM
           (the “Service”):
-          <ProviderBlock registry={`NIP (tax ID) ${LEGAL_DOCS_NIP} · REGON (business ID) ${LEGAL_DOCS_REGON}`} />
+          <ProviderBlock language="en" />
         </p>
         <p>
           For any matter concerning personal data, write to <ContactLink /> or by post to the address above. The

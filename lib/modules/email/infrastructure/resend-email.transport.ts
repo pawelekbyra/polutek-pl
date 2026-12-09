@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { randomUUID } from "node:crypto";
 import { logger } from "@/lib/logger";
+import { sellerIdentityLine } from "@/lib/legal/seller";
 import { htmlToPlainText, wrapEmailDocument } from "../domain/email-content";
 import { toHeaderText } from "../domain/render-email";
 import type { EmailSendError, EmailSendResult } from "../domain/email-provider";
@@ -22,8 +23,8 @@ import { getSesConfig, isSesUnavailable, sendViaSes } from "./ses-email.transpor
  */
 export const EMAIL_SENDER_NAME = 'Pawel Perfect';
 
-/** Physical identity line under every automatic mail (same entity as the Terms and Privacy Policy). */
-export const EMAIL_IDENTITY_LINE = 'Paweł Perfect Inc. · ul. Złota 7/28, 00-019 Warszawa · support@pawelperfect.com';
+/** Physical identity line under every automatic mail (same entity as the Terms and Privacy Policy, art. 206 KSH data). */
+export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine('pl').replace(/ /g, ' ')} · support@pawelperfect.com`;
 
 /**
  * Tag on every mail this app sends. The Resend account is shared with PP Support, and webhooks are

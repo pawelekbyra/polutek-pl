@@ -11,7 +11,7 @@ Prace w kodzie wynikające z decyzji są w większości wdrożone (stan 2026-12-
 - **Nie sprzedajemy cudzych treści i nie robimy wypłat.** Wyłączniki `PLATFORM_GATE_SALES` i `PLATFORM_GATE_PAYOUTS` zostają wyłączone. Płatny jest wyłącznie dostęp Premium do filmów wskazanych przez właściciela (`PREMIUM_PASS_VIDEO_SLUGS`). Twórcy kanałów nie mają obiecanego przychodu ani udziału.
 - Filmy poza Premium zostają darmowe (poziomy `PUBLIC` i `LOGGED_IN`). Dostęp Premium to osobny karnet (`xp.premium_pass:<userId>`), nigdy `PatronGrant`; `PatronGrant` to nadal prywatna ewidencja wpłat (`CLAUDE.md` §4.1).
 - Strona zostaje w becie (`noindex`) do osobnej decyzji właściciela o starcie publicznym. Zakładanie kanałów zostaje „na zaproszenie” (`PLATFORM_GATE_CHANNEL_CREATION=invite`).
-- Sprzedawcą jest właściciel (JDG od 2027-01-01, zwolnienie z VAT, `lib/config/vat.ts`). Ta decyzja niczego nie rozstrzyga w sprawie formy prawnej ani podatków.
+- Sprzedawcą jest POLUTEK sp. z o.o. (od 2026-12-09; ustawienie VAT w `lib/config/vat.ts` do potwierdzenia przez księgową). Ta decyzja niczego nie rozstrzyga w sprawie podatków.
 - Zastępuje: „serwis niekomercyjny” (STATUS.md, README, `payments-and-tips.md`) oraz kierunek „platforma jako sprzedawca z wypłatami dla twórców” (`multi-creator-platform.md`; etapy sprzedaży i wypłat są wstrzymane).
 
 **Stan produkcji w chwili decyzji (raport K05, odczyt):** Premium w trybie `stripe` na kluczach TESTOWYCH (widoczność `all`), napiwki na kluczach prawdziwych, sprzedaż i wypłaty wyłączone, strona w becie. **Przejście Premium na klucze prawdziwe (live) wymaga osobnej zgody właściciela** i spełnienia warunków z sekcji „Zanim ruszą prawdziwe płatności Premium”.

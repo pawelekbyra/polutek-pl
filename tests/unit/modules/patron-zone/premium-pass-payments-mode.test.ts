@@ -54,6 +54,16 @@ describe("PREMIUM_PASS_PAYMENTS", () => {
     expect(resolvePremiumPayments({ ...test, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" })).toMatchObject({ available: true, stripeMode: "test" });
   });
 
+  it("stripe + live keys: the placeholder zeros or empty NIP/KRS keep LIVE checkout refused", () => {
+    const open = { ...live, PREMIUM_PASS_PAYMENTS: "stripe", PLATFORM_GATE_SALES: "on" };
+    const refused = { mode: "stripe", available: false, reason: "SELLER_INCOMPLETE" };
+    for (const value of ["", "0000000000"]) {
+      expect(resolvePremiumPayments({ ...open, NEXT_PUBLIC_SELLER_NIP: value, NEXT_PUBLIC_SELLER_KRS: value })).toEqual(refused);
+      expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_NIP: value })).toEqual(refused);
+      expect(resolvePremiumPayments({ ...open, ...seller, NEXT_PUBLIC_SELLER_KRS: value })).toEqual(refused);
+    }
+  });
+
   it("never mixes test and live keys", () => {
     for (const mixed of [
       { STRIPE_SECRET_KEY: "sk_live_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x" },

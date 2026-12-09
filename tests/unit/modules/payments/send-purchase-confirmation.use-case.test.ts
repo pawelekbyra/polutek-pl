@@ -17,6 +17,7 @@ const { ensurePurchaseConfirmation } = await import('@/lib/modules/payments/appl
 const { CONFIRMATION_MAX_ATTEMPTS, CONFIRMATION_RETRY_AFTER_MS, CONFIRMATION_STALE_SENDING_MS, readConfirmationMarker } =
   await import('@/lib/modules/payments/infrastructure/purchase-confirmation.store');
 import type { ClaimResult, PurchaseConfirmationStore } from '@/lib/modules/payments/infrastructure/purchase-confirmation.store';
+import { sellerIdentityLine } from '@/lib/modules/patron-zone/domain/seller';
 
 type Row = { id: string; status: string; amountMinor: number; currency: string; metadata: Record<string, any> | null; user: { email: string; language: string; isDeleted: boolean } | null };
 const rows = new Map<string, Row>();
@@ -105,7 +106,7 @@ describe('ensurePurchaseConfirmation', () => {
       paidAt: clock,
       waiverAt: new Date('2026-11-26T09:28:00.000Z'),
       vatExempt: true,
-      sellerName: 'Paweł Perfect Inc., ul. Złota 7/28, 00-019 Warszawa', // no NIP/KRS configured in tests: name and office
+      sellerName: sellerIdentityLine('pl'),
       testMode: false,
     });
     expect(readConfirmationMarker(row.metadata)).toMatchObject({ state: 'sent', attempts: 1, sentAt: clock.toISOString() });

@@ -32,26 +32,26 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 3. Co musi być prawdą przed włączeniem
 
-> **Zmiana sprzedawcy 2026-12-07.** Właściciel polecił: sprzedawcą i właścicielem serwisu jest **Paweł Perfect Inc.**, ul. Złota 7/28, 00-019 Warszawa (zmiana nazwy z 2026-12-07; decyzja z 2026-12-04 o POLUTEK sp. z o.o. odwołana 2026-12-05; wcześniej plan JDG). „Inc.” to oznaczenie spółki amerykańskiej: forma prawna, rejestr i identyfikatory podmiotu do ustalenia z prawnikiem i księgową; repozytorium ich nie opisuje. Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
+> **Zmiana sprzedawcy 2026-12-09.** Właściciel polecił: sprzedawcą, właścicielem serwisu i administratorem danych jest **POLUTEK sp. z o.o.**, ul. Złota 7/28, 00-019 Warszawa. Dane rejestrowe w repozytorium są fikcyjne (KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał 5 000,00 zł) i czekają na dane z rejestru (`lib/legal/seller.ts`). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
 
 **Biznes i prawo (właściciel, księgowa, prawnik)**
-- [ ] Paweł Perfect Inc.: potwierdzone forma prawna, jurysdykcja i rejestr (sprawdzić firmę dokładnie w brzmieniu z rejestru i adres ul. Złota 7/28); są identyfikatory podatkowe i rejestrowe oraz rachunek bankowy spółki. Pola w kodzie (`NEXT_PUBLIC_SELLER_NIP`, `NEXT_PUBLIC_SELLER_KRS`, etykiety „NIP”/„KRS”) zakładają polski podmiot: do decyzji, czy zostają. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`).
+- [ ] POLUTEK sp. z o.o.: spółka wpisana do KRS (nazwa i adres dokładnie jak w rejestrze), są NIP, REGON, kapitał zakładowy i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`). Spółka prowadzi pełną księgowość: moduł Odoo dla JDG na ryczałcie jej nie obsłuży.
 - [ ] ~~JDG zarejestrowana (CEIDG, start 2027-01-01), jest NIP i adres do doręczeń.~~ Zastąpione wierszem wyżej (decyzja 2026-12-04), chyba że JDG zostaje dla napiwków.
 - [ ] Księgowa potwierdza: zwolnienie podmiotowe z VAT dla tej usługi (art. 113), sprzedaż do klientów z UE w EUR/GBP/CHF/USD (próg 10 000 EUR, potem VAT kraju klienta/OSS), zwolnienie z kasy fiskalnej przy płatności przez operatora, ewidencja przychodów, faktury na żądanie (Odoo) i ewentualnie KSeF.
-- [x] Zasady Premium w Regulaminie serwisu (rozdz. III–IV, tekst właściciela z 2026-12-07); `/regulamin-premium` to już tylko skrót „Premium: najważniejsze zasady” (`PassTermsContent.tsx`); polityka prywatności przepisana; `LEGAL_DOCUMENTS_VERSION = 2026-12-07`, `PASS_TERMS_VERSION = patron-2026-12-07`. Zostaje: przegląd prawnika i funkcje, które Regulamin obiecuje, a których jeszcze nie ma (lista w opisie PR „feat(legal): nowy Regulamin…”).
+- [x] Zasady Premium w Regulaminie serwisu (rozdz. III–IV, tekst właściciela z 2026-12-07); `/regulamin-premium` to już tylko skrót „Premium: najważniejsze zasady” (`PassTermsContent.tsx`); polityka prywatności przepisana; `LEGAL_DOCUMENTS_VERSION = 2026-12-09`, `PASS_TERMS_VERSION = patron-2026-12-09`. Zostaje: przegląd prawnika i funkcje, które Regulamin obiecuje, a których jeszcze nie ma (lista w opisie PR „feat(legal): nowy Regulamin…”).
 - [ ] Brzmienie prośby o aktywację od razu zatwierdzone przez prawnika. Dziś (od 2026-12-07, zgodnie z § 11 Regulaminu): „Chcę dostępu od razu. Wiem, że jeśli odstąpię od umowy w ciągu 14 dni, zapłacę za dni, w których Premium było aktywne” (`PassPaymentStep.tsx`). Pole jest nadal obowiązkowe (serwer: `waiver: true`), więc wariant „aktywacja po 14 dniach” z § 11 ust. 3 lit. b nie istnieje.
 - [ ] Decyzja o zwrotach (np. zwrot na prośbę w 14 dni, jeśli klient nie oglądał) wpisana do regulaminu.
 
 **Dane w kodzie (dev, po wpisie spółki)**
-- [x] Nazwa i adres sprzedawcy Paweł Perfect Inc. w jednym miejscu (`SELLER_NAME`, `SELLER_ADDRESS`, `lib/modules/patron-zone/domain/seller.ts`) i te same dane w regulaminie, polityce prywatności i stopce maili (`LEGAL_DOCUMENTS_VERSION = 2026-12-07`), 2026-12-07.
-- [ ] `NEXT_PUBLIC_SELLER_NIP` i `NEXT_PUBLIC_SELLER_KRS` w `build.env` (nowy obraz). Dopisek „(dane demo)” znika sam przy komplecie; bez nich kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`).
+- [x] Nazwa i adres sprzedawcy POLUTEK sp. z o.o. w jednym miejscu (`lib/legal/seller.ts`); te same dane w regulaminie, polityce prywatności i stopce maili (2026-12-09).
+- [ ] Prawdziwe KRS, NIP, REGON i kapitał w `seller.ts` zamiast zer (nowy obraz; `NEXT_PUBLIC_SELLER_NIP|KRS` w `build.env`, jeśli ustawione, mają pierwszeństwo). Zera nie liczą się jako NIP ani KRS: dopóki są, kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`), a dopisek „(dane demo)” zostaje.
 - [x] Mail „Potwierdzenie zakupu” (trwały nośnik, art. 21 u.p.k.): **zrobione** (#2136, 2026-11-26), opis w [`patron-zone.md`](../architecture/patron-zone.md), „Potwierdzenie zakupu”. Treść do akceptacji prawnika razem z regulaminem.
 - [ ] Napis o zwolnieniu z VAT („sprzedawca zwolniony z VAT”) zaakceptowany przez księgową.
 - [ ] Logotypy Visa/Mastercard (`PassTrustRow.tsx`) podmienione na oficjalne pliki od organizacji kartowych.
 - [ ] Testowe wiersze dostępu (DEMO i z kluczy testowych) usunięte z produkcji albo świadomie zostawione.
 
 **Stripe (właściciel, w panelu)**
-- [ ] Konto Stripe dla Paweł Perfect Inc.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: dane rejestrowe i podatkowe spółki, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa Paweł Perfect Inc., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
+- [ ] Konto Stripe dla POLUTEK sp. z o.o.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: dane rejestrowe i podatkowe spółki, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa POLUTEK sp. z o.o., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
 - [ ] Webhook live: dodać brakujące zdarzenia `payment_intent.canceled`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.updated`.
 - [ ] Metody: BLIK i P24 aktywne (są); sprawdzić w ustawieniach metod, że są włączone dla domyślnej konfiguracji; domena `www.pawelperfect.com` zarejestrowana dla Apple Pay.
 - [ ] Potwierdzenia e-mail Stripe dla klientów: włączone albo świadomie wyłączone (jeśli wysyłamy własny mail).
@@ -62,7 +62,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 4. Procedura włączenia (wariant zalecany: jedno konto Stripe live)
 
-Zakłada, że konto Stripe live zostaje (zaktualizowane na JDG). Kasa przechodzi na zestaw `default` (ten sam co napiwki, jeden webhook).
+Zakłada, że konto Stripe live zostaje (zaktualizowane na spółkę). Kasa przechodzi na zestaw `default` (ten sam co napiwki, jeden webhook).
 1. Kopia `app.env` i `build.env`: `cp app.env app.env.bak-$(date +%F)` (w `/opt/serwerek/apps/polutek`).
 2. W `app.env`: usunąć (zakomentować) wszystkie trzy `PREMIUM_PASS_STRIPE_*`; dopisać `PLATFORM_GATE_SALES=on`. `PREMIUM_PASS_PAYMENTS=stripe` zostaje.
 3. W `build.env`: usunąć `NEXT_PUBLIC_PREMIUM_PASS_STRIPE_PUBLISHABLE_KEY` (porządek; przeglądarka i tak użyje klucza live, bo serwer nie wskaże zestawu premium). Nowy obraz nie jest konieczny do włączenia; przy najbliższym wdrożeniu zniknie testowy klucz z paczki.
@@ -73,7 +73,7 @@ Zakłada, że konto Stripe live zostaje (zaktualizowane na JDG). Kasa przechodzi
 8. W Stripe (tryb testowy) wyłączyć testowy endpoint webhooka, żeby nie sypał błędami podpisu.
 9. Dopiero potem ogłoszenie.
 
-Wariant B (osobne konto Stripe dla JDG, napiwki zostają na obecnym): klucze live nowego konta do `PREMIUM_PASS_STRIPE_*`, nowy endpoint webhooka na tym koncie (11 zdarzeń, jego sekret do `PREMIUM_PASS_STRIPE_WEBHOOK_SECRET`), `pk_live` nowego konta do `build.env` i **przebudowa obrazu** przed krokiem 4. Nie wpisywać kluczy tego samego konta do obu zestawów (podwójne dostarczanie zdarzeń i alarmy).
+Wariant B (osobne konto Stripe dla spółki, napiwki zostają na obecnym): klucze live nowego konta do `PREMIUM_PASS_STRIPE_*`, nowy endpoint webhooka na tym koncie (11 zdarzeń, jego sekret do `PREMIUM_PASS_STRIPE_WEBHOOK_SECRET`), `pk_live` nowego konta do `build.env` i **przebudowa obrazu** przed krokiem 4. Nie wpisywać kluczy tego samego konta do obu zestawów (podwójne dostarczanie zdarzeń i alarmy).
 
 ## 5. Wyłączenie w 2 minuty (rollback)
 
@@ -88,8 +88,8 @@ Opłaceni klienci zachowują dostęp; webhooki zwrotów i sporów działają dal
 - **Zwroty:** bez maila potwierdzającego z treścią zgody klient może odstąpić w 14 dni nawet po obejrzeniu.
 - **Spory:** przegrany spór odbiera dostęp automatycznie (działa); opłata Stripe za spór zostaje po stronie sprzedawcy. Brak `charge.dispute.updated` na live opóźnia aktualizację statusu sporu do zamknięcia.
 - **Zwroty nieudane:** bez `refund.failed` na live nieudany zwrot zobaczy dopiero cron uzgadniania.
-- **Sprzedawca:** konto Stripe jako osoba fizyczna, a sprzedaje JDG: niespójność danych przy weryfikacji i fakturach, dopóki profil nie zostanie zmieniony.
+- **Sprzedawca:** konto Stripe jako osoba fizyczna, a sprzedaje POLUTEK sp. z o.o.: niespójność danych przy weryfikacji i fakturach, dopóki profil nie zostanie zmieniony.
 
 ## 7. Rekomendacja terminu
 
-Nie włączać przed **1.01.2027** (start JDG). Grudzień: rejestracja JDG z datą 1.01, decyzje księgowej, regulamin od prawnika, mail potwierdzenia i dane sprzedawcy w kodzie (na kluczach testowych), test end-to-end, poprawa profilu i webhooka Stripe. **1.01.2027 rano**: kroki 1-8 i zakup próbny właściciela; ogłoszenie dopiero po udanym zwrocie. Jeśli regulamin albo mail potwierdzenia nie będą gotowe, przesunąć włączenie (premiera filmów może ruszyć bez sprzedaży).
+Nie włączać przed **1.01.2027**. Grudzień: wpis spółki do KRS i jej dane w `seller.ts`, decyzje księgowej, regulamin od prawnika, mail potwierdzenia i dane sprzedawcy w kodzie (na kluczach testowych), test end-to-end, poprawa profilu i webhooka Stripe. **1.01.2027 rano**: kroki 1-8 i zakup próbny właściciela; ogłoszenie dopiero po udanym zwrocie. Jeśli regulamin albo mail potwierdzenia nie będą gotowe, przesunąć włączenie (premiera filmów może ruszyć bez sprzedaży).

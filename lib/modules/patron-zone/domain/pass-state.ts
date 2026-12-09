@@ -12,7 +12,7 @@ export type PassMethod = (typeof PASS_METHODS)[number];
  * chapters III-IV of the Terms of Service (LEGAL_DOCUMENTS_VERSION, lib/legal/version.ts); "patron-2026-10-draft" was
  * the earlier draft, still found in older payments.
  */
-export const PASS_TERMS_VERSION = "patron-2026-12-07";
+export const PASS_TERMS_VERSION = "patron-2026-12-09";
 
 const consents = z.object({ termsVersion: z.string(), waiverAt: z.string().datetime() });
 
