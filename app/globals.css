@@ -676,12 +676,12 @@
     /* The site address over the picture (PlayerWatermark), fixed in the top-right corner (owner 2026-12-08).
        cq units resolve against this box (a size container, below), i.e. the player. Letters: 2.5% of the player
        HEIGHT (11px in a 708px window and on a phone, 27px in 1080p fullscreen), 11-30px. Gap of the letters to the top
-       edge: 2.25% of the player's SHORTER side, at least 9px; to the right edge: 4.5%, at least 18px (owner 2026-12-09:
-       the right gap is larger than the top one, so the address looks evenly spaced next to the rounded corner;
-       was 3% / 12px on both). */
+       edge: 2.25% of the player's SHORTER side, at least 9px; to the right edge: 3.25%, at least 13px (owner 2026-12-09:
+       the right gap is a bit larger than the top one (ratio ~1.44), so the address looks evenly spaced next to the
+       rounded corner; was 4.5% / 18px, before that 3% / 12px on both). */
     --pp-wm-font: clamp(11px, 2.5cqh, 30px);
     --pp-wm-inset-top: max(9px, 2.25cqmin);
-    --pp-wm-inset-right: max(18px, 4.5cqmin);
+    --pp-wm-inset-right: max(13px, 3.25cqmin);
     position:absolute; inset:0; z-index:20;
     /* Size container for the cq units above. The box is absolutely positioned with inset:0, so containment never
        changes its size; no descendant is position:fixed. */

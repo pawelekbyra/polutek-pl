@@ -95,13 +95,13 @@ describe("PlayerWatermark in PolutekControls", () => {
   afterEach(() => cleanup());
 
   it("renders the untranslated address once, decorative and inert", () => {
-    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.PAWELPERFECT.COM");
+    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.POLUTEK.COM");
     for (const lang of ["pl", "en", "de"]) {
       document.documentElement.lang = lang;
       const view = render(<PolutekControls />);
       const marks = view.getAllByTestId("player-watermark");
       expect(marks).toHaveLength(1);
-      expect(marks[0].textContent).toBe("WWW.PAWELPERFECT.COM");
+      expect(marks[0].textContent).toBe("WWW.POLUTEK.COM");
       expect(marks[0].getAttribute("aria-hidden")).toBe("true");
       expect(marks[0].className).toBe("pp-wm");
       expect(marks[0].getAttribute("style")).toBeNull(); // no measured inline sizes
@@ -171,18 +171,18 @@ describe("PlayerWatermark in PolutekControls", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(11px, 2.5cqh, 30px);");
       expect(r).toContain("--pp-wm-inset-top: max(9px, 2.25cqmin);");
-      expect(r).toContain("--pp-wm-inset-right: max(18px, 4.5cqmin);");
+      expect(r).toContain("--pp-wm-inset-right: max(13px, 3.25cqmin);");
       expect(r).toContain("container-type: size;");
       const font = (h: number) => Math.min(30, Math.max(11, h * 0.025));
       const top = (w: number, h: number) => Math.max(9, Math.min(w, h) * 0.0225);
-      const right = (w: number, h: number) => Math.max(18, Math.min(w, h) * 0.045);
+      const right = (w: number, h: number) => Math.max(13, Math.min(w, h) * 0.0325);
       expect(font(398)).toBe(11); // 708 x 398 window
-      expect([top(708, 398), right(708, 398)]).toEqual([9, 18]);
+      expect([top(708, 398), right(708, 398)]).toEqual([9, 13]);
       expect(font(219)).toBe(11); // 390px phone
-      expect([top(390, 219), right(390, 219)]).toEqual([9, 18]);
+      expect([top(390, 219), right(390, 219)]).toEqual([9, 13]);
       expect(font(1080)).toBe(27); // 1080p fullscreen
       expect(top(1920, 1080)).toBeCloseTo(24.3, 6);
-      expect(right(1920, 1080)).toBeCloseTo(48.6, 6);
+      expect(right(1920, 1080)).toBeCloseTo(35.1, 6);
       // the right gap is always larger than the top one (rounded corner)
       for (const [w, h] of [[708, 398], [390, 219], [1920, 1080]]) expect(right(w, h)).toBeGreaterThan(top(w, h));
     });
