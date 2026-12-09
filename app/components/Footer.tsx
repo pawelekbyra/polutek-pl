@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLanguage } from './LanguageContext';
 import { getLocalizedHref } from '@/lib/i18n/routing';
 import SocialIcons from './footer/SocialIcons';
+import { SITE_MARK_TEXT } from '@/lib/brand';
 
 const Footer = () => {
   const { language, tx } = useLanguage();
@@ -26,7 +27,7 @@ const Footer = () => {
 
         {/* pl- offsets the trailing letter-spacing, so the name sits exactly on the centre line. */}
         <span className="font-brand order-2 pl-[0.22em] text-center text-[12px] font-bold uppercase leading-none tracking-[0.22em] text-[var(--chan-muted-2)] md:order-none">
-          WWW.PAWELPERFECT.COM
+          {SITE_MARK_TEXT}
         </span>
 
         <div className="order-3 flex shrink-0 items-center justify-center gap-5 text-center lg:gap-[26px] leading-none md:order-none md:flex-1 md:justify-end">

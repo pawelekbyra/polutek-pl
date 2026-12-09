@@ -28,7 +28,7 @@ describe("Footer (bottom bar)", () => {
         <Footer />
       </LanguageProvider>,
     );
-    expect(screen.getByText("WWW.PAWELPERFECT.COM")).toBeTruthy();
+    expect(screen.getByText("WWW.POLUTEK.COM")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Regulamin" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Polityka prywatności" })).toBeTruthy();
   });

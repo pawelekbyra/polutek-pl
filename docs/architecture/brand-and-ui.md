@@ -31,7 +31,7 @@ Tokeny stylu `--chan-*` zamiast literalnych kolorów; panel ma własny system (`
 
 ## Stopka: ikony social media
 
-Stopka (`app/components/Footer.tsx`) ma trzy kolumny: po lewej ikony social media, w środku `WWW.PAWELPERFECT.COM`, po prawej Regulamin i Polityka prywatności. Na telefonie wszystko jest w jednej kolumnie, wyśrodkowane (ikony, domena, linki prawne).
+Stopka (`app/components/Footer.tsx`) ma trzy kolumny: po lewej ikony social media, w środku `WWW.POLUTEK.COM` (stała `SITE_MARK_TEXT` w `lib/brand.ts`, ta sama co znak wodny; reszta serwisu zostaje przy pawelperfect.com), po prawej Regulamin i Polityka prywatności. Na telefonie wszystko jest w jednej kolumnie, wyśrodkowane (ikony, domena, linki prawne).
 
 Adresy profili ustawia się w jednym miejscu: `app/components/footer/social-links.ts`, tablica `SOCIAL_LINKS` (Instagram, Facebook, YouTube, X).
 
