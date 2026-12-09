@@ -1034,12 +1034,15 @@
   /* Centre button (owner 2026-11-03, the shop mock-up's play mark in the brand blue): a solid disc in the same blue as the
      progress fill (--chan-blue), the play triangle (solid, rounded corners, optically shifted right) or the replay arrow
      (Marker pen, ICON_PEN_PX) inside in --mc-hero-glyph. A hairline dark rim and a soft shadow lift the disc off both
-     bright and dark frames; hover and press darken the blue a step. The size follows the frame (owner 2026-11-04, "pick the
-     ideal size" on phones): 20% of the player height, never below 44px (the touch target; 44px is 20% of a 390px phone's
-     219px frame) and never above 64px (reached from a 320px tall frame up: tablets and desktop). --media-height is
-     Vidstack's live player height, so landscape and fullscreen scale too. */
+     bright and dark frames; hover and press darken the blue a step. The size follows the frame: 12.5% of the player height,
+     36-48px (owner 2026-12-09: was 20%, 44-64px, "the circle is too large"; 48px from a 384px tall frame up, i.e.
+     the 708px window and fullscreen; 36px on a 390px phone, whose touch target stays 44px through ::before).
+     --media-height is Vidstack's live player height, so landscape and fullscreen scale too. The buffering mark (.mc-spinner)
+     keeps its 48px, the same as the biggest disc, centred in the same grid cell. */
   .mc-hero {
-    --mc-hero-size: clamp(44px, calc(var(--media-height, 220px) * .2), 64px);
+    --mc-hero-size: clamp(36px, calc(var(--media-height, 220px) * .125), 48px);
+    --mc-hero-glyph-size: clamp(18.48px, calc(var(--media-height, 220px) * .084), 26.88px);
+    position:relative;
     --mc-hero-bg: var(--chan-blue);
     --mc-hero-glyph: #fff;
     --mc-hero-shadow: 0 0 0 1px rgba(0,0,0,.2), 0 6px 22px rgba(0,0,0,.42);
@@ -1054,6 +1057,11 @@
     cursor:pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Touch target: the disc can be smaller than 44px (phone: 36px), the transparent hit area never is. */
+  .mc-hero::before {
+    content:""; position:absolute; left:50%; top:50%;
+    width:max(100%, 44px); height:max(100%, 44px); transform:translate(-50%, -50%); border-radius:999px;
+  }
   @media (hover:hover) { .mc-hero:hover { transform: scale(1.06); background: color-mix(in srgb, var(--mc-hero-bg) 86%, #000); } }
   .mc-hero:active { transform: scale(.96); background: color-mix(in srgb, var(--mc-hero-bg) 74%, #000); }
   .mc-hero:focus-visible {
@@ -1061,8 +1069,10 @@
     box-shadow: var(--mc-hero-shadow), 0 0 0 2px #fff, 0 0 0 4px var(--chan-blue);
   }
 
-  /* The glyph: 42% of the disc (27px in 64px, the mock-up's ratio, 30 in 76; 18.5px in 44px). No glow: the disc carries the contrast. */
-  .mc-hero-icon { display:block; width:calc(var(--mc-hero-size) * .42); height:calc(var(--mc-hero-size) * .42); }
+  /* The glyph keeps its pixel size from before the disc was shrunk (owner 2026-12-09: "the icon is fine, the circle is
+     too big"): 27px at a 20%-of-height disc of 64px (desktop, 708px window), 18.5px at 44px (phone), i.e. clamp(18.48px,
+     8.4% of the player height, 26.88px); the disc is 48px / 36px, so the glyph now fills 56% of it. No glow: the disc carries the contrast. */
+  .mc-hero-icon { display:block; width:var(--mc-hero-glyph-size); height:var(--mc-hero-glyph-size); }
 
   /* Buffering mark: one arc drawn with the same Marker stroke as the icons (SpinnerArcIcon, 2.4 in the 24 box = 4.8px at
      48px, round ends), white, no disc and no border behind it. The glow is the big play mark's: a drop-shadow on the WRAPPER
