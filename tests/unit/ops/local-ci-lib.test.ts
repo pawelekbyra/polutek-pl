@@ -5,6 +5,7 @@ import {
   blockedBy,
   checkMigrations,
   classifyChanges,
+  dirtyTreeRefusal,
   formatMarkdown,
   formatTable,
   isFileReadingTest,
@@ -295,5 +296,26 @@ describe('output parsers', () => {
   it('reads the eslint summary line', () => {
     expect(parseEslintSummary('\n✖ 12 problems (3 errors, 9 warnings)\n')).toEqual({ errors: 3, warnings: 9 });
     expect(parseEslintSummary('')).toEqual({ errors: 0, warnings: 0 });
+  });
+});
+
+describe('dirtyTreeRefusal (release-grade runs refuse a dirty worktree before the 15 minutes are spent)', () => {
+  it('refuses --build/--full on tracked changes and names the files and the fix', () => {
+    const msg = dirtyTreeRefusal({ build: true, dirty: true, allowDirty: false }, 'M next-env.d.ts');
+    expect(msg).toContain('odmowa startu');
+    expect(msg).toContain('M next-env.d.ts');
+    expect(msg).toContain('git checkout -- next-env.d.ts');
+    expect(msg).toContain('--allow-dirty');
+  });
+
+  it('lets clean trees, plain developer runs and an explicit --allow-dirty through', () => {
+    expect(dirtyTreeRefusal({ build: true, dirty: false, allowDirty: false })).toBeNull();
+    expect(dirtyTreeRefusal({ build: false, dirty: true, allowDirty: false })).toBeNull();
+    expect(dirtyTreeRefusal({ build: true, dirty: true, allowDirty: true })).toBeNull();
+  });
+
+  it('parses --allow-dirty and --full implies a release-grade run', () => {
+    expect(parseArgs(['--build', '--allow-dirty'])).toMatchObject({ build: true, allowDirty: true, unknown: [] });
+    expect(parseArgs(['--full'])).toMatchObject({ build: true, allowDirty: false });
   });
 });

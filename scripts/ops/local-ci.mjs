@@ -19,6 +19,7 @@ import {
   STATUS,
   blockedBy,
   checkMigrations,
+  dirtyTreeRefusal,
   classifyChanges,
   formatDuration,
   formatMarkdown,
@@ -74,6 +75,10 @@ const head = git('rev-parse', 'HEAD').out;
 const tree = git('rev-parse', 'HEAD^{tree}').out;
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD').out;
 const dirty = git('status', '--porcelain', '--untracked-files=no').out !== '';
+{
+  const refusal = dirtyTreeRefusal({ build: opts.build, dirty, allowDirty: opts.allowDirty }, git('status', '--porcelain', '--untracked-files=no').out);
+  if (refusal) { console.error(refusal); process.exit(2); }
+}
 const baseRef = opts.base;
 const mergeBase = git('merge-base', 'HEAD', baseRef);
 const base = mergeBase.ok ? mergeBase.out : null;
@@ -582,6 +587,8 @@ const report = {
   strictSkips: verdict.strictSkips,
   results: ordered.map(({ id, title, status, durationMs, reason, skipKind }) => ({ id, title, status, durationMs, reason, ...(skipKind ? { skipKind } : {}) })),
 };
+// next build rewrites the tracked next-env.d.ts; left behind it would make the NEXT release-grade run refuse as dirty.
+if (!dirty && opts.build && git('status', '--porcelain', '--untracked-files=no').out === 'M next-env.d.ts') git('checkout', '--', 'next-env.d.ts');
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(REPORT_JSON, `${JSON.stringify(report, null, 2)}\n`);
 writeFileSync(REPORT_MD, `${formatMarkdown(report)}\n`);

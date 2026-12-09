@@ -2,6 +2,11 @@
 
 Przed scaleniem te same bramki co w `.github/workflows/ci.yml` (i kilka dodatkowych) uruchamiamy lokalnie (Windows lub Linux, Node 22, bez dodatkowych zależności). Od 2026-11-24 GitHub Actions `ci.yml` niezależnie sprawdza każdy PR do `main` ([`CI.md`](CI.md)); lokalne CI zostaje obowiązkowe, bo jego raport jest wymagany do zbudowania wydania. Bramka `ci-parity` pilnuje, żeby każdy jednoliniowy krok `run:` z `ci.yml` miał odpowiednik tutaj.
 
+> Bieg z `--build`/`--full` na drzewie z niezatwierdzonymi zmianami (np. `next-env.d.ts` po poprzednim buildzie) kończy się od razu
+> błędem (kod 2) zamiast po 15 minutach raportem `dirty:true`. `--allow-dirty` pozwala, ale raport nie nadaje się do wydania.
+> Po udanym buildzie na czystym drzewie `next-env.d.ts` jest przywracany automatycznie. Dla wydań bez ryzyka (frontend, tekst, CSS,
+> docs) bramką może być zielone CI z GitHuba: [RELEASE-PROCESS.md](RELEASE-PROCESS.md), „Szybka ścieżka”.
+
 ## Użycie
 
 ```bash

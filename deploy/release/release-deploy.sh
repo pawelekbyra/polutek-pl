@@ -291,7 +291,7 @@ node "$RELEASE_LIB/manifest.mjs" verify --manifest "$manifest" >/dev/null || die
 proof="$(ledger verify --manifest "$manifest")" \
   || die "release proof does not verify (ledger $RB_LEDGER); nothing changed. Docs: RELEASE-PROCESS.md, Dowód wydania"
 log "ledger: $proof"
-log "proof: $(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const g=m.gates||{};process.stdout.write(m.schema.endsWith("/1")?"schema /1 (built before K06-P5): no artifacts list, builder gate ok="+(m.gate?.ok??"?"):(m.artifacts||[]).length+" artifacts with sha256, builder gate ok="+g.builder?.ok+", local CI "+(g.local_ci?"ok="+g.local_ci.ok+" ("+g.local_ci.results.length+" gates)":(m.override?"NONE (override)":"not recorded")))' "$manifest")"
+log "proof: $(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const g=m.gates||{};process.stdout.write(m.schema.endsWith("/1")?"schema /1 (built before K06-P5): no artifacts list, builder gate ok="+(m.gate?.ok??"?"):(m.artifacts||[]).length+" artifacts with sha256, builder gate ok="+g.builder?.ok+", local CI "+(g.local_ci?"ok="+g.local_ci.ok+" ("+g.local_ci.results.length+" gates)"+(g.local_ci.source?" via "+g.local_ci.source+" "+((g.local_ci.run&&g.local_ci.run.url)||""):""):(m.override?"NONE (override)":"not recorded")))' "$manifest")"
 # K06-P7: emergency build without local CI (RB_ALLOW_NO_CI=1): shown here and in --check, never silent.
 override="$(jget "$proof" 'd.recorded&&d.recorded.override?("by "+(d.recorded.override.by||"?")+" at "+d.recorded.override.at+": "+d.recorded.override.reason):""')"
 if [[ -n "$override" ]]; then log "WARN: OVERRIDE: built WITHOUT a valid local CI report ($override)"; warnings+=("built without local CI"); fi
@@ -308,6 +308,12 @@ eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$manifest")"
 summary="$RELEASE_TAG ($RELEASE_REVISION)"
 prev_image="$(cat .current-image 2>/dev/null || true)"
 log "release $summary verified; running now: ${prev_image:-none}"
+# Fast release path (deploy/release/lib/ci-github.mjs): the "no payments / access / data / encoder paths" rule was checked on the
+# diff base..release. It only means something when base is what runs in production right now, so refuse otherwise.
+ci_base="$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const l=m.gates&&m.gates.local_ci;process.stdout.write(l&&l.source==="github-actions"?String(l.base||"?"):"")' "$manifest")"
+if [[ -n "$ci_base" && "${prev_image:-}" != *":${ci_base:0:8}-"* ]]; then
+  die "CI verdict is from GitHub Actions for the diff ${ci_base:0:12}..${RELEASE_REVISION:0:12}, but production runs ${prev_image:-nothing}; rebuild with a report made against the running revision. Nothing changed. Docs: RELEASE-PROCESS.md, Szybka sciezka"
+fi
 
 # 3. Pending migrations (read-only).
 log "migration status:"
