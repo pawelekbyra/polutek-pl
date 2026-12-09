@@ -5,7 +5,7 @@ import { SiFacebook, SiInstagram, SiX, SiYoutube } from "@icons-pack/react-simpl
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 
-// Quiet glyphs, about the cap height of the 12px footer text. The 32px hit area comes from the <a>, not the icon.
+// Quiet glyphs, close to the 12px footer text line. The 32px hit area comes from the <a>, not the icon. -translate-y-px is a pixel-measured optical offset: the caps of the text sit ~1px above the centre of their line box, a centred icon would look lower.
 const ICON_SIZE = 15;
 
 // Simple Icons (MIT). Named imports only, so just these four glyphs reach the bundle.
@@ -30,7 +30,7 @@ interface SocialIconsProps {
 
 export default function SocialIcons({ groupLabel, links = SOCIAL_LINKS, className }: SocialIconsProps) {
   return (
-    <ul role="list" aria-label={groupLabel} className={cn("m-0 flex list-none items-center gap-0 p-0", className)}>
+    <ul role="list" aria-label={groupLabel} className={cn("m-0 flex -translate-y-px list-none items-center gap-0 p-0", className)}>
       {links.map((link) => {
         const Icon = ICONS[link.id];
         return (
