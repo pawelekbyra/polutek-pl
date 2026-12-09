@@ -7,14 +7,14 @@ import { getSellerRegistry, isSellerComplete, SELLER_NAME } from "@/lib/modules/
 import { isVatExempt } from "@/lib/config/vat";
 import { describeTipMethod } from "../support/tip-flow-config";
 
-// The seller name lives in ONE place: lib/modules/patron-zone/domain/seller.ts (re-exported here for the checkout copy).
+// The seller name lives in ONE place: lib/legal/seller.ts (re-exported here for the checkout copy).
 export { SELLER_NAME };
 
 /**
  * The seller shown on the seller card of the checkout (steps 1-3), in the terms and on the receipt. The name is SELLER_NAME
  * and the registered office SELLER_ADDRESS (constants); NIP and KRS come from build-time variables (NEXT_PUBLIC_SELLER_*,
- * validated in lib/modules/patron-zone/domain/seller.ts) and stay null until the owner supplies them (the card then shows
- * no such line); never put an invented number here.
+ * validated in lib/legal/seller.ts) and stay null until the owner supplies them (the card then shows
+ * no such line). The data are edited only in seller.ts.
  */
 export const PATRON_SELLER: { name: string; nip: string | null; krs: string | null; address: string } = {
   name: SELLER_NAME,

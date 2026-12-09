@@ -9,7 +9,7 @@ import { paymentKeySet, secretKeyIsLive } from "@/lib/payments/stripe-key-sets";
 import { isPremiumPassPayment } from "../domain/payment.purpose";
 import { readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
 
-/** The seller named in the Premium terms: the single shared definition (SELLER_NAME, lib/modules/patron-zone/domain/seller.ts).
+/** The seller named in the Premium terms: the single shared definition (SELLER_NAME, lib/legal/seller.ts).
  * A live re-export, not a copy: payments and patron-zone import each other, so a top-level const here could hit the TDZ. */
 export { SELLER_NAME as PURCHASE_CONFIRMATION_SELLER };
 
@@ -87,8 +87,8 @@ export async function ensurePurchaseConfirmation(
       paidAt: claim.paidAt,
       waiverAt: waiverAt && !Number.isNaN(waiverAt.getTime()) ? waiverAt : null,
       vatExempt: isVatExempt(),
-      // The name plus the registry data configured at build time (NIP, KRS, address; lib/modules/patron-zone/domain/seller.ts).
-      sellerName: sellerIdentityLine(),
+      // Name, address and the art. 206 KSH data (lib/legal/seller.ts).
+      sellerName: sellerIdentityLine(language),
       // Only keys that are recognisably Stripe TEST keys mark a test order; unknown never hides a real purchase.
       testMode: secretKeyIsLive(paymentKeySet(payment.metadata)) === false,
     };

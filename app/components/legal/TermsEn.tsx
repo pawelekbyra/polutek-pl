@@ -1,5 +1,5 @@
 import { formatLegalDateEn } from '@/lib/legal/version';
-import { TermsChapter, TermsParagraph, ContactLink, SiteLink, ExternalLink, ProviderBlock, OL, SUB_UL, SUB_OL, LEGAL_DOCS_NIP, LEGAL_DOCS_REGON } from './legal-shared';
+import { TermsChapter, TermsParagraph, ContactLink, SiteLink, ExternalLink, ProviderBlock, OL, SUB_UL, SUB_OL } from './legal-shared';
 
 /** Full Terms of Service body (English translation, no page chrome), used by the /en/terms page. */
 export function TermsContentEn() {
@@ -10,7 +10,7 @@ export function TermsContentEn() {
           <ol className={OL}>
             <li>
               The website WWW.PAWELPERFECT.COM (the “Service”) is run by:
-              <ProviderBlock registry={`NIP (tax ID) ${LEGAL_DOCS_NIP} · REGON (business ID) ${LEGAL_DOCS_REGON}`} />
+              <ProviderBlock language="en" />
               (the “Service Provider”).
             </li>
             <li>The Service Provider is also the seller of Premium.</li>

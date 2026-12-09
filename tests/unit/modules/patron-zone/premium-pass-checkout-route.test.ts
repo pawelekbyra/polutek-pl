@@ -156,7 +156,7 @@ describe("POST /api/user/premium-pass/checkout (demo mode, simulated)", () => {
     expect(receipt.paymentIds).toBeUndefined();
     expect(passKeys()).toEqual(["xp.premium_pass:u1"]);
     const saved = JSON.parse(store.get("xp.premium_pass:u1")!);
-    expect(saved).toMatchObject({ v: 3, provider: "DEMO", currency: "PLN", priceMinor: 1499, lifetime: false, consents: { termsVersion: "patron-2026-12-07" } });
+    expect(saved).toMatchObject({ v: 3, provider: "DEMO", currency: "PLN", priceMinor: 1499, lifetime: false, consents: { termsVersion: "patron-2026-12-09" } });
     expect(new Date(saved.expiresAt).getTime() - new Date(saved.grantedAt).getTime()).toBe(30 * DAY);
     expect(JSON.stringify(saved)).not.toMatch(/@|email/i);
 
@@ -419,7 +419,7 @@ describe("POST /api/user/premium-pass/consent (step 2, right before the payment 
   it("stores the consent and the method on the viewer's own unpaid patron payment, and records the Terms acceptance", async () => {
     const res = await post(consent, "/api/user/premium-pass/consent", ok);
     expect(res.status).toBe(200);
-    expect(payments.get("pay_1")!.metadata).toMatchObject({ purpose: "premium_pass", requestId: REQ, method: "blik", consents: { termsVersion: "patron-2026-12-07" } });
+    expect(payments.get("pay_1")!.metadata).toMatchObject({ purpose: "premium_pass", requestId: REQ, method: "blik", consents: { termsVersion: "patron-2026-12-09" } });
     expect(typeof (payments.get("pay_1")!.metadata.consents as { waiverAt: string }).waiverAt).toBe("string");
     expect(recordTermsAcceptance).toHaveBeenCalledTimes(1);
     expect(passKeys()).toEqual([]);

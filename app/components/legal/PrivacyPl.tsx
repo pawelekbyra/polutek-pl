@@ -1,6 +1,6 @@
 import { TECHNICAL_DATA_RETENTION_DAYS } from '@/lib/modules/privacy/domain/retention';
 import { TELEMETRY_AGGREGATE_RETENTION_MONTHS, TELEMETRY_RAW_RETENTION_DAYS } from '@/lib/telemetry/retention';
-import { LegalSection, ContactLink, ExternalLink, ProviderBlock, CookieName, PurposeRow, OL, TABLE, TH, LEGAL_DOCS_NIP, LEGAL_DOCS_REGON } from './legal-shared';
+import { LegalSection, ContactLink, ExternalLink, ProviderBlock, CookieName, PurposeRow, OL, TABLE, TH } from './legal-shared';
 
 /** Full Privacy Policy body (no page chrome), shared by the /polityka-prywatnosci page and the legal sheet. */
 export function PolitykaContent() {
@@ -10,7 +10,7 @@ export function PolitykaContent() {
         <p>
           Administratorem Twoich danych osobowych jest Usługodawca, który prowadzi serwis WWW.PAWELPERFECT.COM
           („Serwis”):
-          <ProviderBlock registry={`NIP ${LEGAL_DOCS_NIP} · REGON ${LEGAL_DOCS_REGON}`} />
+          <ProviderBlock language="pl" />
         </p>
         <p>
           We wszystkich sprawach dotyczących danych osobowych napisz na <ContactLink /> albo pocztą na adres powyżej.

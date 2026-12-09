@@ -36,7 +36,7 @@ export type PremiumPaymentsState =
  * confirmation, so without it a paid customer would get nothing) and, for LIVE keys, the global sales gate is open
  * (`PLATFORM_GATE_SALES=on`: the legal entity, terms and VAT must exist first). Test keys move no real money, so they
  * work with the sales gate closed: that is how the owner tries the whole flow before the company exists. LIVE keys also need
- * the seller's registry numbers (NIP and KRS: NEXT_PUBLIC_SELLER_*, lib/modules/patron-zone/domain/seller.ts),
+ * the seller's registry numbers (NIP and KRS: NEXT_PUBLIC_SELLER_*, lib/legal/seller.ts),
  * so no real sale can name a seller the customer cannot identify.
  *
  * Which keys: when the dedicated patron-zone set (PREMIUM_PASS_STRIPE_SECRET_KEY, NEXT_PUBLIC_PREMIUM_PASS_STRIPE_

@@ -1,5 +1,5 @@
 import { formatLegalDatePl } from '@/lib/legal/version';
-import { TermsChapter, TermsParagraph, ContactLink, SiteLink, ExternalLink, ProviderBlock, OL, SUB_UL, SUB_OL, LEGAL_DOCS_NIP, LEGAL_DOCS_REGON } from './legal-shared';
+import { TermsChapter, TermsParagraph, ContactLink, SiteLink, ExternalLink, ProviderBlock, OL, SUB_UL, SUB_OL } from './legal-shared';
 
 /** Full Terms of Service body (no page chrome), shared by the /regulamin page and the legal sheet. */
 export function RegulaminContent() {
@@ -10,7 +10,7 @@ export function RegulaminContent() {
           <ol className={OL}>
             <li>
               Serwis internetowy WWW.PAWELPERFECT.COM (dalej: „Serwis”) prowadzi:
-              <ProviderBlock registry={`NIP ${LEGAL_DOCS_NIP} · REGON ${LEGAL_DOCS_REGON}`} />
+              <ProviderBlock language="pl" />
               (dalej: „Usługodawca”).
             </li>
             <li>Usługodawca jest także sprzedawcą Premium.</li>

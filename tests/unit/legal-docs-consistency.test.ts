@@ -38,7 +38,8 @@ describe('legal documents consistency', () => {
     expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('Paweł Perfect Inc.');
+      expect(rendered, name).toContain('POLUTEK sp. z o.o.');
+      expect(rendered, name).not.toMatch(/Perfect Inc|CEIDG/);
       expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
       expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
@@ -156,10 +157,10 @@ describe('legal documents consistency', () => {
   });
 
   it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com', () => {
-    // Owner decision 2026-12-07: NIP 0000000000 / REGON 000000000 in the TEXT of the legal documents only.
+    // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
+      expect(rendered, name).toMatch(/KRS 0000000000 · NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
       expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
       expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
@@ -189,8 +190,8 @@ describe('legal documents consistency', () => {
       expect(count(markup, 'h2'), Doc.name).toBe(6);
       expect(count(markup, 'h3'), Doc.name).toBe(20);
     }
-    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 7 grudnia 2026 r.');
-    expect(text(TermsContentEn)).toContain('These Terms are effective as of 7 December 2026.');
+    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 9 grudnia 2026 r.');
+    expect(text(TermsContentEn)).toContain('These Terms are effective as of 9 December 2026.');
   });
 
   it('the privacy policy has the eleven sections, the backup period and the supervisory authority address', () => {
