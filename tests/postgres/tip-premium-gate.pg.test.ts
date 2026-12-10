@@ -23,6 +23,7 @@ vi.mock('@/lib/modules/payments', () => ({
 
 import { POST } from '@/app/api/checkout/create-intent/route';
 import { createCheckoutIntent } from '@/lib/modules/payments';
+import { enableTips } from '../helpers/enable-tips';
 
 const prisma = new PrismaClient();
 const stamp = Date.now().toString(36);
@@ -51,6 +52,7 @@ beforeEach(() => {
   process.env.PREMIUM_PASS_EXPERIMENT = 'all';
   delete process.env.PREMIUM_PASS_PAYMENTS;
   vi.mocked(createCheckoutIntent).mockClear();
+  enableTips();
 });
 
 afterAll(async () => {

@@ -3,6 +3,7 @@ import { PATCH as languagePATCH } from '@/app/api/user/language/route';
 import { GET as subscriptionsGET, POST as subscriptionsPOST, DELETE as subscriptionsDELETE } from '@/app/api/subscriptions/route';
 import { GET as mediaSourceGET } from '@/app/api/media-source/[videoId]/route';
 import { POST as checkoutIntentPOST } from '@/app/api/checkout/create-intent/route';
+import { enableTips } from '../helpers/enable-tips';
 import { MainChannelService } from '@/lib/modules/channel';
 import { NextRequest } from 'next/server';
 import { auth } from '@/lib/auth/server';
@@ -270,6 +271,7 @@ describe('API Contracts', () => {
 
   describe('POST /api/checkout/create-intent', () => {
     it('matches the documented response shape', async () => {
+      enableTips();
       vi.mocked(auth).mockResolvedValue({ userId: 'user_1' } as any);
       vi.mocked(getOrCreateCurrentUser).mockResolvedValue({ id: 'user_1' } as any);
       vi.mocked(createCheckoutIntent).mockResolvedValue({

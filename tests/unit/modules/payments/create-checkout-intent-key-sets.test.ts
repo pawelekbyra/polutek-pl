@@ -23,6 +23,8 @@ vi.mock('@/lib/modules/channel', () => ({ MainChannelService: { getRequired: vi.
 
 const { createCheckoutIntent } = await import('@/lib/modules/payments/application/create-checkout-intent.use-case');
 
+import { enableTips } from '../../../helpers/enable-tips';
+
 const userCtx = () => createTestContext(db, { type: 'user', userId: 'user_1' });
 const R1 = '7d9b2f1e-2f4c-4f8a-9d61-3c6c1d2b8a10';
 const R2 = '9a1b2f1e-2f4c-4f8a-9d61-3c6c1d2b8a99';
@@ -42,6 +44,7 @@ beforeEach(() => {
   for (const k of Object.keys(clientsBySet)) delete clientsBySet[k];
   vi.clearAllMocks();
   setPremiumEnv(false);
+  enableTips();
 });
 afterEach(() => setPremiumEnv(false));
 

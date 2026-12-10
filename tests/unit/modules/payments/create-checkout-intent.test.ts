@@ -38,6 +38,8 @@ vi.mock('@/lib/modules/channel', () => ({ MainChannelService: { getRequired: vi.
 
 const { createCheckoutIntent } = await import('@/lib/modules/payments/application/create-checkout-intent.use-case');
 
+import { enableTips } from '../../../helpers/enable-tips';
+
 const userCtx = () => createTestContext(db, { type: 'user', userId: 'user_1' });
 const REQUEST = '7d9b2f1e-2f4c-4f8a-9d61-3c6c1d2b8a10';
 
@@ -49,6 +51,8 @@ beforeEach(() => {
   byIdempotencyKey.clear();
   intentSeq = 0;
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  enableTips();
 });
 
 describe('createCheckoutIntent: patron-zone payments (patron zone)', () => {
@@ -172,5 +176,24 @@ describe('createCheckoutIntent', () => {
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error.message).not.toContain('sk_live');
     expect(db.payment.rows[0].status).toBe('FAILED');
+  });
+});
+
+describe('createCheckoutIntent: tips switched off (lib/payments/tips-availability.ts)', () => {
+  it.each([
+    ['the switch is off', { TIPS_ENABLED: '' }],
+    ['the switch is on but the seller is incomplete', { NEXT_PUBLIC_SELLER_NIP: '0000000000' }],
+  ])('refuses a tip with TIPS_DISABLED before any database row or Stripe call when %s', async (_name, env) => {
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const result = await createCheckoutIntent({ userId: 'user_1', amountMinor: 2000, currency: 'PLN', requestId: REQUEST }, userCtx());
+    expect(result).toMatchObject({ ok: false, error: { code: 'TIPS_DISABLED' } });
+    expect(db.payment.rows).toHaveLength(0);
+    expect(stripe.paymentIntents.create).not.toHaveBeenCalled();
+  });
+
+  it('still starts a patron-zone payment with tips off', async () => {
+    vi.stubEnv('TIPS_ENABLED', '');
+    const result = await createCheckoutIntent({ userId: 'user_1', amountMinor: 2999, currency: 'PLN', requestId: REQUEST, purpose: 'premium_pass', productId: 'ACCESS_LIFETIME' }, userCtx());
+    expect(result.ok).toBe(true);
   });
 });

@@ -7,14 +7,9 @@ import ChannelHome from '@/app/components/ChannelHome';
 import type { PublicVideoDTO } from '@/app/types/video';
 import { txFor } from "../i18n/mock-language";
 
-const mocks = vi.hoisted(() => ({ search: '', tipGate: true, passState: 'active' as 'active' | 'none' }));
+const mocks = vi.hoisted(() => ({ search: '', passState: 'active' as 'active' | 'none' }));
 
-// Keep the feature flag on and control the server re-check of the viewer's own pass.
-vi.mock('@/app/components/channel/tip-gate', () => ({
-  get TIP_GATE_ENABLED() {
-    return mocks.tipGate;
-  },
-}));
+// Control the server re-check of the viewer's own pass; the server's tips switch arrives as the tipsEnabled prop.
 vi.mock('@/app/components/premium-pass/usePremiumPass', () => ({
   fetchPassStatus: async () => ({ offer: {}, pass: { state: mocks.passState } }),
 }));
@@ -59,7 +54,6 @@ const signedIn = { id: 'u', email: '', totalPaid: 0, hasActivePremiumPass: true 
 describe('ChannelHome tip gate (SupportModal)', () => {
   beforeEach(() => {
     mocks.search = '';
-    mocks.tipGate = true;
     mocks.passState = 'active';
     window.scrollTo = vi.fn() as never;
     window.matchMedia = vi.fn().mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as never;
@@ -67,7 +61,7 @@ describe('ChannelHome tip gate (SupportModal)', () => {
   afterEach(() => cleanup());
 
   it('opens the full-page support modal on polutek:open-support instead of switching tabs, and closes it', async () => {
-    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
+    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
     expect(screen.queryByTestId('support-modal')).toBeNull();
 
     await act(async () => {
@@ -84,18 +78,18 @@ describe('ChannelHome tip gate (SupportModal)', () => {
 
   it('opens the modal on load for a Stripe redirect return so its success screen can render', () => {
     mocks.search = 'success=true&payment_id=pay_1&redirect_status=succeeded';
-    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
+    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
     expect(screen.getByTestId('support-modal')).toBeInTheDocument();
   });
 
   it('opens the modal on load for an external ?support=1 deep link, only for active-pass viewers', () => {
     mocks.search = 'support=1';
-    const guest = render(<ChannelHome mainVideo={video} allVideos={[video]} />);
+    const guest = render(<ChannelHome mainVideo={video} allVideos={[video]} tipsEnabled />);
     expect(screen.queryByTestId('support-modal')).toBeNull();
     guest.unmount();
 
     window.history.replaceState(null, '', '/?v=first&support=1');
-    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
+    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
     expect(screen.getByTestId('support-modal')).toBeInTheDocument();
     // Stripped at once, so a refresh doesn't open the gate again; the open video stays.
     expect(window.location.search).toBe('?v=first');
@@ -103,20 +97,23 @@ describe('ChannelHome tip gate (SupportModal)', () => {
 
   it('does not open the tip checkout for a signed-in viewer without an active pass', async () => {
     mocks.passState = 'none';
-    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={{ ...signedIn, hasActivePremiumPass: false }} />);
+    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={{ ...signedIn, hasActivePremiumPass: false }} tipsEnabled />);
     await act(async () => {
       window.dispatchEvent(new CustomEvent('polutek:open-support'));
     });
     expect(screen.queryByTestId('support-modal')).toBeNull();
   });
 
-  it('is unreachable while hidden: no event, no Stripe return and no ?support=1 link opens it', () => {
-    mocks.tipGate = false;
-    mocks.search = 'support=1';
-    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
-    act(() => {
-      window.dispatchEvent(new CustomEvent('polutek:open-support'));
-    });
-    expect(screen.queryByTestId('support-modal')).toBeNull();
-  });
+  it.each(['support=1', 'success=true&payment_id=pay_1&redirect_status=succeeded'])(
+    'is unreachable while tips are off (the default): neither the event nor ?%s opens it',
+    async (search) => {
+      mocks.search = search;
+      render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent('polutek:open-support'));
+        await Promise.resolve();
+      });
+      expect(screen.queryByTestId('support-modal')).toBeNull();
+    },
+  );
 });

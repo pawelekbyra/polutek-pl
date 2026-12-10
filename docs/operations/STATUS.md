@@ -16,7 +16,7 @@ Ostatnia aktualizacja: 2026-12-02 (stan z `main` po #2166 i odczyt serwera; popr
 ## Stan produkcji
 
 - `www.pawelperfect.com` na serwerku Hetzner **CX33** (4 vCPU, 8 GB RAM, 80 GB; powiększony z CPX22 2026-11-02), Docker za Cloudflare Tunnel, Postgres 17 i Redis lokalnie. Panel `admin.pawelperfect.com` (Cloudflare Access), PP Support, Odoo i eksperymenty na tym samym serwerze ([`../../deploy/serwerek/SERVER-README.md`](../../deploy/serwerek/SERVER-README.md)).
-- **Beta** (`noindex`, pusta mapa strony). **Premium**: tryb `stripe` na kluczach TESTOWYCH, widoczność `all`; napiwki (tylko dla Premium) na kluczach prawdziwych. Sprzedaż, wypłaty: wyłączone. Kanały: na zaproszenie.
+- **Beta** (`noindex`, pusta mapa strony). **Premium**: tryb `stripe` na kluczach TESTOWYCH, widoczność `all`; napiwki **wyłączone** od 2026-12-10 (reguła Cloudflare od razu; blokada w kodzie po wdrożeniu; [`payments-and-tips.md`](../architecture/payments-and-tips.md), „Napiwki wyłączone”). Sprzedaż, wypłaty: wyłączone. Kanały: na zaproszenie.
 - **Wydania** idą procesem z `deploy/release/` (blok niżej). Bieżące wydanie: `7b83dce6-b2612012238` (#2166), poprzednie `95941e5d-b2612011654`.
 - **Kopie:** baza produkcyjna co godzinę (od 2026-11-30, RPO do 1 h), kopia nocna 02:30, test odtworzenia co tydzień i `restore-drill.sh`; wszystko szyfrowane `age` do R2 (30 dni). Oryginały wideo i HLS w R2 bez kopii.
 - **Crony:** wszystkie timery z [`SERWEREK.md`](SERWEREK.md) §8 działają; `sweep-routeless-assets` i `purge-expired-deletions` **na żywo od 2026-12-02** (od 2026-12-01 w dryRun; zgoda właściciela, drop-iny usunięte na serwerze i w repo; awaryjny powrót: [`CRON-DRYRUN-TO-LIVE.md`](CRON-DRYRUN-TO-LIVE.md)).

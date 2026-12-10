@@ -110,4 +110,30 @@ describe('Hero "Premium" (support) button', () => {
     expect(dispatchedEvents).toHaveLength(0);
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  const patron = { initialPremiumPassUserId: 'user_123', initialHasActivePremiumPass: true };
+
+  it('with tips off (the default) shows a patron a non-clickable "Masz Premium", no tip button', () => {
+    mockUseAuth.mockReturnValue({ userId: 'user_123' });
+    render(<Hero video={video} {...patron} />);
+
+    const status = screen.getByTestId('premium-active');
+    expect(status.tagName).toBe('DIV');
+    expect(status).toHaveTextContent('Masz Premium');
+    expect(screen.queryByRole('button', { name: /napiwkuj|premium/i })).toBeNull();
+    expect(screen.queryByText('Napiwkuj')).toBeNull();
+
+    dispatchSpy.mockClear();
+    fireEvent.click(status);
+    expect(dispatchSpy.mock.calls.map(([event]: [Event]) => event.type).filter((type: string) => type.startsWith('polutek:open'))).toEqual([]);
+  });
+
+  it('with tips on shows a patron the tip button that opens the tip gate', () => {
+    mockUseAuth.mockReturnValue({ userId: 'user_123' });
+    render(<Hero video={video} {...patron} tipsEnabled />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Napiwkuj' }));
+    expect(dispatchSpy.mock.calls.map(([event]: [Event]) => event.type)).toContain('polutek:open-support');
+    expect(screen.queryByTestId('premium-active')).toBeNull();
+  });
 });

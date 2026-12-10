@@ -49,11 +49,35 @@ potwierdzenie w Stripe.js -> płatność udana w Stripe
   `pending`/`processing` neutralny ekran przetwarzania. Pętla uzgadniania tylko **podnosi** ekran przetwarzania do sukcesu, nigdy nie cofa pokazanego sukcesu; do UI nie trafia surowy enum ani żargon „webhook”.
   Zamknięcie ekranu sukcesu robi pełne `window.location` do czystego adresu (nie `router.replace`), żeby wszystkie powierzchnie renderowane na serwerze wróciły świeże.
 
-## Bramka napiwkowa (aktywna od 2026-11-05 dla posiadaczy Premium)
+## Napiwki wyłączone (od 2026-12-10, decyzja właściciela)
+
+Powód: napiwek idzie na kluczach **live**, dane sprzedawcy są fikcyjne (zera), Regulamin nie obejmuje napiwków, a każde konto
+może dostać testowe Premium i potem zapłacić prawdziwy napiwek. Premium w trybie testowym działa bez zmian; kluczy Stripe nie usunięto.
+
+Dwie niezależne blokady:
+
+1. **Kod:** `resolveTips()` w `lib/payments/tips-availability.ts` (403 `TIPS_DISABLED` w `create-intent` i w `createCheckoutIntent`
+   dla wszystkiego poza `purpose: premium_pass`). Bez pozwolenia nie ma przycisku „Napiwkuj” ani bramki (także `?support=1`
+   i powrót ze Stripe); posiadacz Premium widzi nieklikalne „Masz Premium”. Webhook, cron i `GET /api/payments/[id]` działają jak dotąd.
+2. **Cloudflare (strefa `pawelperfect.com`, reguła WAF custom, akcja Block):** opis zaczyna się od „tips off 2026-12-10”,
+   wyrażenie `lower(url_decode(http.request.uri.path)) contains "create-intent"`. Działa niezależnie od wdrożonej wersji
+   (także po rollbacku). Kopia reguł sprzed zmiany i polecenie cofnięcia na serwerze:
+   `/root/.ai-secrets/cloudflare-backup/waf-tips-off-ROLLBACK.txt`.
+
+**Włączenie z powrotem** (tylko na wyraźną zgodę właściciela, gdy rusza prawdziwa sprzedaż):
+
+1. Warunki jak dla sprzedaży live: Regulamin obejmuje napiwki, prawdziwe `NEXT_PUBLIC_SELLER_NIP` i `NEXT_PUBLIC_SELLER_KRS`
+   (`build.env`, nowy obraz).
+2. W `app.env`: `PLATFORM_GATE_SALES=on` (otwiera też sprzedaż Premium na kluczach live, jeśli takie są ustawione) i `TIPS_ENABLED=on`;
+   restart aplikacji.
+3. Usuń regułę „tips off 2026-12-10” w Cloudflare (Security rules) albo poleceniem z pliku cofnięcia; pozostałych reguł nie ruszaj.
+4. Sprawdź: niezalogowany `POST /api/checkout/create-intent` daje 401 z aplikacji (nie stronę blokady 403).
+
+## Bramka napiwkowa (po włączeniu: dla posiadaczy aktywnego Premium)
 
 Widz z aktywnym własnym karnetem Premium widzi w Hero „Napiwkuj” („Tip The Guy”) i może otworzyć bramkę przez `polutek:open-support`; pozostali widzą „Kup se Premium” i kasę strefy patrona (`patron-zone.md`). Stan jest renderowany po stronie serwera, a `ChannelHome` ponownie sprawdza go przed otwarciem. `?support=1` i powrót ze Stripe otwierają okno tylko dla aktywnego posiadacza. Napiwek jest dobrowolny i niczego nie odblokowuje. `SupportModal` pokazuje, że płatność obsługuje Stripe; Stripe.js ładuje się leniwie.
 
-`app/components/channel/SupportModal.tsx` (+ `app/components/support/*`), otwierane zdarzeniem `polutek:open-support`, obsługiwane w `ChannelHome` (`TIP_GATE_ENABLED = true`); dostęp jest ponownie sprawdzany po stronie serwera: `POST /api/checkout/create-intent` odpowiada 403 `PREMIUM_REQUIRED`, gdy konto nie ma aktywnego Premium (`viewerPassState`).
+`app/components/channel/SupportModal.tsx` (+ `app/components/support/*`), otwierane zdarzeniem `polutek:open-support`, obsługiwane w `ChannelHome` (tylko gdy serwer przyjmuje napiwki: prop `tipsEnabled` z `HomeExperience`); dostęp jest ponownie sprawdzany po stronie serwera: `POST /api/checkout/create-intent` odpowiada 403 `PREMIUM_REQUIRED`, gdy konto nie ma aktywnego Premium (`viewerPassState`).
 Niezalogowany najpierw dostaje okno logowania. `ChannelHome` otwiera je posiadaczowi aktywnego karnetu także przy wejściu na `?support=1` (parametr jest usuwany po otwarciu) i po powrocie ze Stripe (`?success=true&payment_id=...`, krok podziękowania; `UrlMask` zachowuje te parametry do tego czasu).
 Montowane tylko, gdy otwarte; Stripe.js ładuje się leniwie stamtąd (`lib/payments/stripe-browser.ts`, `@stripe/stripe-js/pure`). **Nigdy nie dodawaj `loadStripe()` na poziomie modułu.**
 
@@ -72,6 +96,8 @@ Kolumny `patronThresholdMinor` (martwa) i `patronBoxMinMinor` (liczy się jako m
 Opis i źródło danych (liczy wszystkie udane napiwki kanału): `premieres-and-fundraising.md`.
 
 ## Klucze Stripe: Premium a napiwek (stan faktyczny 2026-12-02)
+
+**Od 2026-12-10 napiwki są wyłączone** (wyżej, „Napiwki wyłączone”); poniższy opis dotyczy kluczy i stanu po włączeniu.
 
 Na produkcji działają **dwa zestawy kluczy naraz** (wybór w `lib/payments/stripe-key-sets.ts`; opis zestawu premium:
 [`patron-zone.md`](patron-zone.md), „Osobne klucze Stripe dla kasy premium”):
@@ -95,6 +121,7 @@ Jak to się łączy:
 **Jak przetestować napiwek bez prawdziwych pieniędzy.** Na produkcji się nie da: napiwek zawsze idzie na `STRIPE_*` (live),
 a osobnego testowego zestawu dla napiwków nie ma. Drogi:
 
+0. Lokalnie i w testach napiwek trzeba najpierw włączyć (`TIPS_ENABLED=on`, `PLATFORM_GATE_SALES=on`, testowe numery sprzedawcy; testy: `tests/helpers/enable-tips.ts`).
 1. **Automatycznie:** `tests/unit/modules/payments/checkout-route.test.ts` i `tests/postgres/tip-premium-gate.pg.test.ts`
    (403 `PREMIUM_REQUIRED` bez aktywnego Premium), `tests/postgres/payments.pg.test.ts` (cykl płatności); uruchamia je
    lokalne CI ([`../operations/LOCAL-CI.md`](../operations/LOCAL-CI.md)).

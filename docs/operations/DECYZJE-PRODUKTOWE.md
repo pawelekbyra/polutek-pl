@@ -72,6 +72,7 @@ Decyzje właściciela, które nadal obowiązują, od najnowszych. Nowa decyzja: 
 | 2026-11-26 | Własna wysyłka poczty z serwera (mail-lab) wycofana; 2026-12-01 kod `EMAIL_OWN_*` usunięty | `MAIL-LAB.md`, `MAIL-OWN-TRANSPORT.md` |
 | 2026-11-25 | DP01: spór otwarty lub przegrany zawiesza/odbiera Premium, wygrany przywraca | `../architecture/patron-zone.md` |
 | 2026-11-05 | Napiwek dostępny tylko dla posiadaczy aktywnego Premium (przycisk „Napiwkuj” w Hero) | `CLAUDE.md` §4.10 |
+| 2026-12-10 | Napiwki wyłączone aż do startu prawdziwej sprzedaży (blokada w kodzie i w Cloudflare); Premium testowe bez zmian | [`payments-and-tips.md`](../architecture/payments-and-tips.md), „Napiwki wyłączone” |
 | 2026-11-03 | Logo w pasku: okularki (prace nad symbolem porzucone, warianty w archiwum) | `../architecture/brand-and-ui.md` |
 | 2026-11-02 | VAT: sprzedawca (JDG od 2027-01-01) zwolniony, kod gotowy na przełączenie (`VAT_STATUS`) | `../architecture/INVARIANTS.md` dodatek A |
 | 2026-10-28 | Vercel wyłączony jako hosting produkcji | `STATUS.md` |

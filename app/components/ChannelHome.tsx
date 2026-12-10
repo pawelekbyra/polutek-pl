@@ -30,7 +30,6 @@ import type { ContinueWatchingItem } from "@/lib/modules/watch-progress/domain/c
 import type { PlaylistQueueDto } from "@/lib/modules/playlists/domain/playlist.dto";
 import { PlaylistQueueLayer } from "./playlists/PlaylistQueuePanel";
 import { planSidebarSwitch } from "./playlists/queue-navigation";
-import { TIP_GATE_ENABLED } from "./channel/tip-gate";
 import { fetchPassStatus } from "./premium-pass/usePremiumPass";
 import { getVideoDisplayTitle } from "@/lib/video-title-overrides";
 import { useVideoDescription } from "./video/useVideoDescription";
@@ -73,6 +72,8 @@ interface ChannelHomeProps {
   initialPlayback?: InitialPlaybackPlan | null;
   /** Server render time (ISO): the clock for relative dates in the first render. */
   renderedAt?: string;
+  /** Whether the server accepts tips right now (lib/payments/tips-availability.ts). Off by default. */
+  tipsEnabled?: boolean;
 }
 
 
@@ -91,6 +92,7 @@ export default function ChannelHome({
   renderedAt,
   continueWatching,
   playlistQueue,
+  tipsEnabled = false,
 }: ChannelHomeProps) {
   const selectedVideo = pickHomeVideo(currentVideoId, { allVideos: allVideos || [], mainVideo, extraVideo });
   // The preloader looks videos up by id, so it also knows the extra one (the sidebar does not).
@@ -110,6 +112,7 @@ export default function ChannelHome({
         initialComments={initialComments}
         continueWatching={continueWatching}
         playlistQueue={playlistQueue}
+        tipsEnabled={tipsEnabled}
       />
     </AppPreloadProvider>
     </RenderClockProvider>
@@ -128,6 +131,7 @@ function ChannelHomeContent({
   initialComments,
   continueWatching,
   playlistQueue,
+  tipsEnabled = false,
 }: ChannelHomeProps) {
   const { t, language, tx } = useLanguage();
   // Playlist context stays until the viewer picks a video outside the playlist.
@@ -259,11 +263,12 @@ function ChannelHomeContent({
   }, []);
 
   useEffect(() => {
-    if (!TIP_GATE_ENABLED) return;
+    if (!tipsEnabled) return;
     window.addEventListener("polutek:open-support", openSupport);
     return () => window.removeEventListener("polutek:open-support", openSupport);
-  }, [openSupport]);
+  }, [openSupport, tipsEnabled]);
 
+  // While tips are off (tipsEnabled, from the server) none of these paths opens it.
   // It also opens for active-pass viewers from a URL: an external `?support=1` deep link (stripped
   // after opening, so a refresh does not reopen it) and a Stripe redirect return
   // (`?success=true&payment_id=…`), which lands on the thank-you step.
@@ -271,7 +276,7 @@ function ChannelHomeContent({
   const wantsSupport = searchParams.get("support") === "1";
   const isStripeReturn = searchParams.get("success") === "true" && Boolean(searchParams.get("payment_id"));
   useEffect(() => {
-    if (!TIP_GATE_ENABLED || !userProfile?.hasActivePremiumPass || !(wantsSupport || isStripeReturn)) return;
+    if (!tipsEnabled || !userProfile?.hasActivePremiumPass || !(wantsSupport || isStripeReturn)) return;
     setIsSupportModalOpen(true);
     if (wantsSupport) {
       try {
@@ -282,7 +287,7 @@ function ChannelHomeContent({
         // Cosmetic only.
       }
     }
-  }, [wantsSupport, isStripeReturn, userProfile]);
+  }, [wantsSupport, isStripeReturn, userProfile, tipsEnabled]);
 
   if (!selectedVideo)
     return (
@@ -411,6 +416,7 @@ function ChannelHomeContent({
                 }
                 initialPremiumPassUserId={userProfile?.id ?? null}
                 initialHasActivePremiumPass={userProfile?.hasActivePremiumPass ?? false}
+                tipsEnabled={tipsEnabled}
               />
             </div>
 
