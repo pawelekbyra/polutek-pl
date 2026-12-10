@@ -67,11 +67,20 @@ export async function premiumPassOfferFor(ctx: Pick<AppContext, "prisma" | "acto
  * Sidebar and shelf: which of these videos are behind the pass for this viewer, and whether the viewer holds an
  * active pass. null when the patron zone is invisible to the viewer.
  */
-export async function premiumPassViewerFacts(ctx: Pick<AppContext, "prisma" | "actor">, now: Date): Promise<{ isPremium: (video: PremiumPassVideoFacts) => boolean; hasActivePass: boolean } | null> {
+export async function premiumPassViewerFacts(ctx: Pick<AppContext, "prisma" | "actor">, now: Date): Promise<{
+  isPremium: (video: PremiumPassVideoFacts) => boolean;
+  /** On the Premium list, an upcoming premiere included (display only: the access gate stays `isPremium`). */
+  isListed: (video: PremiumPassVideoFacts) => boolean;
+  hasActivePass: boolean;
+} | null> {
   const config = premiumPassFor(ctx.actor);
   if (!config) return null;
   const state = await viewerPassState(ctx, now);
-  return { isPremium: (video) => isPremiumPassVideo(video, config, now), hasActivePass: state.state === "active" };
+  return {
+    isPremium: (video) => isPremiumPassVideo(video, config, now),
+    isListed: (video) => isPremiumPassVideo({ ...video, premiereAt: null }, config, now),
+    hasActivePass: state.state === "active",
+  };
 }
 
 /** Ids of shelf videos the viewer cannot open now because they are behind the pass (like paid videos). */

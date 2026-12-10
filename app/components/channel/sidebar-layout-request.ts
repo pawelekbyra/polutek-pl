@@ -3,6 +3,8 @@ import { logger } from "@/lib/logger";
 
 export type SidebarLayoutItem = PublicVideoDTO & {
   isLocked?: boolean;
+  /** patron zone: signed-in viewer without Premium, tile shows the padlock wall. */
+  premiumWall?: boolean;
   creatorId?: string | null;
 };
 
