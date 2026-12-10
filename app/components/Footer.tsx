@@ -23,7 +23,7 @@ const Footer = () => {
         {/* Equal flexible side columns keep the brand centred on desktop. */}
         {/* Phone: -mb makes the visible gap icons-to-name equal the one name-to-links (~18px of ink);
             the link padding (invisible) would otherwise add to it. */}
-        <div className="order-1 flex justify-center max-md:-mb-[6.75px] md:order-none md:flex-1 md:justify-start">
+        <div className="order-1 flex justify-center max-md:-mb-[7.25px] md:order-none md:flex-1 md:justify-start">
           <SocialIcons groupLabel={tx("Media społecznościowe", "Social media")} />
         </div>
 
