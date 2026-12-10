@@ -5,17 +5,18 @@ import { SiFacebook, SiInstagram, SiX, SiYoutube } from "@icons-pack/react-simpl
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 
-// 12px icons next to the unchanged 12px footer text (owner 2026-12-10: cap-height 9px icons were much too small).
+// 14px icons next to the unchanged 12px footer text (owner 2026-12-10, mockup "B": visible heights Facebook 14,
+// Instagram and X 13.2, YouTube 11.8).
 // They are optically centred on the middle of the domain's capital letters (equal overhang above and below).
 // The simple-icons glyphs have different shapes and heights inside their 24x24 viewBox (measured with getBBox), so each
-// icon gets its own size: the round Facebook mark shows the full 12px, the square Instagram and the X a bit less,
+// icon gets its own size: the round Facebook mark shows the full 14px, the square Instagram and the X a bit less,
 // the wide YouTube less still, so that all four LOOK equally big.
 // Vertical placement: the list is baseline-aligned (items-baseline here, md:items-baseline in the footer row) and a
 // block svg has its bottom edge on the baseline; iconShift moves it down to the centre line. Sizes and offsets are
 // verified by pixel measurement. The hit area is the <a> padding, not the glyph.
-export const ICON_HEIGHT = 12;
+export const ICON_HEIGHT = 14;
 export const TEXT_CAP_HEIGHT = 9;
-export const OPTICAL_SCALE: Record<SocialId, number> = { instagram: 0.93, facebook: 1, youtube: 0.8, x: 0.93 };
+export const OPTICAL_SCALE: Record<SocialId, number> = { instagram: 13.2 / 14, facebook: 1, youtube: 11.8 / 14, x: 13.2 / 14 };
 export const GLYPH_HEIGHT: Record<SocialId, number> = { instagram: 24, facebook: 23.912, youtube: 16.91, x: 24 };
 /** Empty space below the glyph inside the 24x24 viewBox (YouTube is centred, so it has 3.5 units below its ink). */
 export const GLYPH_BOTTOM_GAP: Record<SocialId, number> = { instagram: 0, facebook: 0.044, youtube: 3.545, x: 0 };

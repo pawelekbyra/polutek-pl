@@ -60,22 +60,22 @@ describe("footer social icons", () => {
     expect(screen.getByRole("link", { name: "X" }).getAttribute("href")).toBe("#");
   });
 
-  it("shows 12px icons, each sized so that all four look equally big", () => {
-    expect(ICON_HEIGHT).toBe(12);
-    expect(iconInkHeight("facebook")).toBe(12); // round mark: the full height
-    expect(iconInkHeight("instagram")).toBeCloseTo(11.16, 2); // square: a bit lower
-    expect(iconInkHeight("x")).toBeCloseTo(11.16, 2);
-    expect(iconInkHeight("youtube")).toBeCloseTo(9.6, 2); // wide: lower still
+  it("shows 14px icons, each sized so that all four look equally big", () => {
+    expect(ICON_HEIGHT).toBe(14);
+    expect(iconInkHeight("facebook")).toBe(14); // round mark: the full height
+    expect(iconInkHeight("instagram")).toBeCloseTo(13.2, 2); // square: a bit lower
+    expect(iconInkHeight("x")).toBeCloseTo(13.2, 2);
+    expect(iconInkHeight("youtube")).toBeCloseTo(11.8, 2); // wide: lower still
     // ink height = svg size * glyph height / 24 (simple-icons glyph bboxes)
     for (const id of ["instagram", "facebook", "youtube", "x"] as const) {
       expect((iconSize(id) * GLYPH_HEIGHT[id]) / 24).toBeCloseTo(iconInkHeight(id), 1);
     }
-    expect(iconSize("youtube")).toBeCloseTo(13.63, 2);
+    expect(iconSize("youtube")).toBeCloseTo(16.75, 2);
   });
 
   it("centres every icon on the middle of the capital letters", () => {
     // The svg bottom sits on the baseline; the ink centre then has to land TEXT_CAP_HEIGHT/2 above it (+0.25px nudge).
-    const bottomGapPx = { instagram: 0, facebook: 0.022, youtube: 2.013, x: 0 };
+    const bottomGapPx = { instagram: 0, facebook: 0.026, youtube: 2.474, x: 0 };
     for (const id of ["instagram", "facebook", "youtube", "x"] as const) {
       const inkCentreAboveBaseline = bottomGapPx[id] + iconInkHeight(id) / 2 - iconShift(id);
       expect(inkCentreAboveBaseline).toBeCloseTo(TEXT_CAP_HEIGHT / 2 - 0.25, 1);
@@ -89,15 +89,15 @@ describe("footer social icons", () => {
       </LanguageProvider>,
     );
     const column = screen.getByRole("list", { name: "Media społecznościowe" }).parentElement;
-    expect(column?.className).toContain("max-md:-mb-[7.75px]");
+    expect(column?.className).toContain("max-md:-mb-[6.75px]");
   });
 
   it("renders block svgs on the baseline with the hit area as padding of the link", () => {
     render(<SocialIcons groupLabel="Social" links={SOCIAL_LINKS} />);
     const link = screen.getByRole("link", { name: "Instagram" });
     const svg = link.querySelector("svg");
-    expect(svg?.getAttribute("width")).toBe("11.16");
-    expect(svg?.getAttribute("height")).toBe("11.16");
+    expect(svg?.getAttribute("width")).toBe("13.2");
+    expect(svg?.getAttribute("height")).toBe("13.2");
     expect(svg?.getAttribute("class")).toContain("block");
     expect(link.className).toContain("py-[11px]");
     // phone: the touch target grows to 44px with an invisible pseudo-element, the layout does not
