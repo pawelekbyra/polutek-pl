@@ -32,7 +32,7 @@ export type SidebarItem = {
     isLocked: boolean;
     /** patron zone: behind the demo pass for this viewer (locked unless the viewer holds an active pass). */
     premium?: true;
-    /** patron zone: a signed-in viewer without Premium gets the padlock wall tile (listed videos, upcoming ones too). */
+    /** patron zone: a signed-in viewer without Premium gets the peeking-eyes wall tile (listed videos, upcoming ones too). */
     premiumWall?: true;
     creator?: {
         id: string;

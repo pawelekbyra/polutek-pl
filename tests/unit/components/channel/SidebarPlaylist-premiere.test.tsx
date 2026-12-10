@@ -190,20 +190,20 @@ describe("SidebarPlaylist walls by viewer", () => {
     await act(async () => {});
     return {
       locks: screen.queryAllByTestId("lock-overlay").map((el) => el.getAttribute("data-state")),
-      padlockWalls: screen.queryAllByTestId("premium-wall").length,
+      eyesWalls: screen.queryAllByTestId("premium-wall").length,
       badges: screen.queryAllByText("PREMIUM").length,
       // the next/image mock renders role="img" with the (empty) alt; the wall has a label
       thumbnails: screen.queryAllByRole("img", { name: "" }).length,
     };
   }
 
-  const wall = { locks: [], padlockWalls: 2, badges: 2, thumbnails: 0 };
+  const wall = { locks: [], eyesWalls: 2, badges: 2, thumbnails: 0 };
 
   it("guest: the sign-in wall on both, bare, no real thumbnail drawn", async () => {
-    expect(await renderAs("ANONYMOUS", false, false)).toEqual({ locks: ["LOGIN_REQUIRED", "LOGIN_REQUIRED"], padlockWalls: 0, badges: 0, thumbnails: 0 });
+    expect(await renderAs("ANONYMOUS", false, false)).toEqual({ locks: ["LOGIN_REQUIRED", "LOGIN_REQUIRED"], eyesWalls: 0, badges: 0, thumbnails: 0 });
   });
 
-  it("signed in without Premium: padlock wall and PREMIUM plate on both, no real thumbnail drawn", async () => {
+  it("signed in without Premium: peeking-eyes wall and PREMIUM plate on both, no real thumbnail drawn", async () => {
     expect(await renderAs("LOGGED_IN", true, false)).toEqual(wall);
   });
 
@@ -213,7 +213,7 @@ describe("SidebarPlaylist walls by viewer", () => {
 
   it("Premium holder: real thumbnails, only the premiere tile on the upcoming video", async () => {
     // "PREMIUM" once: the plate of the released Premium video.
-    expect(await renderAs("LOGGED_IN", true, true)).toEqual({ locks: ["COMING_SOON"], padlockWalls: 0, badges: 1, thumbnails: 2 });
+    expect(await renderAs("LOGGED_IN", true, true)).toEqual({ locks: ["COMING_SOON"], eyesWalls: 0, badges: 1, thumbnails: 2 });
   });
 
   it("asks for the layout again right after a Premium purchase", async () => {

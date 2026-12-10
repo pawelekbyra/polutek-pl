@@ -180,15 +180,6 @@
   -webkit-user-drag: none;
 }
 
-/* PremiumWallTile: low in the tile, clear of the PREMIUM plate in the top-left corner. */
-.padlock {
-  position: relative;
-  z-index: 1;
-  height: 66%;
-  width: auto;
-  margin-top: 12%;
-}
-
 .compact.patron::before {
   background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(2, 3, 10, 0.6) 0%, transparent 70%);
 }

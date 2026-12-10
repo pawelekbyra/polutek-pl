@@ -12,7 +12,7 @@ export function isGuestWallTile(
 }
 
 /**
- * Which tiles a signed-in viewer without Premium sees as the padlock wall (`PremiumWallTile`) instead of the real thumbnail. The server
+ * Which tiles a signed-in viewer without Premium sees as the peeking-eyes wall (`PremiumWallTile`) instead of the real thumbnail. The server
  * decides (`premiumWall`: on the Premium list, an upcoming premiere included, and no active access); a guest keeps
  * the sign-in wall above.
  */

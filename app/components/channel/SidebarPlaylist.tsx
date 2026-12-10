@@ -195,7 +195,7 @@ export function SidebarPlaylist({
     // A guest never sees the real thumbnail of anything but a PUBLIC, non-premium video: "Dla zalogowanych",
     // "Premium" and "Już wkrótce" show the sign-in wall whether or not the tile is the selected one (sidebar-playlist-sections.ts).
     const guestWall = isGuestWallTile(isSignedIn === true, { tier: video.tier, premium, isUpcoming });
-    // A signed-in viewer without Premium sees the padlock wall on Premium videos and on a Premium premiere.
+    // A signed-in viewer without Premium sees the peeking-eyes wall on Premium videos and on a Premium premiere.
     const premiumWall = isPremiumWallTile(isSignedIn === true, video);
     const walled = guestWall || premiumWall;
     const lockState = guestWall
@@ -292,7 +292,7 @@ export function SidebarPlaylist({
                 </div>
               )}
 
-              {/* The guest's sign-in wall stays bare; the padlock wall carries the PREMIUM plate, a premiere too. */}
+              {/* The guest's sign-in wall stays bare; the peeking-eyes wall carries the PREMIUM plate, a premiere too. */}
               {(premiumWall || (premium && !isUpcoming && !guestWall)) && <PremiumThumbBadge locked={!premiumWall && !hasAccess} />}
               {video.duration && !lockState && !premiumWall && (
                 <div className="absolute bottom-[5px] right-[5px] bg-black/80 text-white text-[10px] font-bold px-[5px] py-0.5 rounded-[4px] z-30 pointer-events-none font-mono">
