@@ -91,4 +91,11 @@ describe("shared visual system contracts", () => {
     expect(watchActions).not.toMatch(/\.supportLabel > span \{\s*text-align: left/);
   });
 
+  it("lets the action row under the video wrap on narrow desktops instead of overlapping the playlist", () => {
+    const watchActions = read("app/components/watch-actions.module.css");
+
+    // From 1024px the channel row and the action row share a line only while both fit in the video column.
+    expect(watchActions).toMatch(/@media \(min-width: 1024px\) \{[\s\S]*?\.metaRow \{\s*flex-wrap: wrap;/);
+  });
+
 });
