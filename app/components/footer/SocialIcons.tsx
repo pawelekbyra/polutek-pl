@@ -5,19 +5,28 @@ import { SiFacebook, SiInstagram, SiX, SiYoutube } from "@icons-pack/react-simpl
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 
-// The icons are exactly as tall as the capital letters of the footer text (owner 2026-12-10): the ink of every glyph
-// spans cap top to baseline of the 12px domain text (9px ink). The simple-icons glyphs have different heights inside
-// their 24x24 viewBox (measured with getBBox), so each icon gets its own size to show the same visible height.
+// 12px icons next to the unchanged 12px footer text (owner 2026-12-10: cap-height 9px icons were much too small).
+// They are optically centred on the middle of the domain's capital letters (equal overhang above and below).
+// The simple-icons glyphs have different shapes and heights inside their 24x24 viewBox (measured with getBBox), so each
+// icon gets its own size: the round Facebook mark shows the full 12px, the square Instagram and the X a bit less,
+// the wide YouTube less still, so that all four LOOK equally big.
 // Vertical placement: the list is baseline-aligned (items-baseline here, md:items-baseline in the footer row) and a
-// block svg has its bottom edge on the baseline, so the glyph bottom sits on the text baseline, its top on the cap line.
-// The hit area is the <a> padding, not the glyph.
-export const ICON_CAP_HEIGHT = 9;
+// block svg has its bottom edge on the baseline; iconShift moves it down to the centre line. Sizes and offsets are
+// verified by pixel measurement. The hit area is the <a> padding, not the glyph.
+export const ICON_HEIGHT = 12;
+export const TEXT_CAP_HEIGHT = 9;
+export const OPTICAL_SCALE: Record<SocialId, number> = { instagram: 0.93, facebook: 1, youtube: 0.8, x: 0.93 };
 export const GLYPH_HEIGHT: Record<SocialId, number> = { instagram: 24, facebook: 23.912, youtube: 16.91, x: 24 };
 /** Empty space below the glyph inside the 24x24 viewBox (YouTube is centred, so it has 3.5 units below its ink). */
 export const GLYPH_BOTTOM_GAP: Record<SocialId, number> = { instagram: 0, facebook: 0.044, youtube: 3.545, x: 0 };
-export const iconSize = (id: SocialId): number => +((ICON_CAP_HEIGHT * 24) / GLYPH_HEIGHT[id]).toFixed(2);
-/** Push the svg down by that empty space so the INK (not the viewBox) rests on the baseline. */
-export const iconShift = (id: SocialId): number => +((iconSize(id) * GLYPH_BOTTOM_GAP[id]) / 24).toFixed(2);
+/** Quarter-pixel nudge from the pixel measurement at 1x / 1.25x / 1.5x (rasterisation puts the glyphs a bit high). */
+const RASTER_NUDGE = 0.25;
+/** Visible (ink) height of an icon in px. */
+export const iconInkHeight = (id: SocialId): number => ICON_HEIGHT * OPTICAL_SCALE[id];
+export const iconSize = (id: SocialId): number => +((iconInkHeight(id) * 24) / GLYPH_HEIGHT[id]).toFixed(2);
+/** Down from the baseline: the viewBox space under the glyph, plus half of what the icon is taller than the capitals. */
+export const iconShift = (id: SocialId): number =>
+  +((iconSize(id) * GLYPH_BOTTOM_GAP[id]) / 24 + (iconInkHeight(id) - TEXT_CAP_HEIGHT) / 2 + RASTER_NUDGE).toFixed(2);
 
 // Simple Icons (MIT). Named imports only, so just these four glyphs reach the bundle.
 // color="currentColor" keeps them one muted colour (no brand colours), driven by the link's text colour.
@@ -29,7 +38,7 @@ const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; cla
 };
 
 const itemClass =
-  "flex items-end justify-center rounded-full px-[7.5px] py-[11.5px] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-2 max-md:after:-bottom-1 text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
+  "flex items-end justify-center rounded-full px-[7.5px] py-[11px] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-2 max-md:after:-bottom-1 text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
 
 interface SocialIconsProps {
   /** Accessible name of the whole group (translated by the caller). */
