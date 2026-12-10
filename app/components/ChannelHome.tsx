@@ -268,7 +268,6 @@ function ChannelHomeContent({
     return () => window.removeEventListener("polutek:open-support", openSupport);
   }, [openSupport, tipsEnabled]);
 
-  // While tips are off (tipsEnabled, from the server) none of these paths opens it.
   // It also opens for active-pass viewers from a URL: an external `?support=1` deep link (stripped
   // after opening, so a refresh does not reopen it) and a Stripe redirect return
   // (`?success=true&payment_id=…`), which lands on the thank-you step.
