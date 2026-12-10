@@ -1,6 +1,6 @@
 "use client";
 // The tip gate ("Bramka Napiwkowa"), opened by the Hero's "Napiwkuj" button (premium viewers) through the "polutek:open-support"
-// event handled in ChannelHome (app/components/channel/tip-gate.ts). It is drawn in the premium checkout's frame (panel,
+// event handled in ChannelHome (only while the server accepts tips: lib/payments/tips-availability.ts). It is drawn in the premium checkout's frame (panel,
 // tokens, step dots, pinned button bar, legal links, trust row; see app/components/premium-pass), with its own wording:
 // a tip is a gift, never a purchase.
 

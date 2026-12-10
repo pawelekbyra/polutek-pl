@@ -11,6 +11,7 @@ import { MainChannelService } from "@/lib/modules/channel";
 import { getStripeClient } from "../infrastructure/stripe-client";
 import { keySetForNewPayment, paymentKeySet, STRIPE_KEY_SET_METADATA_FIELD } from "@/lib/payments/stripe-key-sets";
 import { logger } from "@/lib/logger";
+import { resolveTips } from "@/lib/payments/tips-availability";
 import { APP_NAME } from "@/lib/constants";
 
 /** Intent states whose amount and currency may still change (nothing confirmed yet). */
@@ -34,6 +35,13 @@ class PaymentInProgressError extends PaymentError {
   constructor() {
     super("This tip is already being paid. Finish or cancel it before changing the amount.", "PAYMENT_IN_PROGRESS", 409);
     this.name = "PaymentInProgressError";
+  }
+}
+
+class TipsDisabledError extends PaymentError {
+  constructor() {
+    super("Tips are currently switched off.", "TIPS_DISABLED", 403);
+    this.name = "TipsDisabledError";
   }
 }
 
@@ -61,6 +69,11 @@ export async function createCheckoutIntent(
 ): Promise<UseCaseResult<CheckoutResultDto, CheckoutError>> {
   if (!PaymentPolicy.canCreateCheckout(ctx.actor)) {
     return failure(new InvalidPaymentRequestError("Actor not authorized to create checkout intent."));
+  }
+
+  // Everything that is not a patron-zone payment is a tip. Checked here too, so no other caller can start one.
+  if (input.purpose !== PAYMENT_PURPOSE_PREMIUM_PASS && !resolveTips().enabled) {
+    return failure(new TipsDisabledError());
   }
 
   const repo = new PaymentRepository();

@@ -1,6 +1,6 @@
 "use client";
 // patron zone (docs/architecture/patron-zone.md): whether the Hero viewer holds an active Premium pass ("Kup se Premium"
-// vs "Napiwkuj"). Starts from the server-rendered state for the same account, asks the server for another account, and
+// vs "Napiwkuj", or "Masz Premium" while tips are off). Starts from the server-rendered state for the same account, asks the server for another account, and
 // asks again right after a Premium purchase on this page (pass-activation.ts), so the button changes without a reload.
 import { useEffect, useState } from "react";
 import { usePassActivated } from "./pass-activation";

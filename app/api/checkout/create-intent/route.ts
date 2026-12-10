@@ -10,6 +10,7 @@ import { createAppContext } from '@/lib/modules/shared/app-context';
 import { rateLimit } from '@/lib/rate-limit';
 import { checkoutSchema } from '@/lib/payments/checkout.schema';
 import { validatePaymentAmountMinorAsync } from '@/lib/payments/currency-settings';
+import { resolveTips } from '@/lib/payments/tips-availability';
 import { handleApiError } from '@/lib/errors';
 import { Actor } from '@/lib/modules/shared/actor';
 
@@ -29,6 +30,16 @@ export async function POST(req: NextRequest) {
         error: "Unauthorized",
         message: "Twoja sesja wygasła. Zaloguj się ponownie, aby dokonać wpłaty."
       }, { status: 401 });
+    }
+
+    // Tips are off unless switched on AND live sales are possible (tips-availability.ts). Refused before anything is
+    // read or written: no rate-limit slot, no Terms record, no Payment row, no Stripe call.
+    const tips = resolveTips();
+    if (!tips.enabled) {
+      return NextResponse.json({
+        error: "TIPS_DISABLED",
+        message: "Napiwki są chwilowo wyłączone. Nic nie zostało pobrane."
+      }, { status: 403 });
     }
 
     // Rate Limiting: 10 intents per 10 mins

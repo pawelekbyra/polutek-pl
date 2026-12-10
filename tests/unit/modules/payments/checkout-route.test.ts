@@ -8,6 +8,8 @@ import { LEGAL_DOCUMENTS_VERSION } from '@/lib/legal/version';
 import { auth } from '@/lib/auth/server';
 import { ok } from '@/lib/modules/shared/result';
 import { PaymentStatus } from '@prisma/client';
+import { rateLimit } from '@/lib/rate-limit';
+import { enableTips } from '../../../helpers/enable-tips';
 
 vi.mock('@/lib/auth/server', () => ({
   auth: vi.fn(),
@@ -37,6 +39,8 @@ vi.mock('@/lib/payments/currency-settings', () => ({
 describe('Checkout API Route Response Verification', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    enableTips();
     vi.mocked(viewerPassState).mockResolvedValue({ state: 'active', record: {} } as any);
     vi.mocked(recordTermsAcceptance).mockResolvedValue(undefined as any);
   });
@@ -174,5 +178,27 @@ describe('Checkout API Route Response Verification', () => {
       expect(res.status).toBe(401);
       expect(viewerPassState).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['the switch is not set', { TIPS_ENABLED: '' }],
+    ['the switch has another value', { TIPS_ENABLED: 'true' }],
+    ['the sales gate is closed', { PLATFORM_GATE_SALES: 'off' }],
+    ['the seller numbers are the placeholder zeros', { NEXT_PUBLIC_SELLER_NIP: '0000000000', NEXT_PUBLIC_SELLER_KRS: '0000000000' }],
+    ['the KRS number is missing', { NEXT_PUBLIC_SELLER_KRS: '' }],
+  ])('answers 403 TIPS_DISABLED and starts nothing when %s', async (_name, env) => {
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    vi.mocked(auth).mockResolvedValue({ userId: 'user_123' } as any);
+
+    const res = await POST(new NextRequest('http://localhost/api/checkout/create-intent', {
+      method: 'POST',
+      body: JSON.stringify({ amountMinor: 1000, currency: 'PLN', acceptedTermsVersion: LEGAL_DOCUMENTS_VERSION }),
+    }));
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('TIPS_DISABLED');
+    expect(rateLimit).not.toHaveBeenCalled();
+    expect(recordTermsAcceptance).not.toHaveBeenCalled();
+    expect(createCheckoutIntent).not.toHaveBeenCalled();
   });
 });

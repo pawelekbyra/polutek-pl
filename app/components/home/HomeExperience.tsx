@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import React from 'react';
+import { resolveTips } from '@/lib/payments/tips-availability';
 import Footer from '@/app/components/Footer';
 import { PublicVideoDTO } from '@/app/types/video';
 import { getHomeContentCached, getHomeSelectionCached } from '@/lib/modules/channel/application/home-content.loader';
@@ -296,6 +297,7 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
             extraVideo={selection.extraVideo}
             currentVideoId={videoId}
             userProfile={userProfile}
+            tipsEnabled={resolveTips().enabled}
             initialSidebarLayout={viewerPieces.sidebar}
             initialSidebarViewerKey={sidebarLayoutViewerKey(userId, Boolean(userId))}
             initialComments={viewerPieces.comments}

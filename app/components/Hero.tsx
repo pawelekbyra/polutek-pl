@@ -26,7 +26,7 @@ import VideoTaxonomyChips from './search/VideoTaxonomyChips';
 import { LinkedDescription } from './video/LinkedDescription';
 import { DescriptionChapters } from './video/DescriptionChapters';
 import { MAIN_CREATOR_NAME } from '@/lib/constants';
-import { Coins, ThumbsUp, ThumbsDown, Sparkles } from 'lucide-react';
+import { Coins, ThumbsUp, ThumbsDown, Sparkles, Check } from 'lucide-react';
 import { useHeroPassState } from './premium-pass/useHeroPassState';
 import { PatronCheckoutHostContext } from './premium-pass/PatronCheckoutHost';
 import styles from './watch-actions.module.css';
@@ -43,6 +43,8 @@ interface HeroProps {
   initialProgressSeconds?: number | null;
   initialPremiumPassUserId?: string | null;
   initialHasActivePremiumPass?: boolean;
+  /** Whether the server accepts tips (lib/payments/tips-availability.ts). Off: a patron sees "Masz Premium", not a button. */
+  tipsEnabled?: boolean;
 }
 
 // Fixed locale and time zone: the server and the browser format these the same way, so the first
@@ -93,7 +95,7 @@ async function sendVideoReaction(videoId: string, target: ReactionTarget): Promi
   return last;
 }
 
-const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false }) => {
+const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false, tipsEnabled = false }) => {
   const { t, language, tx } = useLanguage();
   const toast = useToast();
   const { userId } = useAuth();
@@ -112,7 +114,12 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
 
   // patron zone: server-rendered pass state, refreshed right after a purchase on this page.
   const hasActivePremiumPass = useHeroPassState(userId, initialPremiumPassUserId, initialHasActivePremiumPass);
-  const supportLabel = hasActivePremiumPass ? tx("Napiwkuj", "Tip The Guy") : tx("Kup se Premium", "Get Premium");
+  // With tips off a patron has nothing to buy here: the same slot states that Premium is active and is not clickable.
+  const showPremiumStatus = hasActivePremiumPass && !tipsEnabled;
+  const patronLabel = tipsEnabled ? tx("Napiwkuj", "Tip The Guy") : tx("Masz Premium", "You have Premium");
+  const PatronIcon = tipsEnabled ? Coins : Check;
+  const supportLabel = hasActivePremiumPass ? patronLabel : tx("Kup se Premium", "Get Premium");
+  const SupportSlot = showPremiumStatus ? "div" : "button";
 
   useEffect(() => {
     setLocalViewsCount(video.views || 0);
@@ -361,21 +368,25 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
             </div>
 
             <div className={cn("flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap", styles.actionRail)}>
-               {/* Viewers with an active pass are offered a voluntary tip; everyone else keeps the Premium offer. */}
-               <button
-                 type="button"
-                 onClick={() => {
-                   if (!userId) {
-                     openAuthModal("sign-in");
-                     return;
-                   }
-                   window.dispatchEvent(new CustomEvent(hasActivePremiumPass ? "polutek:open-support" : "polutek:open-patron"));
-                 }}
+               {/* Viewers with an active pass are offered a voluntary tip (or, with tips off, told that Premium is active);
+                   everyone else keeps the Premium offer. */}
+               <SupportSlot
+                 {...(showPremiumStatus ? { "data-testid": "premium-active" } : {
+                   type: "button" as const,
+                   onClick: () => {
+                     if (!userId) {
+                       openAuthModal("sign-in");
+                       return;
+                     }
+                     window.dispatchEvent(new CustomEvent(hasActivePremiumPass ? "polutek:open-support" : "polutek:open-patron"));
+                   },
+                   "aria-label": supportLabel,
+                 })}
                  className={cn(
-                   "relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[12px] bg-[var(--chan-surface)] px-3 font-sans text-sm font-bold text-[var(--chan-ink)] transition-[transform,background-color,box-shadow] duration-160 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95 lg:flex-none",
+                   "relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[12px] bg-[var(--chan-surface)] px-3 font-sans text-sm font-bold text-[var(--chan-ink)] transition-[transform,background-color,box-shadow] duration-160 lg:flex-none",
+                   showPremiumStatus ? styles.supportStatic : "hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95",
                    styles.supportAction,
                  )}
-                 aria-label={supportLabel}
                  title={supportLabel}
                >
                  {/* Two icon+label groups share one grid cell: the button is as wide as the wider of the two, so the swap after the pass status is known never moves the row. Each group centres itself in that cell (icon 6px from its text), so whichever one is visible sits in the middle of the button. */}
@@ -385,11 +396,11 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
                      <span className={styles.supportLabel}>{tx("Kup se Premium", "Get Premium")}</span>
                    </span>
                    <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5", !hasActivePremiumPass && "invisible")} aria-hidden={!hasActivePremiumPass || undefined}>
-                     <Coins aria-hidden="true" className={styles.supportSpark} style={{ fill: "none" }} strokeWidth={2.2} />
-                     <span className={styles.supportLabel}>{tx("Napiwkuj", "Tip The Guy")}</span>
+                     <PatronIcon aria-hidden="true" className={styles.supportSpark} style={{ fill: "none" }} strokeWidth={2.2} />
+                     <span className={tipsEnabled ? styles.supportLabel : undefined}>{patronLabel}</span>
                    </span>
                  </span>
-               </button>
+               </SupportSlot>
                <div className={cn("relative flex h-[36px] shrink-0 items-center rounded-[12px] bg-[var(--chan-surface)]", styles.actionCluster)}>
                   <button
                     onClick={handleLike}
