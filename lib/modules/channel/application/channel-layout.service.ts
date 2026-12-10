@@ -32,6 +32,8 @@ export type SidebarItem = {
     isLocked: boolean;
     /** patron zone: behind the demo pass for this viewer (locked unless the viewer holds an active pass). */
     premium?: true;
+    /** patron zone: a signed-in viewer without Premium gets the peeking-eyes wall tile (listed videos, upcoming ones too). */
+    premiumWall?: true;
     creator?: {
         id: string;
         name: string;
@@ -166,6 +168,7 @@ export class ChannelLayoutService {
             // An upcoming premiere is never playable before its time, for anyone.
             isLocked: isUpcomingPremiere(v, now) ? viewerState !== "ADMIN" : pass?.isPremium(v) ? !pass.hasActivePass : this.isLocked(v.tier, viewerState),
             ...(pass?.isPremium(v) ? { premium: true as const } : {}),
+            ...(userId && pass && !pass.hasActivePass && pass.isListed(v) ? { premiumWall: true as const } : {}),
             creator: v.creator ? {
                 id: v.creator.id,
                 name: v.creator.name,

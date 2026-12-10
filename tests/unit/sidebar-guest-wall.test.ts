@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGuestWallTile } from "@/app/components/channel/sidebar-guest-wall";
+import { isGuestWallTile, isPremiumWallTile } from "@/app/components/channel/sidebar-guest-wall";
 
 describe("isGuestWallTile", () => {
   const plain = { tier: "PUBLIC", premium: false, isUpcoming: false };
@@ -14,5 +14,13 @@ describe("isGuestWallTile", () => {
     for (const tile of [plain, { ...plain, tier: "LOGGED_IN" }, { ...plain, premium: true }, { ...plain, isUpcoming: true }]) {
       expect(isGuestWallTile(true, tile)).toBe(false);
     }
+  });
+});
+
+describe("isPremiumWallTile", () => {
+  it("only a signed-in viewer the server marked", () => {
+    expect(isPremiumWallTile(true, { premiumWall: true })).toBe(true);
+    expect(isPremiumWallTile(false, { premiumWall: true })).toBe(false);
+    expect(isPremiumWallTile(true, {})).toBe(false);
   });
 });

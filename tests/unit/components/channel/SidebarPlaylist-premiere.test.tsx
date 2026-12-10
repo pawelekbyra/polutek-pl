@@ -40,6 +40,8 @@ vi.mock("@/app/components/preload/AppPreloadProvider", () => ({
   useAppPreload: () => ({ warmVideo: vi.fn(), releaseVideoIntent: vi.fn() }),
 }));
 
+vi.mock("@/app/components/LanguageContext", () => ({ useLanguage: () => ({ language: "pl", tx: (pl: string) => pl }) }));
+
 import { SidebarPlaylist } from "@/app/components/channel/SidebarPlaylist";
 
 const FUTURE = new Date(Date.now() + 3 * 86_400_000).toISOString();
@@ -143,5 +145,87 @@ describe("SidebarPlaylist upcoming premieres", () => {
 
     const lock = screen.getByTestId("lock-overlay");
     expect(lock.getAttribute("data-state")).toBe("COMING_SOON");
+  });
+});
+
+describe("SidebarPlaylist walls by viewer", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  // What the server sends each viewer for one Premium video and one Premium premiere.
+  function premiumLayout(viewerState: string, hasPass: boolean, signedIn: boolean) {
+    const wall = signedIn && !hasPass ? { premiumWall: true } : {};
+    return {
+      viewerState,
+      sections: [
+        {
+          id: "section-premium",
+          type: "PREMIUM",
+          title: "Premium",
+          items: [item("premium-1", { thumbnailUrl: "/real.jpg", tier: "LOGGED_IN", premium: true, isLocked: !hasPass, ...wall })],
+        },
+        {
+          id: "section-upcoming",
+          type: "UPCOMING",
+          title: "Już wkrótce",
+          items: [item("premiere-1", { thumbnailUrl: "/real2.jpg", premiereAt: FUTURE, isLocked: viewerState !== "ADMIN", ...wall })],
+        },
+      ],
+    };
+  }
+
+  async function renderAs(viewerState: string, signedIn: boolean, hasPass: boolean) {
+    mocks.auth.isSignedIn = signedIn;
+    mocks.auth.userId = signedIn ? "user_1" : null;
+    vi.stubGlobal("fetch", vi.fn());
+    render(
+      <SidebarPlaylist
+        {...baseProps}
+        initialLayout={premiumLayout(viewerState, hasPass, signedIn) as never}
+        initialLayoutViewerKey={signedIn ? "user_1:in" : "anonymous:out"}
+      />,
+    );
+    await act(async () => {});
+    return {
+      locks: screen.queryAllByTestId("lock-overlay").map((el) => el.getAttribute("data-state")),
+      eyesWalls: screen.queryAllByTestId("premium-wall").length,
+      badges: screen.queryAllByText("PREMIUM").length,
+      // the next/image mock renders role="img" with the (empty) alt; the wall has a label
+      thumbnails: screen.queryAllByRole("img", { name: "" }).length,
+    };
+  }
+
+  const wall = { locks: [], eyesWalls: 2, badges: 2, thumbnails: 0 };
+
+  it("guest: the sign-in wall on both, bare, no real thumbnail drawn", async () => {
+    expect(await renderAs("ANONYMOUS", false, false)).toEqual({ locks: ["LOGIN_REQUIRED", "LOGIN_REQUIRED"], eyesWalls: 0, badges: 0, thumbnails: 0 });
+  });
+
+  it("signed in without Premium: peeking-eyes wall and PREMIUM plate on both, no real thumbnail drawn", async () => {
+    expect(await renderAs("LOGGED_IN", true, false)).toEqual(wall);
+  });
+
+  it("admin without Premium: the same wall (the paywall applies to the owner too)", async () => {
+    expect(await renderAs("ADMIN", true, false)).toEqual(wall);
+  });
+
+  it("Premium holder: real thumbnails, only the premiere tile on the upcoming video", async () => {
+    // "PREMIUM" once: the plate of the released Premium video.
+    expect(await renderAs("LOGGED_IN", true, true)).toEqual({ locks: ["COMING_SOON"], eyesWalls: 0, badges: 1, thumbnails: 2 });
+  });
+
+  it("asks for the layout again right after a Premium purchase", async () => {
+    await renderAs("LOGGED_IN", true, false);
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => premiumLayout("LOGGED_IN", true, true) }));
+    vi.stubGlobal("fetch", fetchMock);
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent("polutek:premium-pass-activated"));
+    });
+    await act(async () => {});
+    expect(fetchMock).toHaveBeenCalled();
+    expect(screen.queryAllByTestId("premium-wall")).toHaveLength(0);
+    expect(screen.queryAllByTestId("lock-overlay").map((el) => el.getAttribute("data-state"))).toEqual(["COMING_SOON"]);
   });
 });

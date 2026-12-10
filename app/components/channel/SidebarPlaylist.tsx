@@ -10,6 +10,7 @@ import { PublicVideoDTO } from "@/app/types/video";
 import { useAuth } from "@/lib/auth/react";
 import { useEffect, useRef, useState } from "react";
 import AccessLockOverlay from "../AccessLockOverlay";
+import { PremiumWallTile } from "../PremiumWallTile"; // patron zone
 import { PremiumThumbBadge } from "../premium-pass/PremiumBadge"; // patron zone (docs/architecture/patron-zone.md)
 import { getVideoDisplayTitle } from "@/lib/video-title-overrides";
 import { NajsIcon } from "../najs/primitives";
@@ -24,7 +25,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isUpcomingPremiere } from "@/lib/premiere";
 import { usePremiereClock } from "@/lib/hooks/usePremiereClock";
 import { useRenderClock } from "../RenderClock";
-import { isGuestWallTile } from "./sidebar-guest-wall";
+import { isGuestWallTile, isPremiumWallTile } from "./sidebar-guest-wall";
+import { usePassActivated } from "../premium-pass/pass-activation";
 import {
   acquireSidebarLayout,
   fetchSidebarSectionPage,
@@ -91,6 +93,13 @@ export function SidebarPlaylist({
     layoutViewerKeyRef.current = null;
   }, [premiereNowMs]);
 
+  // patron zone: right after a Premium purchase the walls must go without a reload.
+  const [passVersion, setPassVersion] = useState(0);
+  usePassActivated(() => {
+    layoutViewerKeyRef.current = null;
+    setPassVersion((version) => version + 1);
+  });
+
   useEffect(() => {
     if (!authLoaded) return;
 
@@ -124,7 +133,7 @@ export function SidebarPlaylist({
       cancelled = true;
       releaseSidebarLayout(viewerKey, request);
     };
-  }, [authLoaded, authUserId, isSignedIn, premiereNowMs]);
+  }, [authLoaded, authUserId, isSignedIn, premiereNowMs, passVersion]);
 
   // "More": the next page of one section is appended to what is on screen (same order, no repeats). A layout that
   // was replaced meanwhile (sign-in, a premiere reached) is not touched by a page that was asked for the old one.
@@ -186,9 +195,14 @@ export function SidebarPlaylist({
     // A guest never sees the real thumbnail of anything but a PUBLIC, non-premium video: "Dla zalogowanych",
     // "Premium" and "Już wkrótce" show the sign-in wall whether or not the tile is the selected one (sidebar-playlist-sections.ts).
     const guestWall = isGuestWallTile(isSignedIn === true, { tier: video.tier, premium, isUpcoming });
+    // A signed-in viewer without Premium sees the peeking-eyes wall on Premium videos and on a Premium premiere.
+    const premiumWall = isPremiumWallTile(isSignedIn === true, video);
+    const walled = guestWall || premiumWall;
     const lockState = guestWall
       ? "LOGIN_REQUIRED"
-      : isUpcoming
+      : premiumWall
+        ? null
+        : isUpcoming
         ? "COMING_SOON"
         : !hasAccess && !premium ? "LOGIN_REQUIRED" : null;
     // Intent (pointer over the tile, touch on it, keyboard focus) warms what a click will need:
@@ -248,7 +262,7 @@ export function SidebarPlaylist({
             />
           )}
           <div className="w-[130px] h-[73px] shrink-0 rounded-[12px] bg-black relative overflow-hidden group/thumb lg:w-[135px] lg:h-[76px] xl:w-[145px] xl:h-[82px]">
-              {video.thumbnailUrl && !guestWall ? (
+              {video.thumbnailUrl && !walled ? (
                 <Image
                   src={video.thumbnailUrl}
                   alt=""
@@ -262,6 +276,14 @@ export function SidebarPlaylist({
                 </div>
               )}
 
+              {premiumWall && (
+                <div className="pointer-events-none">
+                  <div className="absolute inset-0 z-20">
+                    <PremiumWallTile />
+                  </div>
+                </div>
+              )}
+
               {lockState && (
                 <div className="pointer-events-none">
                   <div className="absolute inset-0 z-20">
@@ -270,9 +292,9 @@ export function SidebarPlaylist({
                 </div>
               )}
 
-              {/* The guest's wall stays bare: no PREMIUM plate over it. */}
-              {premium && !isUpcoming && !guestWall && <PremiumThumbBadge locked={!hasAccess} />}
-              {video.duration && !lockState && (
+              {/* The guest's sign-in wall stays bare; the peeking-eyes wall carries the PREMIUM plate, a premiere too. */}
+              {(premiumWall || (premium && !isUpcoming && !guestWall)) && <PremiumThumbBadge locked={!premiumWall && !hasAccess} />}
+              {video.duration && !lockState && !premiumWall && (
                 <div className="absolute bottom-[5px] right-[5px] bg-black/80 text-white text-[10px] font-bold px-[5px] py-0.5 rounded-[4px] z-30 pointer-events-none font-mono">
                   {video.duration}
                 </div>

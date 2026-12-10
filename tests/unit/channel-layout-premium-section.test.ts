@@ -32,8 +32,15 @@ describe('ChannelLayoutService PREMIUM section', () => {
     ]);
   });
 
+  const listedSlugs = ['prem', 'prem-public-tier', 'soon'];
   const withPass = (hasActivePass: boolean) =>
-    premiumPassViewerFacts.mockResolvedValue({ isPremium: (v: { slug?: string | null }) => v.slug === 'prem' || v.slug === 'prem-public-tier', hasActivePass });
+    premiumPassViewerFacts.mockResolvedValue({
+      isPremium: (v: { slug?: string | null }) => v.slug === 'prem' || v.slug === 'prem-public-tier',
+      isListed: (v: { slug?: string | null }) => listedSlugs.includes(v.slug ?? ''),
+      hasActivePass,
+    });
+  const walled = (layout: Awaited<ReturnType<typeof layoutFor>>) =>
+    layout.sections.flatMap((s) => s.items).filter((i) => i.premiumWall).map((i) => i.id).sort();
 
   async function layoutFor(userId: string | null) {
     const { ChannelLayoutService } = await import('@/lib/modules/channel/application/channel-layout.service');
@@ -60,6 +67,23 @@ describe('ChannelLayoutService PREMIUM section', () => {
     expect(ids(layout, 'LOGGED_IN')).toEqual(['members']);
     expect(layout.sections.find((s) => s.type === 'LOGGED_IN')!.items[0]!.isLocked).toBe(false);
     expect(layout.sections.find((s) => s.type === 'PREMIUM')!.items.every((i) => i.isLocked)).toBe(true);
+  });
+
+  it('PREMIUM wall flag: signed in without a pass gets it on premium videos and the premium premiere, admin too', async () => {
+    withPass(false);
+    expect(walled(await layoutFor('user-1'))).toEqual(['prem', 'prem-public-tier', 'soon']);
+    const { ChannelLayoutService } = await import('@/lib/modules/channel/application/channel-layout.service');
+    const admin = await ChannelLayoutService.getSidebarLayout('admin-1', undefined, { isStaff: true });
+    expect(walled(admin)).toEqual(['prem', 'prem-public-tier', 'soon']);
+  });
+
+  it('PREMIUM wall flag: never for a guest (sign-in wall) or a Premium holder; the premiere stays locked', async () => {
+    withPass(false);
+    expect(walled(await layoutFor(null))).toEqual([]);
+    withPass(true);
+    const holder = await layoutFor('user-1');
+    expect(walled(holder)).toEqual([]);
+    expect(holder.sections.find((s) => s.type === 'UPCOMING')!.items[0]!.isLocked).toBe(true);
   });
 
   it('signed in with an active pass: premium videos are open', async () => {
