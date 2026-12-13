@@ -84,7 +84,12 @@
   box-shadow: 0 6px 14px -8px rgba(245, 158, 11, .9);
 }
 .badge svg { width: 11px; height: 11px; }
-.thumbBadge { position: absolute; left: 6px; top: 6px; z-index: 31; pointer-events: none; }
+/* The plate sits in the tile's corner, flush with both edges (the tile clips its top-left), outlined like the padlock. */
+.thumbBadge {
+  position: absolute; left: 0; top: 0; z-index: 31; pointer-events: none;
+  padding: 4px 8px 4px 7px; border-radius: 0 0 9px 0; box-shadow: none;
+  border-right: 1.2px solid #17161b; border-bottom: 1.2px solid #17161b;
+}
 .thumbVeil { position: absolute; inset: 0; z-index: 21; pointer-events: none; backdrop-filter: blur(8px) saturate(.9); -webkit-backdrop-filter: blur(8px) saturate(.9); background: rgba(5, 7, 13, .45); }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 8px;
