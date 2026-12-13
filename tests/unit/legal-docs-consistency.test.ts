@@ -35,7 +35,7 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
       expect(rendered, name).toContain('POLUTEK MEDIA P.S.A.');
@@ -156,7 +156,7 @@ describe('legal documents consistency', () => {
     }
   });
 
-  it('every document shows the registry line the owner chose, the WWW.POLUTEK.COM domain (the e-mail stays on pawelperfect.com)', () => {
+  it('every document shows the registry line the owner chose, the WWW.POLUTEK.COM domain (domain and e-mail: owner 2026-12-13)', () => {
     // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);

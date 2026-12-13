@@ -8,7 +8,7 @@ import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME } from '@/lib/legal/sell
  * § 1 of the Terms). Every legal document (Terms and Privacy Policy, PL and EN) names it with this one contact address.
  * Name, address and register data are edited ONLY in seller.ts.
  */
-export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
+export const LEGAL_CONTACT_EMAIL = 'support@polutek.com';
 
 export function LegalSection({ nr, title, children }: { nr: string; title: string; children: React.ReactNode }) {
   return (
@@ -80,6 +80,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
 export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
   const pl = language === 'pl';
   const data = sellerCompanyData(language);
+  const [court, ...division] = data.court.split(', ');
   return (
     <span className="my-2 block border-l-2 border-[var(--chan-ink)]/15 pl-3 text-[var(--chan-ink)]">
       <strong>{SELLER_NAME}</strong>
@@ -87,7 +88,9 @@ export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
       {SELLER_ADDRESS}
       <br />
       {pl ? 'Rejestr przedsiębiorców KRS: ' : 'Register of entrepreneurs (KRS): '}
-      {data.court}
+      {court},{' '}
+      {/* The division moves to the next line as a whole; it wraps inside only on a screen narrower than itself. */}
+      <span className="inline-block">{division.join(', ')}</span>
       <br />
       KRS {data.krs} · NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
       <br />
