@@ -32,7 +32,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 3. Co musi być prawdą przed włączeniem
 
-> **Zmiana sprzedawcy 2026-12-09.** Właściciel polecił: sprzedawcą, właścicielem serwisu i administratorem danych jest **POLUTEK MEDIA P.S.A.**, ul. Złota 7/28, 00-019 Warszawa. Dane rejestrowe w repozytorium są fikcyjne (KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał 1,00 zł) i czekają na dane z rejestru (`lib/legal/seller.ts`). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
+> **Zmiana sprzedawcy 2026-12-09.** Właściciel polecił: sprzedawcą, właścicielem serwisu i administratorem danych jest **POLUTEK MEDIA P.S.A.**, ul. Złota 7/28, 00-019 Warszawa. Dane rejestrowe w repozytorium są fikcyjne (KRS 0000000000, NIP 0000000000, REGON 000000000) i czekają na dane z rejestru (`lib/legal/seller.ts`). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
 
 **Biznes i prawo (właściciel, księgowa, prawnik)**
 - [ ] POLUTEK MEDIA P.S.A.: spółka wpisana do KRS (nazwa i adres dokładnie jak w rejestrze), są NIP, REGON, kapitał zakładowy i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`). Spółka prowadzi pełną księgowość: moduł Odoo dla JDG na ryczałcie jej nie obsłuży.
@@ -44,7 +44,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 **Dane w kodzie (dev, po wpisie spółki)**
 - [x] Nazwa i adres sprzedawcy POLUTEK MEDIA P.S.A. w jednym miejscu (`lib/legal/seller.ts`); te same dane w regulaminie, polityce prywatności i stopce maili (2026-12-09).
-- [ ] Prawdziwe KRS, NIP, REGON i kapitał w `seller.ts` zamiast zer (nowy obraz; `NEXT_PUBLIC_SELLER_NIP|KRS` w `build.env`, jeśli ustawione, mają pierwszeństwo). Zera nie liczą się jako NIP ani KRS: dopóki są, kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`), a dopisek „(dane demo)” zostaje.
+- [ ] Prawdziwe KRS, NIP i REGON w `seller.ts` zamiast zer (nowy obraz; `NEXT_PUBLIC_SELLER_NIP|KRS` w `build.env`, jeśli ustawione, mają pierwszeństwo). Zera nie liczą się jako NIP ani KRS: dopóki są, kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`), a dopisek „(dane demo)” zostaje.
 - [x] Mail „Potwierdzenie zakupu” (trwały nośnik, art. 21 u.p.k.): **zrobione** (#2136, 2026-11-26), opis w [`patron-zone.md`](../architecture/patron-zone.md), „Potwierdzenie zakupu”. Treść do akceptacji prawnika razem z regulaminem.
 - [ ] Napis o zwolnieniu z VAT („sprzedawca zwolniony z VAT”) zaakceptowany przez księgową.
 - [ ] Logotypy Visa/Mastercard (`PassTrustRow.tsx`) podmienione na oficjalne pliki od organizacji kartowych.

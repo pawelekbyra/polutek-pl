@@ -1,7 +1,7 @@
 // Shared building blocks of the legal documents (Terms and Privacy Policy, PL and EN). The documents themselves live in
 // TermsPl.tsx, TermsEn.tsx, PrivacyPl.tsx and PrivacyEn.tsx; LegalDocs.tsx is the one public entry point.
 import React from 'react';
-import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME, SELLER_SEAT } from '@/lib/legal/seller';
+import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME } from '@/lib/legal/seller';
 
 /**
  * The service is owned by the company in lib/legal/seller.ts (the same one that sells Premium; see
@@ -84,14 +84,12 @@ export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
     <span className="my-2 block border-l-2 border-[var(--chan-ink)]/15 pl-3 text-[var(--chan-ink)]">
       <strong>{SELLER_NAME}</strong>
       <br />
-      {SELLER_SEAT[language]}, {SELLER_ADDRESS}
+      {SELLER_ADDRESS}
       <br />
       {pl ? 'Rejestr przedsiębiorców KRS: ' : 'Register of entrepreneurs (KRS): '}
       {data.court}
       <br />
       KRS {data.krs} · NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
-      <br />
-      {pl ? 'Kapitał akcyjny' : 'Share capital'}: {data.shareCapital}
       <br />
       e-mail: <ContactLink />
     </span>

@@ -51,9 +51,10 @@ describe("seller name and office", () => {
     const court = "Sąd Rejonowy dla m.st. Warszawy w Warszawie, XII Wydział Gospodarczy Krajowego Rejestru Sądowego";
     for (const Doc of [RegulaminContent, PolitykaContent]) {
       const text = renderToStaticMarkup(React.createElement(Doc)).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-      for (const part of ["z siedzibą w Warszawie", court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "1,00 zł"]) expect(text).toContain(part);
+      for (const part of [court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000"]) expect(text).toContain(part);
+      for (const gone of ["z siedzibą w Warszawie", "Kapitał akcyjny"]) expect(text).not.toContain(gone);
     }
-    for (const part of [court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "kapitał akcyjny 1,00 zł"]) expect(EMAIL_IDENTITY_LINE).toContain(part);
+    for (const part of [court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000"]) expect(EMAIL_IDENTITY_LINE).toContain(part);
   });
 });
 
@@ -91,8 +92,8 @@ describe("seller registry numbers", () => {
 
   it("the identity line names the seller, the office and the register data (configured numbers replace the zeros)", () => {
     expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain(`${SELLER_NAME}, ${SELLER_ADDRESS}, Sąd Rejonowy`);
-    expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain("KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał akcyjny 1,00 zł");
-    expect(sellerIdentityLine("en", getSellerRegistry(complete))).toContain("KRS 0000123456, NIP 1234563218, REGON 000000000, share capital PLN 1.00");
+    expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain("KRS 0000000000, NIP 0000000000, REGON 000000000");
+    expect(sellerIdentityLine("en", getSellerRegistry(complete))).toContain("KRS 0000123456, NIP 1234563218, REGON 000000000");
   });
 });
 
