@@ -27,6 +27,18 @@ const ALLOW = [
 // Refused whatever the allowlist says: money, access, data, encoder, infra, build configuration. Deliberately loose
 // (a substring anywhere in the path): a harmless file with such a word in its name goes the full way, never the other way round.
 const DENY = /(prisma|migration|payment|stripe|checkout|auth|access|premium|webhook|encoder|hls|video-pipeline|secret|\.env|^deploy\/|^\.github\/|^scripts\/|^workers\/|^services\/|^apps\/|^lib\/(?!i18n\/catalog\/)|^middleware|^next\.config|dockerfile|docker-compose)/i;
+// Files that only change looks (owner decision 2026-12-13): allowed even though a word in their name is on the deny list.
+// Access is enforced on the server; these files only draw. Component tests are not part of any image.
+const VISUAL = [
+  /^app\/components\/.+\.css$/,
+  /^app\/globals\.css$/,
+  /^app\/components\/PremiumWallTile\.tsx$/,
+  /^app\/components\/premium-pass\/PremiumBadge\.tsx$/,
+  /^tests\/unit\/components\//,
+];
+// A release whose whole diff is here changes only the web app: release-build.sh then builds the app image alone.
+const WEB_ONLY = /^(app\/components\/|app\/globals\.css$|public\/|tests\/|docs\/)|\.md$/;
+export const isWebOnly = (files) => Array.isArray(files) && files.length > 0 && files.every((f) => WEB_ONLY.test(f));
 const DEPS = new Set(['package.json', 'package-lock.json']);
 
 /**
@@ -40,6 +52,7 @@ export function classifyPaths(files, { ownerApprovedDeps = false } = {}) {
     if (DEPS.has(f)) { if (!ownerApprovedDeps) refused.push({ file: f, reason: 'dependency change needs the owner approval (--owner-approved-deps)' }); continue; }
     if (f.startsWith('/') || f.split('/').includes('..')) refused.push({ file: f, reason: 'path outside the repository' });
     else if (/^docs\//.test(f) || /\.md$/.test(f)) continue; // documentation cannot change behaviour, whatever its name says
+    else if (VISUAL.some((re) => re.test(f))) continue;
     else if (DENY.test(f)) refused.push({ file: f, reason: 'touches payments, access, auth, data, encoder, infra or build configuration' });
     else if (!ALLOW.some((re) => re.test(f))) refused.push({ file: f, reason: 'not on the fast-path allowlist (app/components, app/globals.css, public, docs, tests, i18n catalog)' });
   }
@@ -125,7 +138,7 @@ export function githubCiFacts(report, { sha, tree, reportSha256, diffFiles, base
       report_sha256: reportSha256, strict: false, options: report.owner_approved_deps ? ['owner-approved-deps'] : [],
       run: { id: report.run.id, url: report.run.url },
       jobs: report.jobs.map((j) => ({ name: j.name, conclusion: j.conclusion })),
-      changed_files: diffFiles.length,
+      changed_files: diffFiles.length, web_only: isWebOnly(diffFiles),
       results: report.results, skipped: [],
     },
   };

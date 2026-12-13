@@ -168,6 +168,13 @@ if [[ "$mode" == full ]]; then
     || die "no valid local CI for this release (see above); nothing built"
   if [[ -f "$facts/override.json" ]]; then log "WARN: OVERRIDE (RB_ALLOW_NO_CI=1): released WITHOUT a valid local CI report, recorded in the manifest and ledger: $ci"
   else log "local CI: $ci"; fi
+  # Web-only release: the server-checked diff touches nothing outside the web app, so only the app image is built.
+  # Encoder, collector, admin panel and migrator keep running as they are. RB_WEB_ONLY=0 builds everything.
+  if [[ "${RB_WEB_ONLY:-1}" != "0" && -f "$facts/local-ci.json" ]] && [[ "$(jget "$(cat "$facts/local-ci.json")" 'd.web_only===true')" == "true" ]]; then
+    mode=web; admin_ref=""; refs_json="{\"app\":\"polutek-app:$tag\"}"
+    mapfile -t refs < <(jget "$refs_json" 'Object.values(d).join("\n")')
+    log "web-only change: building the app image only"
+  fi
 else
   log "probe: no local CI needed (no application code is built)"
 fi
@@ -178,7 +185,7 @@ hc gc >/dev/null || log "WARN: gc failed (continuing)"
 
 # 3. Public build args (explicit allowlist) -> build-args file for the builder.
 : > "$work/build-args"; chmod 600 "$work/build-args"
-if [[ "$mode" == full ]]; then
+if [[ "$mode" != probe ]]; then
   [[ -f "$RB_BUILD_ENV" ]] || die "missing $RB_BUILD_ENV"
   while IFS= read -r line; do
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
@@ -292,16 +299,18 @@ else
   #    deploy.sh does. The panel (Dockerfile.admin, target admin) has no build args, as in deploy-admin.sh.
   admin_build=""
   [[ -n "$admin_ref" ]] && admin_build="b admin Dockerfile.admin --target admin --label pl.pawelperfect.release.kind=admin -t polutek-admin:$tag"
+  other_builds=""
+  [[ "$mode" != web ]] && other_builds="b migrator Dockerfile --target migrator --label pl.pawelperfect.release.kind=migrator -t polutek-migrator:$tag
+    b worker Dockerfile --target worker --label pl.pawelperfect.release.kind=worker -t polutek-worker:$tag
+    b collector Dockerfile --target collector --label pl.pawelperfect.release.kind=collector -t polutek-collector:$tag
+    $admin_build"
   vm "set -e; cd /build; args=(); while IFS= read -r l; do args+=(--build-arg \"\$l\"); done < build-args
     b() { local k=\"\$1\" df=\"\$2\" t0=\$(date +%s); shift 2
       if ! timeout 45m docker build --progress=plain -f src/deploy/serwerek/\$df ${lbl[*]} \"\$@\" src > /root/build-\$k.log 2>&1; then
         tail -n 30 /root/build-\$k.log; return 1; fi
       echo \"\$k \$(( \$(date +%s) - t0 )) s\"; }
     b app Dockerfile --target runner \"\${args[@]}\" --label pl.pawelperfect.release.kind=app -t polutek-app:$tag
-    b migrator Dockerfile --target migrator --label pl.pawelperfect.release.kind=migrator -t polutek-migrator:$tag
-    b worker Dockerfile --target worker --label pl.pawelperfect.release.kind=worker -t polutek-worker:$tag
-    b collector Dockerfile --target collector --label pl.pawelperfect.release.kind=collector -t polutek-collector:$tag
-    $admin_build" 2>&1 | tail -n 40 | sed 's/^/  build: /'     || die "image build failed"
+    $other_builds" 2>&1 | tail -n 40 | sed 's/^/  build: /'     || die "image build failed"
   t_built=$(date +%s)
   log "images built in $(( t_built - t_gate )) s"
   # Long steps of the app build (BuildKit step number -> duration), for the record.
@@ -320,7 +329,7 @@ fi
 # 9. Facts from the builder.
 vm "docker image inspect ${refs[*]}" > "$facts/inspect-builder.json"
 vm "printf '{\"docker\":%s,\"buildx\":\"%s\",\"kernel\":\"%s\"}' \"\$(docker version --format json)\" \"\$(docker buildx version 2>/dev/null | head -n1)\" \"\$(uname -r)\"" > "$work/vm-versions.json"
-node_v=""; [[ "$mode" == full ]] && node_v="$(vm "docker run --rm --entrypoint node polutek-app:$tag -v" 2>/dev/null || true)"
+node_v=""; [[ "$mode" != probe ]] && node_v="$(vm "docker run --rm --entrypoint node polutek-app:$tag -v" 2>/dev/null || true)"
 
 # 10. Transfer: builder -> this server, docker save | zstd | ssh | zstd -d | docker load. Checksum on both ends.
 t_x0=$(date +%s)

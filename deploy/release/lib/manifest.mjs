@@ -72,19 +72,26 @@ export function compareImages({ refs, builder, local, sha }) {
   return { images, errors };
 }
 
+const kindsFor = (mode) => (mode === 'probe' ? PROBE_KINDS : mode === 'web' ? { app: KINDS.app } : KINDS);
+
 export function validateManifest(m) {
   const errors = [];
   if (!SCHEMAS.includes(m?.schema)) errors.push('unknown manifest schema');
   if (!SHA_RE.test(m?.revision || '')) errors.push('revision must be a full 40-char git sha');
   if (!/^[A-Za-z0-9._-]+$/.test(m?.tag || '')) errors.push('bad tag');
-  const kinds = m?.mode === 'probe' ? PROBE_KINDS : KINDS;
+  const kinds = kindsFor(m?.mode);
+  // A web-only release ships the app image alone; only the server-verified fast path may make one.
+  if (m?.mode === 'web') {
+    for (const kind of Object.keys(m.images || {})) if (kind !== 'app') errors.push(`web release must not carry image ${kind}`);
+    if (m.gates?.local_ci?.source !== GITHUB_CI_SOURCE || m.gates.local_ci.web_only !== true) errors.push('web release needs a web-only github-actions CI verdict');
+  }
   for (const kind of Object.keys(kinds)) {
     const img = m?.images?.[kind];
     if (!img) { errors.push(`image ${kind} missing`); continue; }
     if (!REF_RE.test(img.ref || '')) errors.push(`image ${kind}: bad ref`);
     if (!ID_RE.test(img.id || '')) errors.push(`image ${kind}: bad id`);
   }
-  if (m?.mode !== 'probe') {
+  if (m?.mode !== 'probe' && m?.mode !== 'web') {
     for (const [kind, k] of Object.entries(OPTIONAL_KINDS)) {
       const img = m?.images?.[kind];
       if (!img) continue;
@@ -353,7 +360,7 @@ function main() {
   }
   if (cmd === 'env') {
     const m = loadVerified(a.manifest);
-    const kinds = m.mode === 'probe' ? PROBE_KINDS : KINDS;
+    const kinds = kindsFor(m.mode);
     const lines = [`RELEASE_TAG=${m.tag}`, `RELEASE_REVISION=${m.revision}`];
     for (const [kind, k] of Object.entries(kinds)) lines.push(`${k.envVar}=${m.images[kind].ref}`);
     if (m.mode !== 'probe') for (const [kind, k] of Object.entries(OPTIONAL_KINDS)) if (m.images[kind]) lines.push(`${k.envVar}=${m.images[kind].ref}`);

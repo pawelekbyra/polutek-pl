@@ -185,6 +185,18 @@ dostępu, danych ani encodera, bramką może być zielony bieg `CI` z GitHuba dl
 budowa na maszynie, `--check`, backup + zrzut bazy, wdrożenie, health, ledger i kotwica. Wydania z migracją, płatnościami,
 dostępem, encoderem, infrastrukturą albo zmianą zależności bez zgody właściciela idą **pełną ścieżką** (lokalne CI).
 
+**Jedno polecenie** (od 2026-12-13): `scripts/ops/ship.sh <numer PR>` scala PR, czeka na CI na `main` (jedyny przebieg
+testów; czerwony = nic nie wdrożone), robi raport, buduje i wdraża.
+
+**Pliki czysto wyglądowe** przechodzą szybką ścieżką mimo słów z listy zakazanych w nazwie: CSS w `app/components/**`,
+`PremiumWallTile.tsx`, `premium-pass/PremiumBadge.tsx` i `tests/unit/components/**` (decyzja właściciela; dostęp
+egzekwuje serwer, te pliki tylko rysują).
+
+**Wydanie „web-only”:** gdy cała różnica mieści się w `app/components/**`, `app/globals.css`, `public/**`, `tests/**`,
+`docs/**` i `*.md`, maszyna buduje tylko obraz aplikacji. Manifest ma `mode: "web"` i jeden obraz; `release-deploy.sh` nie
+uruchamia migracji i nie rusza encodera, kolektora ani panelu. Rollback z takiego wydania też ich nie cofa. `RB_WEB_ONLY=0`
+wymusza pełną budowę.
+
 Raport nie jest podróbką lokalnego CI: ma `source: "github-actions"`, id i adres biegu, joby z wynikami, commit bazowy
 (to, co działa na produkcji) i pełną listę zmienionych plików. Robi go skrypt, który **odmawia**, gdy cokolwiek się nie zgadza:
 
