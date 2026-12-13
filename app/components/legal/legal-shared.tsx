@@ -93,8 +93,6 @@ export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
       <span className="inline-block">{division.join(', ')}</span>
       <br />
       KRS {data.krs} · NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
-      <br />
-      e-mail: <ContactLink />
     </span>
   );
 }
