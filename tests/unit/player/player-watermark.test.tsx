@@ -155,7 +155,7 @@ describe("PlayerWatermark in PolutekControls", () => {
     it("stands still in the top-right corner: no transform, no transition, no state-dependent rule", () => {
       const r = rule("  .pp-wm");
       expect(r).toContain("top: calc(var(--pp-wm-inset-top) - var(--pp-wm-font) * .15);");
-      expect(r).toContain("right: calc(var(--pp-wm-inset-right) - var(--pp-wm-font) * .14);");
+      expect(r).toContain("right: calc(var(--pp-wm-inset-right) - var(--pp-wm-font) * .1 - var(--pp-wm-track));");
       expect(r).not.toMatch(/\sbottom:|\stransform:|transition/); // text-transform:uppercase is fine
       expect(css).not.toMatch(/mc-controls--visible[^{]*\.pp-wm/);
       expect(css).not.toMatch(/--pp-wm-(fit|gap|icon|descent|right)/);
