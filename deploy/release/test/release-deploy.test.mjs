@@ -177,12 +177,13 @@ test('relative manifest path is resolved against the current directory, not APP_
 
 // A release as release-build.sh leaves it: manifest (schema /2, with proof) + sidecar, recorded in the ledger
 // ($RB_HOME/ledger.jsonl) unless { record: false }.
-function makeManifest(sb, tag, appRef, { record = true, admin = '', override = null } = {}) {
-  const refs = { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1', ...(admin ? { admin } : {}) };
+function makeManifest(sb, tag, appRef, { record = true, admin = '', override = null, web = false } = {}) {
+  const refs = web ? { app: appRef } : { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1', ...(admin ? { admin } : {}) };
   const inspect = Object.values(refs).map((ref, i) => ({ Id: `sha256:${String(i + 1).repeat(64)}`, RepoTags: [ref],
     Config: { Labels: { 'org.opencontainers.image.revision': REV } }, RootFS: { Layers: [] } }));
   const facts = path.join(sb.dir, `facts-${tag}`); mkdirSync(facts);
-  writeFileSync(path.join(facts, 'meta.json'), JSON.stringify({ tag, revision: REV, mode: 'full', refs }));
+  writeFileSync(path.join(facts, 'meta.json'), JSON.stringify({ tag, revision: REV, mode: web ? 'web' : 'full', refs }));
+  if (web) writeFileSync(path.join(facts, 'local-ci.json'), JSON.stringify({ ok: true, source: 'github-actions', web_only: true, base: 'b'.repeat(40), results: [1], run: { url: 'x' } }));
   writeFileSync(path.join(facts, 'inspect-builder.json'), JSON.stringify(inspect));
   writeFileSync(path.join(facts, 'inspect-server.json'), JSON.stringify(inspect));
   writeFileSync(path.join(facts, 'source.json'), JSON.stringify({ files: 1, archive_sha256: 'a'.repeat(64), git_archive: REV }));
@@ -879,5 +880,21 @@ test('release-build.sh RB_ALLOW_NO_CI=1: needs a reason; then the override is lo
     assert.match(r.out, /HETZNER_API_TOKEN not found/);
     r = build(sb, {}, ['main', '--probe']);
     assert.match(r.out, /probe: no local CI needed/);
+  } finally { done(sb); }
+});
+
+test('web-only release: only the app is restarted, no migrations, encoder and collector state untouched', { skip }, () => {
+  const base = `app:${'b'.repeat(8)}-b1`;
+  const sb = sandbox({ images: ['app:new', base, 'wrk:0', 'col:0'], healthy: ['app:new', base], running: base,
+    state: { '.current-image': base, '.current-worker-image': 'wrk:0', '.current-collector-image': 'col:0', '.current-migrator-image': 'mig:0' } });
+  try {
+    const m = makeManifest(sb, 'web1', 'app:new', { web: true });
+    const r = run(sb, [m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /web-only release: no migrations/);
+    assert.equal(r.rd('.current-worker-image'), 'wrk:0');
+    assert.equal(r.rd('.current-migrator-image'), 'mig:0');
+    assert.match(r.rd('.env'), /^ENCODER_IMAGE=wrk:0$/m);
+    assert.doesNotMatch(r.fk('compose-other'), /migrat|encoder|collector/);
   } finally { done(sb); }
 });

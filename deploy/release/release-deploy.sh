@@ -194,6 +194,7 @@ point_release() {
   if [[ -n "$1" ]]; then printf '%s' "$1" > "$RB_HOME/.current-release"; else rm -f "$RB_HOME/.current-release"; fi
   return 0
 }
+manifest_mode() { node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1])).mode||""))}catch{}' "$1" 2>/dev/null || true; }
 release_of() { node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));process.stdout.write(m.tag)' "$1"; }
 
 # Ledger line for what went live; best effort (never fails a deploy or a rollback that already happened).
@@ -238,6 +239,11 @@ if [[ "$arg1" == --sync-env ]]; then summary="sync-env"; write_env; exit 0; fi
 # ---------- --rollback ----------
 if [[ "$arg1" == --rollback ]]; then
   target="${arg2:-$(cat "$RB_HOME/.previous-release" 2>/dev/null || true)}"
+  # A web-only release never touched encoder / collector: rolling back from or to one leaves them alone.
+  web_rollback=0
+  for m in "$target" "$(cat "$RB_HOME/.current-release" 2>/dev/null || true)"; do
+    [[ -n "$m" && "$(manifest_mode "$m")" == web ]] && web_rollback=1
+  done
   if [[ -n "$target" && -f "$target" ]]; then
     eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$target" 2>/dev/null || true)"
     # A changed or missing manifest never blocks a rollback: fall back to the refs it names / to the state files.
@@ -247,6 +253,7 @@ if [[ "$arg1" == --rollback ]]; then
     fi
   fi
   APP_IMAGE="${APP_IMAGE:-$(cat .previous-image 2>/dev/null || true)}"
+  if (( web_rollback )); then ENCODER_IMAGE="${ENCODER_IMAGE:-$(cat .current-worker-image 2>/dev/null || true)}"; COLLECTOR_IMAGE="${COLLECTOR_IMAGE:-$(cat .current-collector-image 2>/dev/null || true)}"; fi
   ENCODER_IMAGE="${ENCODER_IMAGE:-$(cat .previous-worker-image 2>/dev/null || true)}"
   COLLECTOR_IMAGE="${COLLECTOR_IMAGE:-$(cat .previous-collector-image 2>/dev/null || true)}"
   [[ -n "$APP_IMAGE" ]] || die "nothing to roll back to (no previous release, no .previous-image)"
@@ -304,7 +311,8 @@ case "$arc" in
   *) log "WARN: $anchor_msg"; warnings+=("ledger anchor") ;;
 esac
 eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$manifest")"
-[[ -n "${APP_IMAGE:-}" && -n "${MIGRATOR_IMAGE:-}" ]] || die "manifest is not an app release (probe?)"
+rel_mode="$(manifest_mode "$manifest")"
+[[ -n "${APP_IMAGE:-}" && ( -n "${MIGRATOR_IMAGE:-}" || "$rel_mode" == web ) ]] || die "manifest is not an app release (probe?)"
 summary="$RELEASE_TAG ($RELEASE_REVISION)"
 prev_image="$(cat .current-image 2>/dev/null || true)"
 log "release $summary verified; running now: ${prev_image:-none}"
@@ -316,9 +324,12 @@ if [[ -n "$ci_base" && "${prev_image:-}" != *":${ci_base:0:8}-"* ]]; then
 fi
 
 # 3. Pending migrations (read-only).
+if [[ "$rel_mode" == web ]]; then log "web-only release: no migrations (none in the diff); encoder, collector and panel keep running"
+else
 log "migration status:"
 status_out="$(MIGRATOR_IMAGE="$MIGRATOR_IMAGE" docker compose --profile tools run --rm -T migrate npx prisma migrate status 2>&1 || true)"
 sed 's/^/  /' <<<"$status_out" | grep -vE 'DATABASE_URL|postgres(ql)?://' | tail -n 25
+fi
 if [[ "$mode" == --check ]]; then summary="check $summary"; log "CHECK ONLY: nothing changed${warnings:+ (warnings: ${warnings[*]})}"; exit 0; fi
 
 # 4. Backups: full nightly-style backup (offsite, encrypted) + quick local pre-deploy dump for this release.
@@ -339,9 +350,11 @@ if [[ "${RD_DRAIN_ENCODER:-0}" == 1 ]]; then
   log "stopping encoder before migrations (running job goes back to the queue)"
   docker compose stop encoder || warnings+=("encoder stop failed")
 fi
+if [[ "$rel_mode" != web ]]; then
 log "prisma migrate deploy ($MIGRATOR_IMAGE)"
 MIGRATOR_IMAGE="$MIGRATOR_IMAGE" docker compose --profile tools run --rm -T migrate \
   || die "migration failed; app NOT restarted (still on ${prev_image:-none}); dump: $dump"
+fi
 
 # 6. App, health, automatic rollback (always allowed).
 log "starting app on $APP_IMAGE"
@@ -354,12 +367,14 @@ if ! { start_app "$APP_IMAGE" && wait_healthy "$APP_IMAGE"; }; then
   die "release $RELEASE_TAG FAILED and no previous image is healthy: SITE DOWN; emergency path: ./deploy.sh <tag>"
 fi
 promote "" "$APP_IMAGE"
+if [[ "$rel_mode" != web ]]; then
 printf '%s' "$MIGRATOR_IMAGE" > .current-migrator-image
 rc=0; start_optional encoder ENCODER_IMAGE worker.env "$ENCODER_IMAGE" || rc=$?
 (( rc == 1 )) && warnings+=("encoder not running") || promote -worker "$ENCODER_IMAGE"
 rc=0; start_optional collector COLLECTOR_IMAGE collector.env "$COLLECTOR_IMAGE" || rc=$?
 (( rc == 1 )) && warnings+=("collector not running") || promote -collector "$COLLECTOR_IMAGE"
 deploy_panel "${ADMIN_IMAGE:-}" || warnings+=("panel not updated")
+fi
 readiness_check
 write_env
 point_release "$manifest"
