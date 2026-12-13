@@ -8,7 +8,7 @@ export function PrivacyContentEn() {
     <div className="space-y-10">
       <LegalSection nr="1" title="Controller and contact">
         <p>
-          The controller of your personal data is the Service Provider, which runs the website WWW.POLUTEK.COM
+          The controller of your personal data is the Service Provider, which runs the website WWW.PAWELPERFECT.COM
           (the “Service”):
           <ProviderBlock language="en" />
         </p>

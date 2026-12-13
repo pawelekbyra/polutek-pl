@@ -15,8 +15,8 @@ export const dynamic = 'force-static';
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Polityka prywatności WWW.POLUTEK.COM',
-  description: 'Polityka prywatności serwisu WWW.POLUTEK.COM: jakie dane zbieramy, po co i jakie masz prawa.',
+  title: 'Polityka prywatności WWW.PAWELPERFECT.COM',
+  description: 'Polityka prywatności serwisu WWW.PAWELPERFECT.COM: jakie dane zbieramy, po co i jakie masz prawa.',
   alternates: getLocaleAlternates('pl', 'privacy', { baseUrl: getBaseUrl() }),
 };
 
@@ -28,7 +28,7 @@ export default async function PolitykaPrywatnosciPage(props: { params: Promise<{
       <Navbar />
       <main id="main" tabIndex={-1} lang="pl" className="mx-auto max-w-3xl px-4 py-16 focus:outline-none">
         <header className="mb-10 border-b-2 border-[var(--chan-ink)]/10 pb-8">
-          <h1 className="text-[clamp(1.25rem,5.4vw,1.875rem)] font-black uppercase tracking-tighter [overflow-wrap:anywhere]">Polityka prywatności WWW.POLUTEK.COM</h1>
+          <h1 className="text-[clamp(1.25rem,5.4vw,1.875rem)] font-black uppercase tracking-tighter [overflow-wrap:anywhere]">Polityka prywatności WWW.PAWELPERFECT.COM</h1>
           <p className="mt-2 text-sm text-[var(--chan-muted)]">{LEGAL_EFFECTIVE_DATE}</p>
         </header>
 
