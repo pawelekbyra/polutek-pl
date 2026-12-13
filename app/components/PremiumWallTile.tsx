@@ -6,12 +6,13 @@ import React from "react";
 import { useLanguage } from "./LanguageContext";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 
-// The whole wall is one drawing, so it scales with the tile. Units are the pixels of the 145x82 desktop tile; one
-// brick is centred, behind the padlock.
+// The whole wall is one drawing, so it scales with the tile. Units are the pixels of the 145x82 desktop tile. The rows
+// sit 8 units below the middle, so that no joint runs along the bottom edge of the PREMIUM plate (it looked like a
+// thicker outline); the row behind the shackle has no upright joint in the middle.
 const WIDTH = 145;
 const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
-const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 };
+const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 + 8 };
 const MORTAR = "#454545";
 const GOLD = "#fbbf24";
 const OUTLINE = "#17161b";
@@ -23,7 +24,7 @@ function mortarPath(): string {
   for (let row = -3; row <= 3; row++) {
     const y = MIDDLE.y + row * BRICK.h;
     parts.push(`M0 ${y}H${WIDTH}`, `M0 ${y + BRICK.h}H${WIDTH}`);
-    const shift = row % 2 === 0 ? 0 : BRICK.w / 2;
+    const shift = row % 2 === 0 ? BRICK.w / 2 : 0;
     for (let col = -3; col <= 4; col++) {
       const x = MIDDLE.x + shift + col * BRICK.w;
       if (x > 0 && x < WIDTH) parts.push(`M${x} ${y}v${BRICK.h}`);
