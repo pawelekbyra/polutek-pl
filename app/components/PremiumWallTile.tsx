@@ -1,8 +1,8 @@
 "use client";
 // patron zone (docs/architecture/patron-zone.md): the thumbnail of a Premium video (or Premium premiere) for a
-// signed-in viewer without Premium. A whole brick wall with a gold padlock, no words: the PREMIUM plate on the tile
+// signed-in viewer without Premium. A whole brick wall with a gold padlock (dark outline), no words: the PREMIUM plate on the tile
 // says the rest. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
-import React, { useId } from "react";
+import React from "react";
 import { useLanguage } from "./LanguageContext";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 
@@ -13,7 +13,9 @@ const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
 const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 };
 const MORTAR = "#454545";
-const KEYHOLE = "#5a3d00";
+const GOLD = "#fbbf24";
+const OUTLINE = "#17161b";
+const SHACKLE = "M-7.5 -2V-10a7.5 7.5 0 0 1 15 0V-2";
 
 /** Horizontal joints, then the vertical joints of every row (every other row is shifted by half a brick). */
 function mortarPath(): string {
@@ -33,8 +35,6 @@ const MORTAR_PATH = mortarPath();
 
 export function PremiumWallTile() {
   const { tx } = useLanguage();
-  // one gradient per tile: a shared id would point into another (possibly hidden) tile
-  const gold = `premium-gold-${useId().replace(/:/g, "")}`;
   return (
     <PlayerStateFrame fill className="rounded-md">
       <svg
@@ -47,19 +47,12 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* padlock centred on the tile: glossy gold shackle, body, keyhole */}
-        <defs>
-          <linearGradient id={gold} gradientUnits="userSpaceOnUse" x1="-13" y1="-16" x2="13" y2="17">
-            <stop offset="0" stopColor="#ffe9a3" />
-            <stop offset="0.45" stopColor="#f5bd1f" />
-            <stop offset="1" stopColor="#b97d00" />
-          </linearGradient>
-        </defs>
-        <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2})`}>
-          <path d="M-8 -2V-8a8 8 0 0 1 16 0V-2" fill="none" stroke={`url(#${gold})`} strokeWidth="4" strokeLinecap="round" />
-          <rect x="-13" y="-4" width="26" height="21" rx="6" fill={`url(#${gold})`} />
-          <circle cx="0" cy="5" r="3" fill={KEYHOLE} />
-          <rect x="-1.2" y="6" width="2.4" height="6" rx="1.2" fill={KEYHOLE} />
+        {/* padlock in the colour of the PREMIUM plate with a dark outline, a little below the middle to clear the plate */}
+        <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2 + 2})`}>
+          <path d={SHACKLE} fill="none" stroke={OUTLINE} strokeWidth="6.4" />
+          <path d={SHACKLE} fill="none" stroke={GOLD} strokeWidth="2.8" />
+          <rect x="-13" y="-4" width="26" height="22" rx="5" fill={GOLD} stroke={OUTLINE} strokeWidth="2" />
+          <path d="M0 2.2a3 3 0 0 1 1.5 5.6l.9 5h-4.8l.9-5A3 3 0 0 1 0 2.2z" fill={OUTLINE} />
         </g>
       </svg>
     </PlayerStateFrame>
