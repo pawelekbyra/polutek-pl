@@ -32,10 +32,10 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 
 ## 3. Co musi być prawdą przed włączeniem
 
-> **Zmiana sprzedawcy 2026-12-09.** Właściciel polecił: sprzedawcą, właścicielem serwisu i administratorem danych jest **POLUTEK sp. z o.o.**, ul. Złota 7/28, 00-019 Warszawa. Dane rejestrowe w repozytorium są fikcyjne (KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał 5 000,00 zł) i czekają na dane z rejestru (`lib/legal/seller.ts`). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
+> **Zmiana sprzedawcy 2026-12-09.** Właściciel polecił: sprzedawcą, właścicielem serwisu i administratorem danych jest **POLUTEK MEDIA P.S.A.**, ul. Złota 7/28, 00-019 Warszawa. Dane rejestrowe w repozytorium są fikcyjne (KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał 1,00 zł) i czekają na dane z rejestru (`lib/legal/seller.ts`). Punkty niżej mówiące o JDG czytać jako „spółka”; do ustalenia z księgową i prawnikiem, czy napiwki (konto Stripe osoby fizycznej) przechodzą na spółkę.
 
 **Biznes i prawo (właściciel, księgowa, prawnik)**
-- [ ] POLUTEK sp. z o.o.: spółka wpisana do KRS (nazwa i adres dokładnie jak w rejestrze), są NIP, REGON, kapitał zakładowy i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`). Spółka prowadzi pełną księgowość: moduł Odoo dla JDG na ryczałcie jej nie obsłuży.
+- [ ] POLUTEK MEDIA P.S.A.: spółka wpisana do KRS (nazwa i adres dokładnie jak w rejestrze), są NIP, REGON, kapitał zakładowy i rachunek bankowy spółki. Status VAT spółki potwierdzony (zwolnienie podmiotowe albo czynny VAT; `VAT_STATUS`). Spółka prowadzi pełną księgowość: moduł Odoo dla JDG na ryczałcie jej nie obsłuży.
 - [ ] ~~JDG zarejestrowana (CEIDG, start 2027-01-01), jest NIP i adres do doręczeń.~~ Zastąpione wierszem wyżej (decyzja 2026-12-04), chyba że JDG zostaje dla napiwków.
 - [ ] Księgowa potwierdza: zwolnienie podmiotowe z VAT dla tej usługi (art. 113), sprzedaż do klientów z UE w EUR/GBP/CHF/USD (próg 10 000 EUR, potem VAT kraju klienta/OSS), zwolnienie z kasy fiskalnej przy płatności przez operatora, ewidencja przychodów, faktury na żądanie (Odoo) i ewentualnie KSeF.
 - [x] Zasady Premium w Regulaminie serwisu (rozdz. III–IV, tekst właściciela z 2026-12-07); `/regulamin-premium` to już tylko skrót „Premium: najważniejsze zasady” (`PassTermsContent.tsx`); polityka prywatności przepisana; `LEGAL_DOCUMENTS_VERSION = 2026-12-09`, `PASS_TERMS_VERSION = patron-2026-12-09`. Zostaje: przegląd prawnika i funkcje, które Regulamin obiecuje, a których jeszcze nie ma (lista w opisie PR „feat(legal): nowy Regulamin…”).
@@ -43,7 +43,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 - [ ] Decyzja o zwrotach (np. zwrot na prośbę w 14 dni, jeśli klient nie oglądał) wpisana do regulaminu.
 
 **Dane w kodzie (dev, po wpisie spółki)**
-- [x] Nazwa i adres sprzedawcy POLUTEK sp. z o.o. w jednym miejscu (`lib/legal/seller.ts`); te same dane w regulaminie, polityce prywatności i stopce maili (2026-12-09).
+- [x] Nazwa i adres sprzedawcy POLUTEK MEDIA P.S.A. w jednym miejscu (`lib/legal/seller.ts`); te same dane w regulaminie, polityce prywatności i stopce maili (2026-12-09).
 - [ ] Prawdziwe KRS, NIP, REGON i kapitał w `seller.ts` zamiast zer (nowy obraz; `NEXT_PUBLIC_SELLER_NIP|KRS` w `build.env`, jeśli ustawione, mają pierwszeństwo). Zera nie liczą się jako NIP ani KRS: dopóki są, kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`), a dopisek „(dane demo)” zostaje.
 - [x] Mail „Potwierdzenie zakupu” (trwały nośnik, art. 21 u.p.k.): **zrobione** (#2136, 2026-11-26), opis w [`patron-zone.md`](../architecture/patron-zone.md), „Potwierdzenie zakupu”. Treść do akceptacji prawnika razem z regulaminem.
 - [ ] Napis o zwolnieniu z VAT („sprzedawca zwolniony z VAT”) zaakceptowany przez księgową.
@@ -51,7 +51,7 @@ Szczegóły działania: [`../architecture/patron-zone.md`](../architecture/patro
 - [ ] Testowe wiersze dostępu (DEMO i z kluczy testowych) usunięte z produkcji albo świadomie zostawione.
 
 **Stripe (właściciel, w panelu)**
-- [ ] Konto Stripe dla POLUTEK sp. z o.o.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: dane rejestrowe i podatkowe spółki, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa POLUTEK sp. z o.o., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
+- [ ] Konto Stripe dla POLUTEK MEDIA P.S.A.: dzisiejsze konto jest `individual` (osoba fizyczna); zmiana typu podmiotu w istniejącym koncie zwykle nie jest możliwa, więc najpewniej nowe konto (typ `company`, weryfikacja KYB: dane rejestrowe i podatkowe spółki, adres, członkowie zarządu, beneficjenci rzeczywiści, rachunek spółki) i klucze do zestawu `premium` (wariant B niżej). Profil: nazwa POLUTEK MEDIA P.S.A., strona `www.pawelperfect.com`, opis na wyciągu bez literówki, MCC dla treści cyfrowych (np. 5815), opis działalności „sprzedaż dostępu do filmów”.
 - [ ] Webhook live: dodać brakujące zdarzenia `payment_intent.canceled`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.updated`.
 - [ ] Metody: BLIK i P24 aktywne (są); sprawdzić w ustawieniach metod, że są włączone dla domyślnej konfiguracji; domena `www.pawelperfect.com` zarejestrowana dla Apple Pay.
 - [ ] Potwierdzenia e-mail Stripe dla klientów: włączone albo świadomie wyłączone (jeśli wysyłamy własny mail).
@@ -88,7 +88,7 @@ Opłaceni klienci zachowują dostęp; webhooki zwrotów i sporów działają dal
 - **Zwroty:** bez maila potwierdzającego z treścią zgody klient może odstąpić w 14 dni nawet po obejrzeniu.
 - **Spory:** przegrany spór odbiera dostęp automatycznie (działa); opłata Stripe za spór zostaje po stronie sprzedawcy. Brak `charge.dispute.updated` na live opóźnia aktualizację statusu sporu do zamknięcia.
 - **Zwroty nieudane:** bez `refund.failed` na live nieudany zwrot zobaczy dopiero cron uzgadniania.
-- **Sprzedawca:** konto Stripe jako osoba fizyczna, a sprzedaje POLUTEK sp. z o.o.: niespójność danych przy weryfikacji i fakturach, dopóki profil nie zostanie zmieniony.
+- **Sprzedawca:** konto Stripe jako osoba fizyczna, a sprzedaje POLUTEK MEDIA P.S.A.: niespójność danych przy weryfikacji i fakturach, dopóki profil nie zostanie zmieniony.
 
 ## 7. Rekomendacja terminu
 
