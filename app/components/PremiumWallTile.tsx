@@ -47,11 +47,11 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* padlock in the colour of the PREMIUM plate with a dark outline, a little below the middle to clear the plate */}
-        <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2 + 2})`}>
-          <path d={SHACKLE} fill="none" stroke={OUTLINE} strokeWidth="6.4" />
+        {/* padlock in the colour of the PREMIUM plate with a dark outline, small and a little below the middle to clear the plate */}
+        <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2 + 3}) scale(0.85)`}>
+          <path d={SHACKLE} fill="none" stroke={OUTLINE} strokeWidth="5.2" />
           <path d={SHACKLE} fill="none" stroke={GOLD} strokeWidth="2.8" />
-          <rect x="-13" y="-4" width="26" height="22" rx="5" fill={GOLD} stroke={OUTLINE} strokeWidth="2" />
+          <rect x="-13" y="-4" width="26" height="22" rx="5" fill={GOLD} stroke={OUTLINE} strokeWidth="1.3" />
           <path d="M0 2.2a3 3 0 0 1 1.5 5.6l.9 5h-4.8l.9-5A3 3 0 0 1 0 2.2z" fill={OUTLINE} />
         </g>
       </svg>
