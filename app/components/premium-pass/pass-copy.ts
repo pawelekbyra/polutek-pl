@@ -12,22 +12,22 @@ export { SELLER_NAME };
 
 /**
  * The seller shown on the seller card of the checkout (steps 1-3), in the terms and on the receipt. The name is SELLER_NAME
- * and the registered office SELLER_ADDRESS (constants); NIP and KRS come from build-time variables (NEXT_PUBLIC_SELLER_*,
- * validated in lib/legal/seller.ts) and stay null until the owner supplies them (the card then shows
+ * and the registered office SELLER_ADDRESS (constants); NIP comes from a build-time variable (NEXT_PUBLIC_SELLER_NIP,
+ * validated in lib/legal/seller.ts) and stays null until the owner supplies it (the card then shows
  * no such line). The data are edited only in seller.ts.
  */
-export const PATRON_SELLER: { name: string; nip: string | null; krs: string | null; address: string } = {
+export const PATRON_SELLER: { name: string; nip: string | null; address: string } = {
   name: SELLER_NAME,
   ...getSellerRegistry(),
 };
 
-/** The seller shown in the terms and the receipt: with the "(demo data)" suffix while NIP or KRS is still missing. */
+/** The seller shown in the terms and the receipt: with the "(demo data)" suffix while the NIP is still missing. */
 export function sellerName(tx: Tx): string {
   return isSellerComplete(PATRON_SELLER) ? PATRON_SELLER.name : tx("{0} (dane demo)", "{0} (demo data)", PATRON_SELLER.name);
 }
 
-/** The one contact address of the patron zone (owner decision 2026-10-21; address unified with LEGAL_CONTACT_EMAIL; polutek.com since 2026-12-13, the mail there works only once the domain is bought). */
-export const PATRON_SUPPORT_EMAIL = "support@polutek.com";
+/** The one contact address of the patron zone (owner decision 2026-10-21; address unified with LEGAL_CONTACT_EMAIL; polutek.com is not our domain). */
+export const PATRON_SUPPORT_EMAIL = "support@pawelperfect.com";
 
 export function sellerLine(tx: Tx): string {
   return tx("Sprzedawca: {0}", "Seller: {0}", sellerName(tx));

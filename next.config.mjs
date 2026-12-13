@@ -35,7 +35,6 @@ const nextConfig = {
     NEXT_PUBLIC_PLATFORM_VAT_STATUS: process.env.NEXT_PUBLIC_PLATFORM_VAT_STATUS || process.env.PLATFORM_VAT_STATUS || '',
     // Registry numbers of the Premium seller (lib/modules/patron-zone/domain/seller.ts): empty = not supplied yet (validated there).
     NEXT_PUBLIC_SELLER_NIP: process.env.NEXT_PUBLIC_SELLER_NIP || '',
-    NEXT_PUBLIC_SELLER_KRS: process.env.NEXT_PUBLIC_SELLER_KRS || '',
   },
   // Self-hosted container build (deploy/serwerek/Dockerfile) sets NEXT_OUTPUT=standalone.
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),

@@ -35,11 +35,11 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('POLUTEK MEDIA P.S.A.');
-      expect(rendered, name).not.toMatch(/Perfect Inc|CEIDG/);
+      expect(rendered, name).toContain('Paweł Perfect Inc.');
+      expect(rendered, name).not.toMatch(/POLUTEK MEDIA|P\.S\.A\./);
       expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
       expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
@@ -156,13 +156,13 @@ describe('legal documents consistency', () => {
     }
   });
 
-  it('every document shows the registry line the owner chose, the WWW.POLUTEK.COM domain (domain and e-mail: owner 2026-12-13)', () => {
+  it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com (owner 2026-12-13)', () => {
     // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toMatch(/KRS 0000000000 · NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
-      expect(rendered, name).toContain('WWW.POLUTEK.COM');
-      expect(rendered, name).not.toMatch(/www\.pawelperfect\.com|polutek\.pl/i);
+      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
+      expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
+      expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
     }
   });

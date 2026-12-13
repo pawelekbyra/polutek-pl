@@ -12,19 +12,18 @@ import { PassSecurityFooter } from '@/app/components/premium-pass/PassSecurityFo
 afterEach(() => {
   cleanup();
   PATRON_SELLER.nip = null;
-  PATRON_SELLER.krs = null;
 });
 
 describe('seller card', () => {
-  it('shows the NBSP-protected seller name and only the registered office while no NIP/KRS is configured', () => {
+  it('shows the NBSP-protected seller name and only the registered office while no NIP is configured', () => {
     render(<PassSellerCard tx={txFor('pl')} />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
     // The label is on its own row and the company name (bold) on the next one, so the name never breaks away from it.
     expect(card.querySelector('[class*="sellerLabel"]')?.textContent).toBe('Sprzedawca:');
-    expect(card.querySelector('b')?.textContent).toBe('POLUTEK MEDIA P.S.A.');
+    expect(card.querySelector('b')?.textContent).toBe('Paweł\u00a0Perfect\u00a0Inc.');
     expect(card).toHaveTextContent('ul. Złota 7/28, 00-019 Warszawa');
     expect(card).not.toHaveTextContent('Spółka zarejestrowana');
-    // The label span and one details line (the office only, no NIP/KRS).
+    // The label span and one details line (the office only, no NIP).
     expect(card.querySelectorAll('[class*="sellerCardText"] > span')).toHaveLength(2);
     expect(card).not.toHaveTextContent('NIP');
     expect(card).not.toHaveTextContent('KRS');
@@ -36,13 +35,15 @@ describe('seller card', () => {
     expect(screen.getByRole('region', { name: 'Sprzedawca' })).toHaveTextContent('NIP: 1234567890');
   });
 
-  it('shows the office, NIP and KRS under the name once NIP and KRS are configured', () => {
-    Object.assign(PATRON_SELLER, { nip: '1234563218', krs: '0000123456' });
+  it('shows the office and the NIP under the name once the NIP is configured, and never a KRS line', () => {
+    PATRON_SELLER.nip = '1234563218';
     render(<PassSellerCard tx={txFor('pl')} />);
-    expect(screen.getByRole('region', { name: 'Sprzedawca' })).toHaveTextContent('ul. Złota 7/28, 00-019 Warszawa, NIP: 1234563218, KRS: 0000123456');
+    expect(screen.getByRole('region', { name: 'Sprzedawca' })).toHaveTextContent('ul. Złota 7/28, 00-019 Warszawa, NIP: 1234563218');
     cleanup();
     render(<PassSellerCard tx={txFor('en')} />);
-    expect(screen.getByRole('region', { name: 'Seller' })).toHaveTextContent('Tax ID (NIP): 1234563218, Company register (KRS): 0000123456');
+    const card = screen.getByRole('region', { name: 'Seller' });
+    expect(card).toHaveTextContent('Tax ID (NIP): 1234563218');
+    expect(card).not.toHaveTextContent('KRS');
   });
 
   it('is a passive card: no button, no extra paragraph', () => {
@@ -55,7 +56,7 @@ describe('seller card', () => {
     PATRON_SELLER.nip = '1234567890';
     render(<PassSellerCard tx={txFor('pl')} compact />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
-    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: POLUTEK MEDIA P.S.A.');
+    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: Paweł Perfect Inc.');
     expect(screen.queryByRole('button')).toBeNull();
   });
 

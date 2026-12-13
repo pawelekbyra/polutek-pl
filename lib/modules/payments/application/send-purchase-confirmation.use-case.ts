@@ -88,7 +88,7 @@ export async function ensurePurchaseConfirmation(
       waiverAt: waiverAt && !Number.isNaN(waiverAt.getTime()) ? waiverAt : null,
       vatExempt: isVatExempt(),
       // Name, address and the art. 206 KSH data (lib/legal/seller.ts).
-      sellerName: sellerIdentityLine(language),
+      sellerName: sellerIdentityLine(),
       // Only keys that are recognisably Stripe TEST keys mark a test order; unknown never hides a real purchase.
       testMode: secretKeyIsLive(paymentKeySet(payment.metadata)) === false,
     };

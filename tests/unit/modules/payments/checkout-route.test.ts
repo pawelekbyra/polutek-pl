@@ -185,7 +185,6 @@ describe('Checkout API Route Response Verification', () => {
     ['the switch has another value', { TIPS_ENABLED: 'true' }],
     ['the sales gate is closed', { PLATFORM_GATE_SALES: 'off' }],
     ['the seller numbers are the placeholder zeros', { NEXT_PUBLIC_SELLER_NIP: '0000000000', NEXT_PUBLIC_SELLER_KRS: '0000000000' }],
-    ['the KRS number is missing', { NEXT_PUBLIC_SELLER_KRS: '' }],
   ])('answers 403 TIPS_DISABLED and starts nothing when %s', async (_name, env) => {
     for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
     vi.mocked(auth).mockResolvedValue({ userId: 'user_123' } as any);
