@@ -91,7 +91,7 @@ export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
       <br />
       KRS {data.krs} · NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
       <br />
-      {pl ? 'Kapitał zakładowy' : 'Share capital'}: {data.shareCapital}
+      {pl ? 'Kapitał akcyjny' : 'Share capital'}: {data.shareCapital}
       <br />
       e-mail: <ContactLink />
     </span>

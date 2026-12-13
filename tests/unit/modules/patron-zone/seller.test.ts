@@ -29,8 +29,8 @@ const complete = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18", NEXT_PUBLIC_SELLER_K
 const plain = (value: string) => value.replace(/ /g, " ");
 
 describe("seller name and office", () => {
-  it("is POLUTEK sp. z o.o. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
-    expect(SELLER_NAME).toBe("POLUTEK\u00a0sp.\u00a0z\u00a0o.o.");
+  it("is POLUTEK MEDIA P.S.A. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
+    expect(SELLER_NAME).toBe("POLUTEK\u00a0MEDIA\u00a0P.S.A.");
     expect(SELLER_ADDRESS).toBe("ul. Złota 7/28, 00-019 Warszawa");
     expect(CHECKOUT_SELLER_NAME).toBe(SELLER_NAME);
     expect(PURCHASE_CONFIRMATION_SELLER).toBe(SELLER_NAME);
@@ -51,9 +51,9 @@ describe("seller name and office", () => {
     const court = "Sąd Rejonowy dla m.st. Warszawy w Warszawie, XII Wydział Gospodarczy Krajowego Rejestru Sądowego";
     for (const Doc of [RegulaminContent, PolitykaContent]) {
       const text = renderToStaticMarkup(React.createElement(Doc)).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-      for (const part of ["z siedzibą w Warszawie", court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "5 000,00 zł"]) expect(text).toContain(part);
+      for (const part of ["z siedzibą w Warszawie", court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "1,00 zł"]) expect(text).toContain(part);
     }
-    for (const part of [court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "kapitał zakładowy 5 000,00 zł"]) expect(EMAIL_IDENTITY_LINE).toContain(part);
+    for (const part of [court, "KRS 0000000000", "NIP 0000000000", "REGON 000000000", "kapitał akcyjny 1,00 zł"]) expect(EMAIL_IDENTITY_LINE).toContain(part);
   });
 });
 
@@ -91,8 +91,8 @@ describe("seller registry numbers", () => {
 
   it("the identity line names the seller, the office and the register data (configured numbers replace the zeros)", () => {
     expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain(`${SELLER_NAME}, ${SELLER_ADDRESS}, Sąd Rejonowy`);
-    expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain("KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał zakładowy 5 000,00 zł");
-    expect(sellerIdentityLine("en", getSellerRegistry(complete))).toContain("KRS 0000123456, NIP 1234563218, REGON 000000000, share capital PLN 5,000.00");
+    expect(sellerIdentityLine("pl", getSellerRegistry({}))).toContain("KRS 0000000000, NIP 0000000000, REGON 000000000, kapitał akcyjny 1,00 zł");
+    expect(sellerIdentityLine("en", getSellerRegistry(complete))).toContain("KRS 0000123456, NIP 1234563218, REGON 000000000, share capital PLN 1.00");
   });
 });
 

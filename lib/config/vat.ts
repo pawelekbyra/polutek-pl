@@ -1,7 +1,7 @@
 /**
  * VAT status of the seller (owner decision 2026-11-02, taken for a planned sole proprietorship): EXEMPT from VAT
  * (subjective exemption up to PLN 240,000 a year), but the code stays ready for crossing the threshold. Since 2026-12-09 the
- * seller is POLUTEK sp. z o.o.: an accountant has to confirm the company's VAT status before LIVE sales.
+ * seller is POLUTEK MEDIA P.S.A.: an accountant has to confirm the company's VAT status before LIVE sales.
  *
  * - `"exempt"` (default): the checkout, terms and receipt say that the price is final and the seller is exempt from VAT.
  *   No VAT amount is shown anywhere.
