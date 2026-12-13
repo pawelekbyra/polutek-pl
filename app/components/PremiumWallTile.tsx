@@ -2,7 +2,7 @@
 // patron zone (docs/architecture/patron-zone.md): the thumbnail of a Premium video (or Premium premiere) for a
 // signed-in viewer without Premium. A whole brick wall with a gold padlock, no words: the PREMIUM plate on the tile
 // says the rest. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
-import React from "react";
+import React, { useId } from "react";
 import { useLanguage } from "./LanguageContext";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 
@@ -13,8 +13,7 @@ const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
 const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 };
 const MORTAR = "#454545";
-const GOLD = "#f2b81f";
-const GOLD_EDGE = "#8a6400";
+const KEYHOLE = "#5a3d00";
 
 /** Horizontal joints, then the vertical joints of every row (every other row is shifted by half a brick). */
 function mortarPath(): string {
@@ -34,6 +33,8 @@ const MORTAR_PATH = mortarPath();
 
 export function PremiumWallTile() {
   const { tx } = useLanguage();
+  // one gradient per tile: a shared id would point into another (possibly hidden) tile
+  const gold = `premium-gold-${useId().replace(/:/g, "")}`;
   return (
     <PlayerStateFrame fill className="rounded-md">
       <svg
@@ -46,13 +47,19 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* padlock centred on the tile: shackle, body, keyhole */}
+        {/* padlock centred on the tile: glossy gold shackle, body, keyhole */}
+        <defs>
+          <linearGradient id={gold} gradientUnits="userSpaceOnUse" x1="-13" y1="-16" x2="13" y2="17">
+            <stop offset="0" stopColor="#ffe9a3" />
+            <stop offset="0.45" stopColor="#f5bd1f" />
+            <stop offset="1" stopColor="#b97d00" />
+          </linearGradient>
+        </defs>
         <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2})`}>
-          <path d="M-7 -3V-9a7 7 0 0 1 14 0V-3" fill="none" stroke={GOLD_EDGE} strokeWidth="5.5" />
-          <path d="M-7 -3V-9a7 7 0 0 1 14 0V-3" fill="none" stroke={GOLD} strokeWidth="3.5" />
-          <rect x="-12" y="-4" width="24" height="20" rx="3.5" fill={GOLD} stroke={GOLD_EDGE} strokeWidth="1" />
-          <circle cx="0" cy="4" r="2.6" fill={GOLD_EDGE} />
-          <path d="M-1.2 5h2.4l.7 5.5h-3.8z" fill={GOLD_EDGE} />
+          <path d="M-8 -2V-8a8 8 0 0 1 16 0V-2" fill="none" stroke={`url(#${gold})`} strokeWidth="4" strokeLinecap="round" />
+          <rect x="-13" y="-4" width="26" height="21" rx="6" fill={`url(#${gold})`} />
+          <circle cx="0" cy="5" r="3" fill={KEYHOLE} />
+          <rect x="-1.2" y="6" width="2.4" height="6" rx="1.2" fill={KEYHOLE} />
         </g>
       </svg>
     </PlayerStateFrame>
