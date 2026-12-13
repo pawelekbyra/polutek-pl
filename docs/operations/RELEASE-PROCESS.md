@@ -189,7 +189,7 @@ dostępem, encoderem, infrastrukturą albo zmianą zależności bez zgody właś
 testów; czerwony = nic nie wdrożone), robi raport, buduje i wdraża.
 
 **Pliki czysto wyglądowe** przechodzą szybką ścieżką mimo słów z listy zakazanych w nazwie: CSS w `app/components/**`,
-`PremiumWallTile.tsx`, `premium-pass/PremiumBadge.tsx`, `AccessLockOverlay.tsx` i `tests/**` (decyzja właściciela; dostęp
+`PremiumWallTile.tsx`, `premium-pass/PremiumBadge.tsx` i `tests/unit/components/**` (decyzja właściciela; dostęp
 egzekwuje serwer, te pliki tylko rysują).
 
 **Wydanie „web-only”:** gdy cała różnica mieści się w `app/components/**`, `app/globals.css`, `public/**`, `tests/**`,

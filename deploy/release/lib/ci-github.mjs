@@ -28,14 +28,13 @@ const ALLOW = [
 // (a substring anywhere in the path): a harmless file with such a word in its name goes the full way, never the other way round.
 const DENY = /(prisma|migration|payment|stripe|checkout|auth|access|premium|webhook|encoder|hls|video-pipeline|secret|\.env|^deploy\/|^\.github\/|^scripts\/|^workers\/|^services\/|^apps\/|^lib\/(?!i18n\/catalog\/)|^middleware|^next\.config|dockerfile|docker-compose)/i;
 // Files that only change looks (owner decision 2026-12-13): allowed even though a word in their name is on the deny list.
-// Access is enforced on the server; these files only draw. Tests are not part of any image.
+// Access is enforced on the server; these files only draw. Component tests are not part of any image.
 const VISUAL = [
   /^app\/components\/.+\.css$/,
   /^app\/globals\.css$/,
   /^app\/components\/PremiumWallTile\.tsx$/,
   /^app\/components\/premium-pass\/PremiumBadge\.tsx$/,
-  /^app\/components\/AccessLockOverlay\.tsx$/,
-  /^tests\//,
+  /^tests\/unit\/components\//,
 ];
 // A release whose whole diff is here changes only the web app: release-build.sh then builds the app image alone.
 const WEB_ONLY = /^(app\/components\/|app\/globals\.css$|public\/|tests\/|docs\/)|\.md$/;

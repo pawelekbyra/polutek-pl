@@ -6,13 +6,13 @@ import { validateManifest } from '../lib/manifest.mjs';
 
 test('purely visual files pass the fast path although their names contain a denied word', () => {
   for (const f of ['app/components/PremiumWallTile.tsx', 'app/components/premium-pass/PremiumBadge.tsx',
-    'app/components/premium-pass/premium-pass.module.css', 'app/components/AccessLockOverlay.tsx',
+    'app/components/premium-pass/premium-pass.module.css',
     'tests/unit/components/premium-wall-tile.test.tsx']) assert.deepEqual(classifyPaths([f]), [], f);
 });
 
 test('money, access and data code still needs the full path', () => {
   for (const f of ['app/components/premium-pass/PremiumCheckout.tsx', 'lib/access/check.ts', 'app/api/webhooks/stripe/route.ts',
-    'prisma/schema.prisma', 'app/components/auth/AuthModal.tsx']) assert.equal(classifyPaths([f]).length, 1, f);
+    'prisma/schema.prisma', 'app/components/auth/AuthModal.tsx', 'app/components/AccessLockOverlay.tsx', 'tests/unit/payments/stripe-webhook.test.ts']) assert.equal(classifyPaths([f]).length, 1, f);
 });
 
 test('web-only: the whole diff stays inside the web app', () => {
