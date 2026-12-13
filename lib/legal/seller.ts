@@ -4,16 +4,15 @@
 // (app/components/premium-pass/pass-copy.ts), the purchase-confirmation email and the footer of every automatic email.
 // The NBSPs keep the name on one line.
 //
-// THE COMPANY DATA BELOW ARE NOT REAL YET: KRS, NIP and REGON are zeros and the share capital is the statutory minimum of a P.S.A.
-// (owner: zeros rather than visible placeholders). Replace them here with the data from the register. Zeros never count as
+// THE COMPANY DATA BELOW ARE NOT REAL YET: KRS, NIP and REGON are zeros
+// (owner: zeros rather than visible placeholders). The share capital is not published (owner decision 2026-12-13). Replace them here with the data from the register. Zeros never count as
 // a NIP or KRS (parseNip/parseKrs), so the seller stays "incomplete": the receipt and the Premium summary keep the
 // "(demo data)" suffix and LIVE Premium sales stay closed (SELLER_INCOMPLETE in payments-mode.ts).
 // Build-time variables NEXT_PUBLIC_SELLER_NIP / NEXT_PUBLIC_SELLER_KRS (build.env, inlined by next.config.mjs, so a change
 // needs a new image) override SELLER_NIP / SELLER_KRS when set; an INVALID value counts as missing.
 export const SELLER_NAME = "POLUTEK\u00a0MEDIA\u00a0P.S.A.";
 
-/** The registered office ("siedziba") and the address of the seller. */
-export const SELLER_SEAT = { pl: "z siedzibą w Warszawie", en: "registered office: Warsaw" } as const;
+/** The registered office and the address of the seller. */
 export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";
 
 export const SELLER_REGISTRY_COURT = {
@@ -23,7 +22,6 @@ export const SELLER_REGISTRY_COURT = {
 export const SELLER_KRS = "0000000000";
 export const SELLER_NIP = "0000000000";
 export const SELLER_REGON = "000000000";
-export const SELLER_SHARE_CAPITAL = { pl: "1,00 zł", en: "PLN 1.00" } as const;
 
 export type SellerField = "nip" | "krs";
 
@@ -73,8 +71,8 @@ export function isSellerComplete(registry: Pick<SellerRegistry, "nip" | "krs"> =
 }
 
 /**
- * The data a Polish company must publish (KSH; a P.S.A. has a "kapitał akcyjny", not a "kapitał zakładowy": a lawyer confirms before real sales) besides its name and address: registry court, KRS, NIP, REGON and
- * share capital. Used for the TEXT of documents and emails, so a missing number shows the placeholder zeros; never use it
+ * The register data published besides the name and address (a lawyer confirms the set before real sales): registry court,
+ * KRS, NIP and REGON. Used for the TEXT of documents and emails, so a missing number shows the placeholder zeros; never use it
  * to decide whether the seller is complete (that is getSellerRegistry/isSellerComplete).
  */
 export function sellerCompanyData(language: "pl" | "en", registry: Pick<SellerRegistry, "nip" | "krs"> = getSellerRegistry()) {
@@ -83,7 +81,6 @@ export function sellerCompanyData(language: "pl" | "en", registry: Pick<SellerRe
     krs: registry.krs ?? SELLER_KRS,
     nip: registry.nip ?? SELLER_NIP,
     regon: SELLER_REGON,
-    shareCapital: SELLER_SHARE_CAPITAL[language],
   };
 }
 
@@ -97,6 +94,5 @@ export function sellerIdentityLine(language: "pl" | "en" = "pl", registry: Selle
     `KRS ${data.krs}`,
     `NIP ${data.nip}`,
     `REGON ${data.regon}`,
-    `${language === "pl" ? "kapitał akcyjny" : "share capital"} ${data.shareCapital}`,
   ].join(", ");
 }

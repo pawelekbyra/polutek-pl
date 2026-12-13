@@ -156,13 +156,13 @@ describe('legal documents consistency', () => {
     }
   });
 
-  it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com', () => {
+  it('every document shows the registry line the owner chose, the WWW.POLUTEK.COM domain (the e-mail stays on pawelperfect.com)', () => {
     // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
       expect(rendered, name).toMatch(/KRS 0000000000 · NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
-      expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
-      expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
+      expect(rendered, name).toContain('WWW.POLUTEK.COM');
+      expect(rendered, name).not.toMatch(/www\.pawelperfect\.com|polutek\.pl/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
     }
   });
