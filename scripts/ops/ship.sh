@@ -33,8 +33,10 @@ tree="$(git rev-parse "$sha^{tree}")"
 scp -q "$report" "$HOST:/opt/serwerek/releases/ci-reports/$tree.json"
 say "building and deploying"
 
-ssh -o ServerAliveInterval=30 "$HOST" "SHA=$sha bash -s" <<'REMOTE'
+result="$(ssh -o ServerAliveInterval=30 "$HOST" "SHA=$sha bash -s" <<'REMOTE'
 set -euo pipefail
+# This script arrives on stdin: a command that reads stdin would swallow the rest of it and still exit 0.
+main() {
 cd /opt/serwerek/releases/tools
 out=$(deploy/release/release-build.sh "$SHA")
 pid=$(sed -n 's/.*pid \([0-9]*\)).*/\1/p' <<<"$out")
@@ -46,5 +48,11 @@ grep -E "web-only|timings" "$log" || true
 RELEASE_FOREGROUND=1 deploy/release/release-deploy.sh "$M" > /tmp/ship-deploy.log 2>&1 || { tail -30 /tmp/ship-deploy.log; exit 1; }
 tail -n 4 /tmp/ship-deploy.log
 curl -s https://www.pawelperfect.com/api/health; echo
+echo SHIPPED
+}
+main < /dev/null
 REMOTE
+)" || { echo "$result"; say "FAILED: not deployed"; exit 1; }
+echo "$result"
+[[ "$result" == *SHIPPED* ]] || { say "FAILED: the server script did not finish, check production"; exit 1; }
 say "done"
