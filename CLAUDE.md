@@ -190,7 +190,7 @@ Sekrety właściciela leżą na serwerku w `/root/.ai-secrets/`. Reguła (jedna 
 - Agent **może bez pytania używać** tokenów z `/root/.ai-secrets/` do swojej pracy: `source /root/.ai-secrets/load-secrets.sh` (ładuje zmienne do powłoki, nic nie wypisuje); z komputera właściciela: `ssh serwerek 'source /root/.ai-secrets/load-secrets.sh && <polecenie>'`.
 - **Nigdy** nie wypisuje wartości (maskuj, najwyżej długość), nie kopiuje ich na czat, do repo, dokumentacji, commitów, logów ani na obce i tymczasowe maszyny (np. maszyny budujące wydania).
 - Komputer właściciela to zaufana maszyna: ma pełną kopię (folder `KLUCZE-WSZYSTKIE-2026-12-02`) i plik `%USERPROFILE%\.ai-secrets\secrets.env` dla odprawy ([`DAILY-BRIEFING.md`](docs/operations/DAILY-BRIEFING.md)); agent na nim może z nich korzystać na tych samych zasadach.
-- Za zgodą właściciela nadal: wszystko, co rusza pieniądze (Stripe: odczyt swobodnie; zwroty, ceny, przełączenie kluczy, wypłaty tylko za zgodą), zakładanie, kasowanie i zmiany kont, rotacja sekretów. Gdzie leży komplet kluczy właściciela (folder na pulpicie, INDEKS.md, dostęp do serwera): [`START.md`](docs/operations/START.md) rozdz. 7. Publiczny adres kontaktowy: `support@pawelperfect.com`.
+- Za zgodą właściciela nadal: wszystko, co rusza pieniądze (Stripe: odczyt swobodnie; zwroty, ceny, przełączenie kluczy, wypłaty tylko za zgodą), zakładanie, kasowanie i zmiany kont, rotacja sekretów. Gdzie leży komplet kluczy właściciela (folder na pulpicie, INDEKS.md, dostęp do serwera): [`START.md`](docs/operations/START.md) rozdz. 7. Publiczny adres kontaktowy: `support@polutek.com` (od 2026-12-13; domena polutek.com jeszcze niekupiona, więc poczta tam nie dochodzi; Reply-To i helpdesk zostają na `support@pawelperfect.com`).
 
 ## 9. Jak pracować
 
