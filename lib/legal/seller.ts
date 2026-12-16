@@ -1,23 +1,20 @@
 // The seller (docs/architecture/patron-zone.md).
 // The seller of the Premium checkout AND the owner of the service / data controller, the ONE place to edit its data (owner
-// decision 2026-12-13: Paweł Perfect Inc., a sole proprietorship (JDG), so no KRS, court or share capital). Used by the Terms and the Privacy Policy (app/components/legal), the checkout
-// (app/components/premium-pass/pass-copy.ts), the purchase-confirmation email and the footer of every automatic email.
-// The NBSPs keep the name on one line.
+// decision 2026-12-16: POLUTEK MEDIA LLC, Wyoming, no street address). Used by the Terms and the Privacy Policy
+// (app/components/legal), the checkout (app/components/premium-pass/pass-copy.ts), the purchase-confirmation email and
+// the footer of every automatic email. The NBSPs keep the name on one line.
 //
-// THE COMPANY DATA BELOW ARE NOT REAL YET: NIP and REGON are zeros (owner: zeros rather than visible placeholders).
-// Replace them here with the data from CEIDG. Zeros never count as a NIP (parseNip), so the seller stays "incomplete":
-// the receipt and the Premium summary keep the "(demo data)" suffix and LIVE Premium sales stay closed
-// (SELLER_INCOMPLETE in payments-mode.ts). The build-time variable NEXT_PUBLIC_SELLER_NIP (build.env, inlined by
-// next.config.mjs, so a change needs a new image) overrides SELLER_NIP when set; an INVALID value counts as missing.
-// The legal advice to take before real sales: a JDG's name must contain the owner's name, and "Inc." reads as a
-// corporation.
-export const SELLER_NAME = "Paweł\u00a0Perfect\u00a0Inc.";
+// THE COMPANY DATA BELOW ARE PLACEHOLDERS: the company is not registered yet, Filing ID and EIN are zeros. LIVE Premium
+// sales stay closed (SELLER_INCOMPLETE in payments-mode.ts) because NEXT_PUBLIC_SELLER_NIP is unset. That guard is
+// written for a Polish NIP: rework it for the LLC's real data before real sales, do not set a NIP to get past it.
+export const SELLER_NAME = "POLUTEK\u00a0MEDIA\u00a0LLC";
 
-/** The registered office and the address of the seller. */
-export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";
+/** Where the company is registered. No street address (owner decision). */
+export const SELLER_ADDRESS = "Wyoming, USA";
 
 export const SELLER_NIP = "0000000000";
-export const SELLER_REGON = "000000000";
+export const SELLER_FILING_ID = "0000-000000000";
+export const SELLER_EIN = "00-0000000";
 
 export type SellerField = "nip";
 
@@ -58,25 +55,21 @@ export function isSellerComplete(registry: Pick<SellerRegistry, "nip"> = getSell
   return missingSellerFields(registry).length === 0;
 }
 
-/**
- * The register data published besides the name and address (a lawyer confirms the set before real sales): NIP and REGON.
- * Used for the TEXT of documents and emails, so a missing number shows the placeholder zeros; never use it to decide
- * whether the seller is complete (that is getSellerRegistry/isSellerComplete).
- */
-export function sellerCompanyData(registry: Pick<SellerRegistry, "nip"> = getSellerRegistry()) {
+/** The register data published besides the name (placeholders until the LLC exists). Text only, never the sales guard. */
+export function sellerCompanyData() {
   return {
-    nip: registry.nip ?? SELLER_NIP,
-    regon: SELLER_REGON,
+    filingId: SELLER_FILING_ID,
+    ein: SELLER_EIN,
   };
 }
 
 /** The seller in one line for durable records (purchase confirmation, email footer): name, address, then the registry data. */
 export function sellerIdentityLine(registry: SellerRegistry = getSellerRegistry()): string {
-  const data = sellerCompanyData(registry);
+  const data = sellerCompanyData();
   return [
     SELLER_NAME,
     registry.address,
-    `NIP ${data.nip}`,
-    `REGON ${data.regon}`,
+    `Wyoming Filing ID ${data.filingId}`,
+    `EIN ${data.ein}`,
   ].join(", ");
 }

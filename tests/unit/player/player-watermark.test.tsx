@@ -95,13 +95,13 @@ describe("PlayerWatermark in PolutekControls", () => {
   afterEach(() => cleanup());
 
   it("renders the untranslated address once, decorative and inert", () => {
-    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.PAWELPERFECT.COM");
+    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.POLUTEK.COM");
     for (const lang of ["pl", "en", "de"]) {
       document.documentElement.lang = lang;
       const view = render(<PolutekControls />);
       const marks = view.getAllByTestId("player-watermark");
       expect(marks).toHaveLength(1);
-      expect(marks[0].textContent).toBe("WWW.PAWELPERFECT.COM");
+      expect(marks[0].textContent).toBe("WWW.POLUTEK.COM");
       expect(marks[0].getAttribute("aria-hidden")).toBe("true");
       expect(marks[0].className).toBe("pp-wm");
       expect(marks[0].getAttribute("style")).toBeNull(); // no measured inline sizes

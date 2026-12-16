@@ -19,7 +19,7 @@ const message: PostmarkMessage = {
   subject: 'Temat',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'Feedback-ID': 'welcome:tx:pp:ppmail', 'List-Unsubscribe': '<https://x/u>' },
   tag: 'welcome',
   metadata: { app: 'pawelperfect', kind: 'welcome' },
@@ -32,7 +32,7 @@ describe('Postmark payload', () => {
   it('maps the message to the Email API: streams, no tracking, metadata, no foreign Feedback-ID', () => {
     const p = buildPostmarkPayload(message, env);
     expect(p).toMatchObject({
-      From: message.from, To: 'a@example.com', Subject: 'Temat', HtmlBody: '<p>x</p>', TextBody: 'x', ReplyTo: 'support@pawelperfect.com',
+      From: message.from, To: 'a@example.com', Subject: 'Temat', HtmlBody: '<p>x</p>', TextBody: 'x', ReplyTo: 'support@polutek.com',
       Tag: 'welcome', Metadata: { app: 'pawelperfect', kind: 'welcome' }, MessageStream: 'outbound', TrackOpens: false, TrackLinks: 'None',
     });
     expect(p.Headers).toEqual([{ Name: 'Auto-Submitted', Value: 'auto-generated' }, { Name: 'List-Unsubscribe', Value: '<https://x/u>' }]);

@@ -8,7 +8,7 @@ import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME } from '@/lib/legal/sell
  * § 1 of the Terms). Every legal document (Terms and Privacy Policy, PL and EN) names it with this one contact address.
  * Name, address and register data are edited ONLY in seller.ts.
  */
-export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
+export const LEGAL_CONTACT_EMAIL = 'support@polutek.com';
 
 export function LegalSection({ nr, title, children }: { nr: string; title: string; children: React.ReactNode }) {
   return (
@@ -78,7 +78,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
 
 /** The provider's identification block (§ 1 of the Terms, section 1 of the Privacy Policy), with the register data. */
 export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
-  const pl = language === 'pl';
+  void language;
   const data = sellerCompanyData();
   return (
     <span className="my-2 block border-l-2 border-[var(--chan-ink)]/15 pl-3 text-[var(--chan-ink)]">
@@ -86,7 +86,7 @@ export function ProviderBlock({ language }: { language: 'pl' | 'en' }) {
       <br />
       {SELLER_ADDRESS}
       <br />
-      NIP {pl ? '' : '(tax ID) '}{data.nip} · REGON {pl ? '' : '(business ID) '}{data.regon}
+      Wyoming Filing ID {data.filingId} · EIN {data.ein}
       <br />
       e-mail: <ContactLink />
     </span>

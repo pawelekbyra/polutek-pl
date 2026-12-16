@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { VOID_T, VOID_TITLE, revealAt, titleScale } from "@/app/components/preload/gate-void";
 import { WARP } from "@/app/components/preload/gate-warp-timeline";
 
-describe("the void: WWW.PAWELPERFECT.COM out of the pupil", () => {
+describe("the void: WWW.POLUTEK.COM out of the pupil", () => {
   it("lives inside the black void, between the end of the zoom and the final flash", () => {
-    expect(VOID_TITLE).toBe("WWW.PAWELPERFECT.COM");
+    expect(VOID_TITLE).toBe("WWW.POLUTEK.COM");
     expect(VOID_T.open).toBeGreaterThan(WARP.blackAt);
     expect(VOID_T.flash).toBe(WARP.flash);
   });
@@ -51,9 +51,9 @@ describe("the void: WWW.PAWELPERFECT.COM out of the pupil", () => {
 
 
 describe("the final dive", () => {
-  it("chooses between the two middle letters, the P and the E of PERFECT", async () => {
+  it("chooses between two middle letters, the L and the T of POLUTEK", async () => {
     const { AIM_CANDIDATES } = await import("@/app/components/preload/gate-void");
-    expect(AIM_CANDIDATES.map((i) => VOID_TITLE[i]).join("")).toBe("PE");
+    expect(AIM_CANDIDATES.map((i) => VOID_TITLE[i]).join("")).toBe("LT");
   });
 });
 

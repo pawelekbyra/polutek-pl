@@ -9,7 +9,7 @@ export function TermsContentEn() {
         <TermsParagraph nr={1} title="Who runs the Service">
           <ol className={OL}>
             <li>
-              The website WWW.PAWELPERFECT.COM (the “Service”) is run by:
+              The website WWW.POLUTEK.COM (the “Service”) is run by:
               <ProviderBlock language="en" />
               (the “Service Provider”).
             </li>
@@ -330,7 +330,7 @@ export function TermsContentEn() {
             The controller of personal data is the Service Provider. The details – including why and on what basis we
             process data, who we share it with, how long we keep it and what rights the User has (including the right
             to lodge a complaint with the President of UODO) – are in the Privacy Policy:{' '}
-            <SiteLink href="/en/privacy-policy">www.pawelperfect.com/en/privacy-policy</SiteLink>.
+            <SiteLink href="/en/privacy-policy">www.polutek.com/en/privacy-policy</SiteLink>.
           </p>
         </TermsParagraph>
 
@@ -361,7 +361,7 @@ export function TermsContentEn() {
           <ol className={OL}>
             <li>
               The Terms are available free of charge at{' '}
-              <SiteLink href="/en/terms">www.pawelperfect.com/en/terms</SiteLink> – you can download, save and print
+              <SiteLink href="/en/terms">www.polutek.com/en/terms</SiteLink> – you can download, save and print
               them.
             </li>
             <li>If any provision turns out to be invalid, the others remain in force.</li>

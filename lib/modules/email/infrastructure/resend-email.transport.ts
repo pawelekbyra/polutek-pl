@@ -24,7 +24,7 @@ import { getSesConfig, isSesUnavailable, sendViaSes } from "./ses-email.transpor
 export const EMAIL_SENDER_NAME = 'Pawel Perfect';
 
 /** Physical identity line under every automatic mail (same entity as the Terms and Privacy Policy, art. 206 KSH data). */
-export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} · support@pawelperfect.com`;
+export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} · support@polutek.com`;
 
 /**
  * Tag on every mail this app sends. The Resend account is shared with PP Support, and webhooks are

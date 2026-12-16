@@ -9,7 +9,7 @@ export function RegulaminContent() {
         <TermsParagraph nr={1} title="Kto prowadzi Serwis">
           <ol className={OL}>
             <li>
-              Serwis internetowy WWW.PAWELPERFECT.COM (dalej: „Serwis”) prowadzi:
+              Serwis internetowy WWW.POLUTEK.COM (dalej: „Serwis”) prowadzi:
               <ProviderBlock language="pl" />
               (dalej: „Usługodawca”).
             </li>
@@ -328,7 +328,7 @@ export function RegulaminContent() {
             Administratorem danych osobowych jest Usługodawca. Szczegóły – m.in. po co i na jakiej podstawie
             przetwarzamy dane, komu je przekazujemy, jak długo je przechowujemy i jakie prawa ma Użytkownik (w tym
             prawo skargi do Prezesa UODO) – opisuje Polityka prywatności:{' '}
-            <SiteLink href="/polityka-prywatnosci">www.pawelperfect.com/polityka-prywatnosci</SiteLink>.
+            <SiteLink href="/polityka-prywatnosci">www.polutek.com/polityka-prywatnosci</SiteLink>.
           </p>
         </TermsParagraph>
 
@@ -359,7 +359,7 @@ export function RegulaminContent() {
           <ol className={OL}>
             <li>
               Regulamin jest dostępny bezpłatnie na{' '}
-              <SiteLink href="/regulamin">www.pawelperfect.com/regulamin</SiteLink> – można go pobrać, zapisać i
+              <SiteLink href="/regulamin">www.polutek.com/regulamin</SiteLink> – można go pobrać, zapisać i
               wydrukować.
             </li>
             <li>Jeżeli któreś postanowienie okaże się nieważne, pozostałe nadal obowiązują.</li>

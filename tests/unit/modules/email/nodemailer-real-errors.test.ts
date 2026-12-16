@@ -91,7 +91,7 @@ const ownMessage = {
   subject: 'Temat z polskimi znakami: zażółć gęślą jaźń',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'List-Unsubscribe': '<https://www.pawelperfect.com/unsubscribe?t=abc>' },
   kind: 'welcome-email',
 };
