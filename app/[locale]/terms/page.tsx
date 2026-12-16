@@ -17,8 +17,8 @@ export const dynamic = 'force-static';
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Terms of Service — WWW.PAWELPERFECT.COM',
-  description: 'Terms of Service for WWW.PAWELPERFECT.COM: account and usage rules, Premium, withdrawal, complaints.',
+  title: 'Terms of Service — WWW.POLUTEK.COM',
+  description: 'Terms of Service for WWW.POLUTEK.COM: account and usage rules, Premium, withdrawal, complaints.',
   alternates: getLocaleAlternates('en', 'terms', { baseUrl: getBaseUrl() }),
 };
 
@@ -32,7 +32,7 @@ export default async function TermsPage(props: { params: Promise<{ locale: strin
       <Navbar />
       <main id="main" tabIndex={-1} lang="en" className="mx-auto max-w-3xl px-4 py-16">
         <header className="mb-10 border-b-2 border-[var(--chan-ink)]/10 pb-8">
-          <h1 className="text-[clamp(1.25rem,5.4vw,1.875rem)] font-black uppercase tracking-tighter [overflow-wrap:anywhere]">Terms of Service — WWW.PAWELPERFECT.COM</h1>
+          <h1 className="text-[clamp(1.25rem,5.4vw,1.875rem)] font-black uppercase tracking-tighter [overflow-wrap:anywhere]">Terms of Service — WWW.POLUTEK.COM</h1>
           <p className="mt-2 text-sm text-[var(--chan-muted)]">{LEGAL_EFFECTIVE_DATE_EN}</p>
           <p className="mt-1 text-sm text-[var(--chan-muted)]">
             This is a translation provided for convenience. In case of any discrepancy, the Polish-language version

@@ -51,4 +51,4 @@ export const APP_NAME = !configuredAppName || /^(www\.)?pawelperfect\.(pl|com)$/
   : configuredAppName;
 
 /** The name shown as the page title (browser tab, search, social previews): the address in lowercase (owner decision, 2026-10-11). */
-export const SITE_TITLE = APP_NAME;
+export const SITE_TITLE = 'www.polutek.com';

@@ -25,14 +25,14 @@ describe("metadata while beta", () => {
   it("gives a neutral localized title and description, and null after launch", async () => {
     expect(await getBetaSiteText("pl", false)).toBeNull();
     const pl = await getBetaSiteText("pl", true);
-    expect(pl?.title).toBe("www.pawelperfect.com");
+    expect(pl?.title).toBe("www.polutek.com");
     expect(pl?.description).toContain("w budowie");
     const en = await getBetaSiteText("en", true);
-    expect(en?.title).toBe("www.pawelperfect.com");
+    expect(en?.title).toBe("www.polutek.com");
     expect(en?.description).not.toMatch(/NIE MASZ PSYCHY/i);
     for (const locale of UI_ONLY_LOCALES) {
       const text = await getBetaSiteText(locale, true);
-      expect(text?.title).toBe("www.pawelperfect.com");
+      expect(text?.title).toBe("www.polutek.com");
       expect(text?.description).not.toBe(en?.description);
       expect(text?.title).not.toContain("{0}");
     }

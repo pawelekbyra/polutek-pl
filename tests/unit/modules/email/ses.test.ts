@@ -33,7 +33,7 @@ const message: SesMessage = {
   subject: 'Temat',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'Feedback-ID': 'welcome:tx:pp:ppmail', 'List-Unsubscribe': '<https://x/u>' },
   kind: 'welcome-email',
 };
@@ -80,7 +80,7 @@ describe('sendViaSes', () => {
     const r = await sendViaSes(message, getSesConfig(env));
     expect(r).toEqual({ ok: true, id: '0102abc-def-000000' });
     const sent = sendMail.mock.calls[0][0];
-    expect(sent).toMatchObject({ from: message.from, to: 'a@example.com', replyTo: 'support@pawelperfect.com', subject: 'Temat' });
+    expect(sent).toMatchObject({ from: message.from, to: 'a@example.com', replyTo: 'support@polutek.com', subject: 'Temat' });
     expect(sent.headers['X-SES-MESSAGE-TAGS']).toContain('kind=welcome-email');
   });
 

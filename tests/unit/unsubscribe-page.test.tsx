@@ -36,7 +36,7 @@ describe('/unsubscribe page', () => {
     const html = await render({ token: 'broken' });
     expect(html).toContain('Ten link nie działa');
     expect(html).toContain('This link does not work');
-    expect(html).toContain('mailto:support@pawelperfect.com');
+    expect(html).toContain('mailto:support@polutek.com');
     expect(html).not.toContain('<form');
     expect(userFindUnique).not.toHaveBeenCalled();
   });
