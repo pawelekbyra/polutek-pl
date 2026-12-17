@@ -680,7 +680,7 @@
        side, at least 6.5px; to the right edge: 2.3%, at least 9.5px (owner 2026-12-10: a bit more into the corner on
        phones; was 9px / 13px). The right gap stays a bit larger than the top one (rounded corner). */
     --pp-wm-font: clamp(11px, 2.5cqh, 30px);
-    --pp-wm-track: .16em;
+    --pp-wm-track: .08em;
     --pp-wm-inset-top: max(6.5px, 1.6cqmin);
     --pp-wm-inset-right: max(9.5px, 2.3cqmin);
     position:absolute; inset:0; z-index:20;

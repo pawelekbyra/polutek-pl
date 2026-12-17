@@ -9,7 +9,7 @@
  * - from 4.25   the camera travels down the tube at one constant speed (the zoom's own tempo; it
  *               never slows with the title); the tube is round and passes the screen's corners, so
  *               every edge of the screen is covered, and it runs deep, almost to a point;
- * - 5.15 – 8.40 "WWW.POLUTEK.COM" (one line) flies out of that depth and brakes to a stop in
+ * - 5.15 – 8.40 "WWW.PAWELPERFECT.COM" (one line) flies out of that depth and brakes to a stop in
  *               front of the viewer (perspective: its distance falls fast, then eases out); all the
  *               way its letters are cycling Japanese rain glyphs (the rain's own glyphs and font);
  * - 8.40 – 9.40 in place, the letters decode one by one into the address, each with a flare, and

@@ -8,7 +8,7 @@ export function PolitykaContent() {
     <div className="space-y-10">
       <LegalSection nr="1" title="Administrator i kontakt">
         <p>
-          Administratorem Twoich danych osobowych jest Usługodawca, który prowadzi serwis WWW.POLUTEK.COM
+          Administratorem Twoich danych osobowych jest Usługodawca, który prowadzi serwis WWW.PAWELPERFECT.COM
           („Serwis”):
           <ProviderBlock language="pl" />
         </p>
