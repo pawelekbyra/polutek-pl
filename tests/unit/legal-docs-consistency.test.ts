@@ -35,15 +35,15 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('POLUTEK MEDIA LLC');
-      expect(rendered, name).not.toMatch(/P\.S\.A\./);
-      expect(rendered, name).toContain('Wyoming, USA');
+      expect(rendered, name).toContain('Paweł Perfect');
+      expect(rendered, name).not.toMatch(/POLUTEK MEDIA|P\.S\.A\./);
+      expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
       expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
-      expect(rendered, name).not.toMatch(/Kutashi/);
+      expect(rendered, name).not.toMatch(/Kutashi|LLC ID|EIN\b/);
     }
   });
 
@@ -156,12 +156,13 @@ describe('legal documents consistency', () => {
     }
   });
 
-  it('every document shows the registry line the owner chose, and the WWW.POLUTEK.COM domain (owner 2026-12-16)', () => {
+  it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com (owner 2026-12-13)', () => {
     // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('Wyoming Filing ID 0000-000000000 · EIN 00-0000000');
-      expect(rendered, name).toContain('WWW.POLUTEK.COM');
+      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
+      expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
+      expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
     }
   });

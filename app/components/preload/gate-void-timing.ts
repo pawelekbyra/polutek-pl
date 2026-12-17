@@ -5,14 +5,15 @@
  */
 import { zoomProgress } from "./gate-warp-timeline";
 
-export const VOID_TITLE = "WWW.POLUTEK.COM";
+export const VOID_TITLE = "WWW.PAWELPERFECT.COM";
 
 /**
- * Candidates for the final dive: two letters with solid strokes in the middle of the title ("L" and "T" of "POLUTEK"). Aiming at the gap between letters filled the screen with black right before the white
+ * Candidates for the final dive: the two letters in the middle of the title ("P" and "E" of
+ * "PERFECT"). Aiming at the gap between letters filled the screen with black right before the white
  * flash; the dive goes into the thickest point of whichever of these lies nearest the title's centre
  * (chosen from the rendered glyphs), so the camera hardly has to move sideways.
  */
-export const AIM_CANDIDATES = [Math.floor(VOID_TITLE.length / 2) - 1, Math.floor(VOID_TITLE.length / 2) + 1] as const;
+export const AIM_CANDIDATES = [VOID_TITLE.length / 2 - 1, VOID_TITLE.length / 2] as const;
 
 /** Key moments (seconds since the click). */
 export const VOID_T = {

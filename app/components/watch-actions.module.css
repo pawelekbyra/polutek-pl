@@ -465,7 +465,7 @@
   }
 }
 
-/* Phones around 360px wide: the channel name ("Paweł Perfect Inc.") has to fit in full, so the channel row gives it the room
+/* Phones around 360px wide: the channel name ("Paweł Perfect") has to fit in full, so the channel row gives it the room
    the "..." took: a smaller gap between avatar, name and Subscribe, and a slimmer Subscribe button (about 20px in all). */
 @media (max-width: 420px) {
   .creatorStrip {

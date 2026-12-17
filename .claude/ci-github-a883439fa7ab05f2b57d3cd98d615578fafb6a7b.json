@@ -1,0 +1,78 @@
+{
+  "schema": "polutek-ci-github/1",
+  "source": "github-actions",
+  "ok": true,
+  "dirty": false,
+  "created": "2026-12-13T12:59:14.330Z",
+  "head": "9af312c8aaf341e67013eba3812fd306a7a256ad",
+  "tree": "a883439fa7ab05f2b57d3cd98d615578fafb6a7b",
+  "base": "7872a3fa5a71f994f9df2c84f1d8bac7f66291e2",
+  "owner_approved_deps": false,
+  "run": {
+    "id": 49111978051,
+    "url": "https://github.com/pawelekbyra/polutek-pl/actions/runs/49111978051",
+    "workflow": "CI",
+    "event": "push",
+    "branch": "main",
+    "head_sha": "9af312c8aaf341e67013eba3812fd306a7a256ad",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "jobs": [
+    {
+      "name": "actionlint (workflow syntax)",
+      "conclusion": "success"
+    },
+    {
+      "name": "unit (vitest)",
+      "conclusion": "success"
+    },
+    {
+      "name": "npm audit (production deps, informational)",
+      "conclusion": "success"
+    },
+    {
+      "name": "postgres (migrations + tests/postgres on PG 17)",
+      "conclusion": "success"
+    },
+    {
+      "name": "static (prisma, typecheck, lint, architecture, i18n)",
+      "conclusion": "success"
+    },
+    {
+      "name": "heavy (ffmpeg, Chromium, stack tests)",
+      "conclusion": "skipped"
+    }
+  ],
+  "required_jobs": [
+    "static",
+    "unit",
+    "postgres",
+    "actionlint"
+  ],
+  "diff": {
+    "base": "7872a3fa5a71f994f9df2c84f1d8bac7f66291e2",
+    "files": [
+      "app/components/PremiumWallTile.tsx",
+      "app/components/premium-pass/premium-pass.module.css"
+    ]
+  },
+  "results": [
+    {
+      "id": "static",
+      "status": "PASS"
+    },
+    {
+      "id": "unit",
+      "status": "PASS"
+    },
+    {
+      "id": "postgres",
+      "status": "PASS"
+    },
+    {
+      "id": "actionlint",
+      "status": "PASS"
+    }
+  ]
+}
