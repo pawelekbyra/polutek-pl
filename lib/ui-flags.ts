@@ -14,7 +14,7 @@ export const SHOW_NOTIFICATION_BELL = true;
  * The logo shown in the top bar: the blue POLUTEK wordmark with the orange play symbol in front (2026-11-02), the same wordmark
  * without the symbol, the older POLUTEK lockup with the play badge, or the original sunglasses mark.
  */
-export type BrandLogoVariant = "wordmark-blue-symbol" | "wordmark-blue-symbol-orbit" | "wordmark-blue" | "wordmark" | "glasses";
+export type BrandLogoVariant = "wordmark-com" | "wordmark-blue-symbol" | "wordmark-blue-symbol-orbit" | "wordmark-blue" | "wordmark" | "glasses";
 
 /**
  * Single switch for the header logo (one command: `npm run logo -- glasses|wordmark-blue|wordmark-blue-symbol`).
@@ -26,10 +26,11 @@ export type BrandLogoVariant = "wordmark-blue-symbol" | "wordmark-blue-symbol-or
  * All five stay in the code: "przywróć okularki" -> "glasses", "przywróć nowe logo" / "przywróć logo bez symbolu" ->
  * "wordmark-blue" (lettering only), "przywróć logo z symbolem" -> "wordmark-blue-symbol" (symbol without arcs),
  * "przywróć łuki" -> "wordmark-blue-symbol-orbit".
- * Live since 2026-11-03: "glasses" (owner: "przywróć okularki"; the symbol work was dropped, the other variants are archived here).
+ * Live since 2026-12-18: "wordmark-com" (owner: POLUTEK.COM instead of the sunglasses; `npm run logo -- glasses` brings the glasses back).
+ * Before that "glasses" since 2026-11-03 (owner: "przywróć okularki"; the symbol work was dropped, the other variants are archived here).
  * Favicon, app icons and the manifest are not affected (they stay the glasses).
  */
-export const BRAND_LOGO_VARIANT: BrandLogoVariant = "glasses";
+export const BRAND_LOGO_VARIANT: BrandLogoVariant = "wordmark-com";
 
 /**
  * The hand-written premiere note next to the logo in the top bar ("PREMIERA: 01.01.2027."; app/components/TopbarPremiere.tsx).
