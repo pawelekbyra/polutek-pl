@@ -91,7 +91,7 @@ describe("PolutekControls: quiet start", () => {
   it("hides the controls from the first frame of an autostarted video, even though the player reports them visible", () => {
     const { container } = render(<PolutekControls quietStart />);
     expect(visible(container)).toBe(false);
-    expect(container.querySelector(".pp-wm")).not.toBeNull(); // the address stays on the bottom edge
+    expect(container.querySelector(".pp-wm")).toBeNull(); // the address overlay is off (SHOW_PLAYER_WATERMARK = false)
     expect(media.hide).toHaveBeenCalledWith(0); // the player's own state follows
   });
 
