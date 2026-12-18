@@ -56,7 +56,7 @@ describe('seller card', () => {
     PATRON_SELLER.nip = '1234567890';
     render(<PassSellerCard tx={txFor('pl')} compact />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
-    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: Paweł Perfect');
+    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: Polutek sp. z o.o.');
     expect(screen.queryByRole('button')).toBeNull();
   });
 
