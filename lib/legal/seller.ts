@@ -1,7 +1,7 @@
 // The seller (docs/architecture/patron-zone.md).
 // The seller of the Premium checkout AND the owner of the service / data controller, the ONE place to edit its data (owner
-// decision 2026-12-18: Polutek sp. z o.o., ul. Złota 7/28; before that Paweł Perfect, a JDG). NOTE: the registered data of a real sp. z o.o. (KRS, court, share capital)
-// are NOT in the Terms and the Privacy Policy yet, only the name, address, NIP and REGON; the KRS variant is in git history (#2209). Used by the Terms and the Privacy Policy (app/components/legal), the checkout
+// decision 2026-12-18: POLUTEK MEDIA P.S.A., ul. Złota 7/28; before that Polutek sp. z o.o. and Paweł Perfect, a JDG). NOTE: the registered data of a real P.S.A. (KRS, court, share capital)
+// are NOT in the Terms and the Privacy Policy yet, only the name, address, NIP and REGON; the KRS variant is in git history (#2225). Used by the Terms and the Privacy Policy (app/components/legal), the checkout
 // (app/components/premium-pass/pass-copy.ts), the purchase-confirmation email and the footer of every automatic email.
 // The NBSPs keep the name on one line.
 //
@@ -11,7 +11,7 @@
 // (SELLER_INCOMPLETE in payments-mode.ts). The build-time variable NEXT_PUBLIC_SELLER_NIP (build.env, inlined by
 // next.config.mjs, so a change needs a new image) overrides SELLER_NIP when set; an INVALID value counts as missing.
 // Before real sales a lawyer confirms the name and the registry data (KRS extract).
-export const SELLER_NAME = "Polutek\u00a0sp.\u00a0z\u00a0o.o.";
+export const SELLER_NAME = "POLUTEK\u00a0MEDIA\u00a0P.S.A.";
 
 /** The registered office and the address of the seller. */
 export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";

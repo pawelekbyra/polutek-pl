@@ -9,7 +9,7 @@ import { getActorFromAuth } from "@/lib/api/auth";
 import { premiumPassFor, resolvePremiumPayments } from "@/lib/modules/patron-zone";
 import { getServerTx } from "@/lib/i18n/server-tx";
 import { getLocalizedHref, isLocale, type Locale } from "@/lib/i18n/routing";
-import { APP_NAME } from "@/lib/constants";
+import { SITE_TITLE } from "@/lib/constants";
 import { DemoRibbon } from "./DemoRibbon";
 import { PassTermsContent, passTermsTitle } from "./PassTermsContent";
 
@@ -18,7 +18,7 @@ export type PassTermsPageProps = { params: Promise<{ locale: string }> };
 export async function passTermsMetadata(props: PassTermsPageProps): Promise<Metadata> {
   const { locale: raw } = await props.params;
   const tx = await getServerTx(isLocale(raw) ? raw : "pl");
-  return { title: `${passTermsTitle(tx)} · ${APP_NAME}`, robots: { index: false, follow: false } };
+  return { title: `${passTermsTitle(tx)} · ${SITE_TITLE}`, robots: { index: false, follow: false } };
 }
 
 export default async function PassTermsPage({ params, expected }: PassTermsPageProps & { expected: "pl" | "other" }) {

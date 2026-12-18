@@ -59,8 +59,6 @@ vi.mock("@vidstack/react", async () => {
     useChapterTitle: () => media.chapterTitle,
   };
 });
-// The overlay is off in production (SHOW_PLAYER_WATERMARK = false); these tests pin its layout for when it comes back.
-vi.mock("@/lib/brand", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/brand")>()), SHOW_PLAYER_WATERMARK: true }));
 vi.mock("@vidstack/react/icons", () => {
   const icon = () => null;
   // Play and replay get a marker so the tests can tell which glyph the centre button shows.
@@ -97,13 +95,13 @@ describe("PlayerWatermark in PolutekControls", () => {
   afterEach(() => cleanup());
 
   it("renders the untranslated address once, decorative and inert", () => {
-    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.PAWELPERFECT.COM");
+    expect(PLAYER_WATERMARK_TEXT).toBe("WWW.POLUTEK.COM");
     for (const lang of ["pl", "en", "de"]) {
       document.documentElement.lang = lang;
       const view = render(<PolutekControls />);
       const marks = view.getAllByTestId("player-watermark");
       expect(marks).toHaveLength(1);
-      expect(marks[0].textContent).toBe("WWW.PAWELPERFECT.COM");
+      expect(marks[0].textContent).toBe("WWW.POLUTEK.COM");
       expect(marks[0].getAttribute("aria-hidden")).toBe("true");
       expect(marks[0].className).toBe("pp-wm");
       expect(marks[0].getAttribute("style")).toBeNull(); // no measured inline sizes

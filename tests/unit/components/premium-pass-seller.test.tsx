@@ -20,7 +20,7 @@ describe('seller card', () => {
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
     // The label is on its own row and the company name (bold) on the next one, so the name never breaks away from it.
     expect(card.querySelector('[class*="sellerLabel"]')?.textContent).toBe('Sprzedawca:');
-    expect(card.querySelector('b')?.textContent).toBe('Polutek\u00a0sp.\u00a0z\u00a0o.o.');
+    expect(card.querySelector('b')?.textContent).toBe('POLUTEK\u00a0MEDIA\u00a0P.S.A.');
     expect(card).toHaveTextContent('ul. Złota 7/28, 00-019 Warszawa');
     expect(card).not.toHaveTextContent('Spółka zarejestrowana');
     // The label span and one details line (the office only, no NIP).
@@ -56,7 +56,7 @@ describe('seller card', () => {
     PATRON_SELLER.nip = '1234567890';
     render(<PassSellerCard tx={txFor('pl')} compact />);
     const card = screen.getByRole('region', { name: 'Sprzedawca' });
-    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: Polutek sp. z o.o.');
+    expect(card.textContent?.replace(/ /g, ' ')).toContain('Sprzedawca: POLUTEK MEDIA P.S.A.');
     expect(screen.queryByRole('button')).toBeNull();
   });
 

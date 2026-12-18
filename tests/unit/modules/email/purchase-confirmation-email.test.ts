@@ -26,7 +26,7 @@ const base = {
   paidAt: PAID_AT,
   waiverAt: WAIVER_AT as Date | null,
   vatExempt: true,
-  sellerName: 'Polutek sp. z o.o.',
+  sellerName: 'POLUTEK MEDIA P.S.A.',
   testMode: false,
 };
 
@@ -49,7 +49,7 @@ describe('buildPurchaseConfirmationEmail (Polish)', () => {
     expect(body).toContain('14,99 zł');
     expect(body).toContain('sprzedawca jest zwolniony z VAT');
     expect(body).toContain('26.11.2026, 10:30'); // Warsaw time, not UTC
-    expect(body).toContain('Polutek sp. z o.o.');
+    expect(body).toContain('POLUTEK MEDIA P.S.A.');
     expect(body).toContain('wyraźnie poprosiłeś(-aś) o aktywację Premium od razu');
     expect(body).toContain('Nadal możesz odstąpić od umowy w ciągu 14 dni');
     expect(body).toContain('Zapłacisz wtedy tylko za dni, w których Premium było aktywne');

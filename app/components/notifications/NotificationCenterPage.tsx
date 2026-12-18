@@ -9,7 +9,7 @@ import { AuthSessionSeedProvider } from "@/lib/auth/react";
 import { getLocalizedHref } from "@/lib/i18n/routing";
 import { resolvePageLocale } from "@/lib/i18n/page-locale";
 import { getServerTx } from "@/lib/i18n/server-tx";
-import { APP_NAME } from "@/lib/constants";
+import { SITE_TITLE } from "@/lib/constants";
 
 export type NotificationCenterPageProps = { params: Promise<{ locale: string }> };
 
@@ -17,7 +17,7 @@ export async function notificationCenterMetadata({ params }: NotificationCenterP
   const { locale: rawLocale } = await params;
   const locale = (await resolvePageLocale(rawLocale)) ?? "pl";
   const tx = await getServerTx(locale);
-  return { title: `${tx("Powiadomienia", "Notifications")} · ${APP_NAME}`, robots: { index: false, follow: false } };
+  return { title: `${tx("Powiadomienia", "Notifications")} · ${SITE_TITLE}`, robots: { index: false, follow: false } };
 }
 
 export default async function NotificationCenterPage({ params }: NotificationCenterPageProps) {

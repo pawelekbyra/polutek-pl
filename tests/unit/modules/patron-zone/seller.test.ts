@@ -27,8 +27,8 @@ const complete = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18" };
 const plain = (value: string) => value.replace(/ /g, " ");
 
 describe("seller name and office", () => {
-  it("is Polutek sp. z o.o. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
-    expect(SELLER_NAME).toBe("Polutek\u00a0sp.\u00a0z\u00a0o.o.");
+  it("is POLUTEK MEDIA P.S.A. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
+    expect(SELLER_NAME).toBe("POLUTEK\u00a0MEDIA\u00a0P.S.A.");
     expect(SELLER_ADDRESS).toBe("ul. Złota 7/28, 00-019 Warszawa");
     expect(CHECKOUT_SELLER_NAME).toBe(SELLER_NAME);
     expect(PURCHASE_CONFIRMATION_SELLER).toBe(SELLER_NAME);
@@ -49,7 +49,7 @@ describe("seller name and office", () => {
     for (const Doc of [RegulaminContent, PolitykaContent]) {
       const text = renderToStaticMarkup(React.createElement(Doc)).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
       for (const part of ["NIP 0000000000", "REGON 000000000"]) expect(text).toContain(part);
-      for (const gone of ["KRS", "Kapitał akcyjny", "P.S.A."]) expect(text).not.toContain(gone);
+      for (const gone of ["KRS", "Kapitał akcyjny"]) expect(text).not.toContain(gone);
     }
     expect(EMAIL_IDENTITY_LINE).toContain("NIP 0000000000, REGON 000000000");
     expect(EMAIL_IDENTITY_LINE).not.toContain("KRS");

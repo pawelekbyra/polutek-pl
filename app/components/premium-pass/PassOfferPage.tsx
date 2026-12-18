@@ -26,7 +26,7 @@ import type { PublicVideoDTO } from "@/app/types/video";
 import { getServerTx } from "@/lib/i18n/server-tx";
 import { resolvePageLocale } from "@/lib/i18n/page-locale";
 import { getVideoDisplayTitle } from "@/lib/video-title-overrides";
-import { APP_NAME } from "@/lib/constants";
+import { SITE_TITLE } from "@/lib/constants";
 import { DemoRibbon } from "./DemoRibbon";
 import { LockIcon, ShieldIcon } from "./PassIcons";
 import { PassOfferActions, PassOfferDemoControls } from "./PassOfferActions";
@@ -38,7 +38,7 @@ export type PassOfferPageProps = { params: Promise<{ locale: string }> };
 export async function passOfferMetadata(props: PassOfferPageProps): Promise<Metadata> {
   const { locale: raw } = await props.params;
   const tx = await getServerTx((await resolvePageLocale(raw)) ?? "pl");
-  return { title: `${tx("Kup Premium", "Get Premium")} · ${APP_NAME}`, robots: { index: false, follow: false } };
+  return { title: `${tx("Kup Premium", "Get Premium")} · ${SITE_TITLE}`, robots: { index: false, follow: false } };
 }
 
 export default async function PassOfferPage({ params }: PassOfferPageProps) {

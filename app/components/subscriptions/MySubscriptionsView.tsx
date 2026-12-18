@@ -15,7 +15,7 @@ import type { PublicVideoDTO } from "@/app/types/video";
 import { getServerTx } from "@/lib/i18n/server-tx";
 import { getLocalizedHref } from "@/lib/i18n/routing";
 import { resolvePageLocale } from "@/lib/i18n/page-locale";
-import { APP_NAME } from "@/lib/constants";
+import { SITE_TITLE } from "@/lib/constants";
 
 /** Latest videos of the subscribed channels shown below the list. */
 const FEED_LIMIT = 30;
@@ -28,7 +28,7 @@ export async function mySubscriptionsMetadata(props: MySubscriptionsPageProps): 
   const locale = (await resolvePageLocale(rawLocale)) ?? "pl";
   const tx = await getServerTx(locale);
   return {
-    title: `${tx("Moje subskrypcje", "My subscriptions")} · ${APP_NAME}`,
+    title: `${tx("Moje subskrypcje", "My subscriptions")} · ${SITE_TITLE}`,
     robots: { index: false, follow: false },
   };
 }
