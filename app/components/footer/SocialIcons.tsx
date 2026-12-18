@@ -5,7 +5,7 @@ import { SiFacebook, SiInstagram, SiTiktok, SiX, SiYoutube } from "@icons-pack/r
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 
-// 18px icons next to the unchanged 12px footer text (owner 2026-12-18: bigger and a tighter 32px-wide tap area, 14px between the glyphs; before that
+// 15px icons next to the unchanged 12px footer text (owner 2026-12-18: chose 15 of 13/15/16/18 in the preview; before that
 // 13px, owner 2026-12-10, mockup "A": visible heights Facebook 13, Instagram and X 12.2, YouTube 11).
 // They are optically centred on the middle of the domain's capital letters (equal overhang above and below).
 // The simple-icons glyphs have different shapes and heights inside their 24x24 viewBox (measured with getBBox), so each
@@ -14,7 +14,7 @@ import { SOCIAL_LINKS, type SocialId, type SocialLink } from "./social-links";
 // Vertical placement: the list is baseline-aligned (items-baseline here, md:items-baseline in the footer row) and a
 // block svg has its bottom edge on the baseline; iconShift moves it down to the centre line. Sizes and offsets are
 // verified by pixel measurement. The hit area is the <a> padding, not the glyph.
-export const ICON_HEIGHT = 18;
+export const ICON_HEIGHT = 15;
 export const TEXT_CAP_HEIGHT = 9;
 export const OPTICAL_SCALE: Record<SocialId, number> = { instagram: 12.2 / 13, facebook: 1, youtube: 11 / 13, tiktok: 12.2 / 13, x: 12.2 / 13 };
 export const GLYPH_HEIGHT: Record<SocialId, number> = { instagram: 24, facebook: 23.912, youtube: 16.91, tiktok: 24, x: 24 };
@@ -40,7 +40,7 @@ const ICONS: Record<SocialId, ComponentType<{ size?: number; color?: string; cla
 };
 
 const itemClass =
-  "flex items-end justify-center rounded-full px-[7px] py-[11px] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-2 max-md:after:-bottom-1 text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
+  "flex items-end justify-center rounded-full px-[7.5px] py-[11px] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-2 max-md:after:-bottom-1 text-[var(--chan-muted)] transition-colors duration-200 hover:text-[var(--chan-blue)] focus-visible:text-[var(--chan-blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chan-nav)]";
 
 interface SocialIconsProps {
   /** Accessible name of the whole group (translated by the caller). */
