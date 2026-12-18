@@ -1,8 +1,8 @@
 /**
  * The POLUTEK.COM logo (owner's choice 2026-12-18, replaces the sunglasses in the top bar; the glasses stay in the repo, one
  * command back: `npm run logo -- glasses`). The blue POLUTEK lettering and ".COM" in the site blue (--chan-blue, the colour of
- * the Subscribe button), one inline svg, no request. Same height rules as the plain wordmark (20px phones, 22px md+, 18px under
- * 350px, display:block, no margin or padding), so the top bar stays at --header-h (47px) on phones and desktop.
+ * the Subscribe button), one inline svg, no request. Smaller than the plain wordmark (owner 2026-12-18: "too big"): 16px phones, 18px md+, 14px under
+ * 350px (about 165 / 184 / 143 px wide), display:block, no margin or padding, so the top bar stays at --header-h (47px) on phones and desktop.
  * Geometry: polutek-wordmark-com-paths.ts.
  */
 import { cn } from "@/lib/utils";
@@ -33,14 +33,14 @@ export default function PolutekWordmarkCom({
       xmlns="http://www.w3.org/2000/svg"
       viewBox={WORDMARK_COM_VIEWBOX}
       // reserved box (no layout shift): the real size comes from the height class, the ratio from the viewBox
-      width={Math.round((vbWidth / vbHeight) * 22)}
-      height={22}
+      width={Math.round((vbWidth / vbHeight) * 18)}
+      height={18}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : "POLUTEK.COM"}
       aria-hidden={decorative ? true : undefined}
       focusable="false"
       data-brand-logo="wordmark-com"
-      className={cn("m-0 block h-[20px] w-auto shrink-0 select-none overflow-visible p-0 max-[350px]:h-[18px] md:h-[22px]", className)}
+      className={cn("m-0 block h-[16px] w-auto shrink-0 select-none overflow-visible p-0 max-[350px]:h-[14px] md:h-[18px]", className)}
     >
       <path style={{ fill: `var(--brand-ink, ${WORDMARK_COM_INK})` }} d={WORDMARK_COM_LETTERS} />
       <g style={{ fill: blue }}>
