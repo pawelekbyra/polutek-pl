@@ -8,8 +8,8 @@ describe("accessibility audit fixes (static)", () => {
   it("A09: the search trigger and the desktop search field switch at the same breakpoint (no gap at 640-767px)", () => {
     const navbar = read("app/components/Navbar.tsx");
     expect(navbar).toContain("hidden md:flex mx-2 min-w-0"); // desktop field from md
-    expect(navbar).toContain("flex items-center md:hidden -mr-[5px]"); // mobile trigger until md
-    expect(navbar).not.toContain("sm:hidden -mr-[5px]");
+    expect(navbar).toContain("flex items-center md:hidden"); // mobile trigger until md
+    expect(navbar).not.toContain("sm:hidden");
   });
 
   it("A07: changing the profile photo is a real button that opens the hidden file input", () => {

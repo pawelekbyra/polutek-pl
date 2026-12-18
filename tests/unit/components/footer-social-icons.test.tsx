@@ -11,8 +11,8 @@ import { SOCIAL_LINKS, type SocialLink } from "@/app/components/footer/social-li
 afterEach(cleanup);
 
 describe("footer social icons", () => {
-  it("lists Instagram, Facebook, YouTube and X in one config, all without URLs for now", () => {
-    expect(SOCIAL_LINKS.map((link) => link.label)).toEqual(["Instagram", "Facebook", "YouTube", "X"]);
+  it("lists Instagram, Facebook, YouTube, TikTok and X in one config, all without URLs for now", () => {
+    expect(SOCIAL_LINKS.map((link) => link.label)).toEqual(["Instagram", "Facebook", "YouTube", "TikTok", "X"]);
     expect(SOCIAL_LINKS.every((link) => link.href === null)).toBe(true);
   });
 
@@ -23,7 +23,7 @@ describe("footer social icons", () => {
       </LanguageProvider>,
     );
     expect(screen.getByRole("list", { name: "Media społecznościowe" })).toBeTruthy();
-    for (const name of ["Instagram", "Facebook", "YouTube", "X"]) {
+    for (const name of ["Instagram", "Facebook", "YouTube", "TikTok", "X"]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
   });
@@ -60,23 +60,23 @@ describe("footer social icons", () => {
     expect(screen.getByRole("link", { name: "X" }).getAttribute("href")).toBe("#");
   });
 
-  it("shows 13px icons, each sized so that all four look equally big", () => {
-    expect(ICON_HEIGHT).toBe(13);
-    expect(iconInkHeight("facebook")).toBe(13); // round mark: the full height
-    expect(iconInkHeight("instagram")).toBeCloseTo(12.2, 2); // square: a bit lower
-    expect(iconInkHeight("x")).toBeCloseTo(12.2, 2);
-    expect(iconInkHeight("youtube")).toBeCloseTo(11, 2); // wide: lower still
+  it("shows 18px icons, each sized so that all four look equally big", () => {
+    expect(ICON_HEIGHT).toBe(18);
+    expect(iconInkHeight("facebook")).toBe(18); // round mark: the full height
+    expect(iconInkHeight("instagram")).toBeCloseTo(16.89, 2); // square: a bit lower
+    expect(iconInkHeight("x")).toBeCloseTo(16.89, 2);
+    expect(iconInkHeight("youtube")).toBeCloseTo(15.23, 2); // wide: lower still
     // ink height = svg size * glyph height / 24 (simple-icons glyph bboxes)
-    for (const id of ["instagram", "facebook", "youtube", "x"] as const) {
+    for (const id of ["instagram", "facebook", "youtube", "tiktok", "x"] as const) {
       expect((iconSize(id) * GLYPH_HEIGHT[id]) / 24).toBeCloseTo(iconInkHeight(id), 1);
     }
-    expect(iconSize("youtube")).toBeCloseTo(15.61, 2);
+    expect(iconSize("youtube")).toBeCloseTo(21.62, 2);
   });
 
   it("centres every icon on the middle of the capital letters", () => {
     // The svg bottom sits on the baseline; the ink centre then has to land TEXT_CAP_HEIGHT/2 above it (+0.25px nudge).
-    const bottomGapPx = { instagram: 0, facebook: 0.024, youtube: 2.306, x: 0 };
-    for (const id of ["instagram", "facebook", "youtube", "x"] as const) {
+    const bottomGapPx = { instagram: 0, facebook: 0.033, youtube: 3.194, tiktok: 0, x: 0 };
+    for (const id of ["instagram", "facebook", "youtube", "tiktok", "x"] as const) {
       const inkCentreAboveBaseline = bottomGapPx[id] + iconInkHeight(id) / 2 - iconShift(id);
       expect(inkCentreAboveBaseline).toBeCloseTo(TEXT_CAP_HEIGHT / 2 - 0.25, 1);
     }
@@ -96,8 +96,8 @@ describe("footer social icons", () => {
     render(<SocialIcons groupLabel="Social" links={SOCIAL_LINKS} />);
     const link = screen.getByRole("link", { name: "Instagram" });
     const svg = link.querySelector("svg");
-    expect(svg?.getAttribute("width")).toBe("12.2");
-    expect(svg?.getAttribute("height")).toBe("12.2");
+    expect(svg?.getAttribute("width")).toBe("16.89");
+    expect(svg?.getAttribute("height")).toBe("16.89");
     expect(svg?.getAttribute("class")).toContain("block");
     expect(link.className).toContain("py-[11px]");
     // phone: the touch target grows to 44px with an invisible pseudo-element, the layout does not

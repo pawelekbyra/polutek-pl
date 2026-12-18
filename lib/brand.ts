@@ -8,3 +8,5 @@
 /** The visible address mark (player watermark and footer centre column). Only these two places; legal texts, mails and metadata keep pawelperfect.com. */
 export const SITE_MARK_TEXT = "WWW.PAWELPERFECT.COM";
 export const PLAYER_WATERMARK_TEXT = SITE_MARK_TEXT;
+/** The footer centre column (owner 2026-12-18: WWW.POLUTEK.COM, matching the POLUTEK.COM logo; the player overlay and the legal texts are unchanged). */
+export const FOOTER_MARK_TEXT = "WWW.POLUTEK.COM";
