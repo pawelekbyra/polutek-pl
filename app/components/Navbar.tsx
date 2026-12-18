@@ -137,7 +137,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
       >
         {skipLabel}
       </a>
-      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-3 overflow-visible px-2 py-[3px] md:gap-5 md:px-6 lg:px-8">
+      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible px-2 py-[3px] md:gap-5 md:px-6 lg:px-8">
         {isMobileSearchOpen ? (
           <div
             className="flex-1 flex items-center gap-2 px-1 animate-in slide-in-from-top-4 duration-200"
@@ -215,7 +215,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
             <TopbarPremiereSpacer />
 
             {/* Right controls */}
-            <div className="flex shrink-0 items-center justify-end gap-1.5">
+            <div className="flex shrink-0 items-center justify-end gap-0.5 md:gap-1.5">
               {/* Mobile search trigger */}
               {/* -mr-[5px]: the icon itself is recessed ~9px inside this button's own 38px
                   box (no background at rest to mark the box edge), so the plain flex gap-1.5
