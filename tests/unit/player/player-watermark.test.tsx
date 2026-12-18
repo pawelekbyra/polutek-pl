@@ -59,6 +59,8 @@ vi.mock("@vidstack/react", async () => {
     useChapterTitle: () => media.chapterTitle,
   };
 });
+// The overlay is off in production (SHOW_PLAYER_WATERMARK = false); these tests pin its layout for when it comes back.
+vi.mock("@/lib/brand", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/brand")>()), SHOW_PLAYER_WATERMARK: true }));
 vi.mock("@vidstack/react/icons", () => {
   const icon = () => null;
   // Play and replay get a marker so the tests can tell which glyph the centre button shows.

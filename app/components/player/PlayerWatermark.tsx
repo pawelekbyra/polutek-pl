@@ -1,4 +1,4 @@
-import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
+import { PLAYER_WATERMARK_TEXT, SHOW_PLAYER_WATERMARK } from "@/lib/brand";
 
 /**
  * The site address over the picture (owner 2026-12-06; replaces the watermark burned into the HLS files), fixed in the
@@ -9,10 +9,13 @@ import { PLAYER_WATERMARK_TEXT } from "@/lib/brand";
  * container covering the player): the letters follow the player HEIGHT, the gap to the top and right edges is a share
  * of the player's shorter side, plus the safe-area insets in fullscreen. Nothing is measured in script.
  *
+ * Off since 2026-12-18 (owner: the address leaves the player): SHOW_PLAYER_WATERMARK in lib/brand.ts, true brings it back.
+ *
  * Decorative only: aria-hidden, no pointer events, not selectable. It is a DOM overlay, so tools that save the HLS
  * segments or record outside the player do not carry it (docs/operations/VIDEO-PIPELINE.md "Znak wodny").
  */
 export function PlayerWatermark() {
+  if (!SHOW_PLAYER_WATERMARK) return null;
   return (
     <div className="pp-wm" aria-hidden="true" data-testid="player-watermark" draggable={false}>
       {PLAYER_WATERMARK_TEXT}
