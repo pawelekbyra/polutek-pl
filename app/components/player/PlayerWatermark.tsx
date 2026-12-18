@@ -9,7 +9,7 @@ import { PLAYER_WATERMARK_TEXT, SHOW_PLAYER_WATERMARK } from "@/lib/brand";
  * container covering the player): the letters follow the player HEIGHT, the gap to the top and right edges is a share
  * of the player's shorter side, plus the safe-area insets in fullscreen. Nothing is measured in script.
  *
- * Off since 2026-12-18 (owner: the address leaves the player): SHOW_PLAYER_WATERMARK in lib/brand.ts, true brings it back.
+ * SHOW_PLAYER_WATERMARK in lib/brand.ts switches it off (it was off for a few hours on 2026-12-18); the text is WWW.POLUTEK.COM.
  *
  * Decorative only: aria-hidden, no pointer events, not selectable. It is a DOM overlay, so tools that save the HLS
  * segments or record outside the player do not carry it (docs/operations/VIDEO-PIPELINE.md "Znak wodny").

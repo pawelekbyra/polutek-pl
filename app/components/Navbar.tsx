@@ -215,7 +215,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
             <TopbarPremiereSpacer />
 
             {/* Right controls */}
-            <div className="flex shrink-0 items-center justify-end gap-0 md:gap-1.5">
+            <div className="flex shrink-0 items-center justify-end gap-0.5 md:gap-1.5">
               {/* Mobile search trigger */}
               {/* -mr-[5px]: the icon itself is recessed ~9px inside this button's own 38px
                   box (no background at rest to mark the box edge), so the plain flex gap-1.5
