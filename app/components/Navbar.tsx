@@ -137,7 +137,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
       >
         {skipLabel}
       </a>
-      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible px-2 py-[3px] md:gap-5 md:px-6 lg:px-8">
+      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible py-[3px] pl-2 pr-4 md:gap-5 md:px-6 lg:px-8">
         {isMobileSearchOpen ? (
           <div
             className="flex-1 flex items-center gap-2 px-1 animate-in slide-in-from-top-4 duration-200"
@@ -215,7 +215,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
             <TopbarPremiereSpacer />
 
             {/* Right controls */}
-            <div className="flex shrink-0 items-center justify-end gap-0.5 md:gap-1.5">
+            <div className="flex shrink-0 items-center justify-end gap-0 md:gap-1.5">
               {/* Mobile search trigger */}
               {/* -mr-[5px]: the icon itself is recessed ~9px inside this button's own 38px
                   box (no background at rest to mark the box edge), so the plain flex gap-1.5
@@ -224,14 +224,14 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
                   its own box edge). Pulling the box closer compensates for most of that recess
                   so both visual gaps roughly match — a full -9px overcorrected and looked too
                   tight. */}
-              <div className="flex items-center md:hidden -mr-[5px]">
+              <div className="flex items-center md:hidden">
                 <button
                   ref={searchTriggerRef}
                   type="button"
                   onClick={() => setIsMobileSearchOpen(true)}
                   aria-label={openSearchLabel}
                   aria-expanded={isMobileSearchOpen}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--chan-ink)] transition-[transform,background-color,box-shadow] duration-160 hover:-translate-y-px hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95"
+                  className="flex h-10 w-8 items-center justify-center rounded-full text-[var(--chan-ink)] transition-[transform,background-color,box-shadow] duration-160 md:w-10 hover:-translate-y-px hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95"
                 >
                   <SearchIcon size={22} strokeWidth={1.636} className="shrink-0 text-[var(--chan-ink)]" />
                 </button>
@@ -246,7 +246,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
                 <button
                   type="button"
                   onClick={() => openAuthModal("sign-in")}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--cm-ink-55)] bg-[var(--chan-ink)] px-0 font-sans text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_16px_-6px_rgba(23,23,23,0.42)] transition-[transform,background-color,border-color,box-shadow] duration-200 hover:-translate-y-px hover:bg-[var(--cm-ink-88-black)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_11px_24px_-8px_rgba(23,23,23,0.48)] active:translate-y-0 active:scale-[0.97] sm:w-auto sm:px-4"
+                  className="ml-[5px] flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--cm-ink-55)] md:ml-0 bg-[var(--chan-ink)] px-0 font-sans text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_16px_-6px_rgba(23,23,23,0.42)] transition-[transform,background-color,border-color,box-shadow] duration-200 hover:-translate-y-px hover:bg-[var(--cm-ink-88-black)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_11px_24px_-8px_rgba(23,23,23,0.48)] active:translate-y-0 active:scale-[0.97] sm:w-auto sm:px-4"
                   aria-label={t.signIn}
                   title={t.signIn}
                 >

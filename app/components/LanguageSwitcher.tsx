@@ -156,7 +156,7 @@ export default function LanguageSwitcher({ language, onSelect, variant = "pill" 
       ) : variant === "icon" ? (
         <button
           {...triggerProps}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--chan-ink)] transition-[background-color,box-shadow] duration-160 hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)]"
+          className="flex h-10 w-8 items-center justify-center rounded-full text-[var(--chan-ink)] transition-[background-color,box-shadow] md:w-10 duration-160 hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)]"
         >
           <Globe className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
         </button>
