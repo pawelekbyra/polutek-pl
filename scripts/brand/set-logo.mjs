@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // One command to switch the header logo (owner request 2026-11-02: "przywrócenie okularków jedną komendą").
 //   npm run logo -- glasses                 -> BRAND_LOGO_VARIANT = "glasses" in lib/ui-flags.ts
+//   npm run logo -- wordmark-com            -> POLUTEK.COM (live since 2026-12-18)
 //   npm run logo -- wordmark-blue           -> the blue POLUTEK lettering
 //   npm run logo -- wordmark-blue-symbol    -> the lettering with the play symbol in front (live since 2026-11-02)
 //   npm run logo -- wordmark-blue-symbol-orbit -> the same symbol with the two orbit arcs ("przywróć łuki")
@@ -15,6 +16,12 @@ import { fileURLToPath } from "node:url";
 
 /** Files each variant needs (paths from the repo root). */
 export const VARIANT_ASSETS = {
+  "wordmark-com": [
+    "app/components/brand/PolutekWordmarkCom.tsx",
+    "app/components/brand/polutek-wordmark-com-paths.ts",
+    "app/components/brand/polutek-wordmark-blue-paths.ts",
+    "public/brand/polutek-wordmark-com.svg",
+  ],
   glasses: ["app/components/BrandName.tsx", "public/logo-glasses.svg"],
   wordmark: ["app/components/brand/PolutekWordmark.tsx", "app/components/brand/polutek-wordmark-paths.ts", "public/brand/polutek-wordmark.svg"],
   "wordmark-blue": [

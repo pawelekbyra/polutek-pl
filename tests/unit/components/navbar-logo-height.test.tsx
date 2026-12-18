@@ -20,7 +20,7 @@ const NAV_PAD = 3; // py-[3px] on the nav, top and bottom
 const LINE = 1; // the bar's bottom line
 const LINK_PAD = 4; // py-1 on the logo link
 
-type Variant = "wordmark-blue-symbol" | "wordmark-blue-symbol-orbit" | "wordmark-blue" | "wordmark" | "glasses";
+type Variant = "wordmark-com" | "wordmark-blue-symbol" | "wordmark-blue-symbol-orbit" | "wordmark-blue" | "wordmark" | "glasses";
 const markTag = (variant: Variant) => (variant === "glasses" ? "img" : "svg");
 
 function logoHeights(variant: Variant) {
@@ -65,6 +65,7 @@ describe("the top bar: even margins, and the logo decides its height", () => {
   });
 
   it.each([
+    ["wordmark-com", 47, 47],
     ["wordmark-blue-symbol", 47, 47],
     ["wordmark-blue-symbol-orbit", 47, 47],
     ["wordmark-blue", 47, 47],
@@ -83,7 +84,7 @@ describe("the top bar: even margins, and the logo decides its height", () => {
     }
   });
 
-  it.each(["wordmark-blue-symbol", "wordmark-blue-symbol-orbit", "wordmark-blue", "wordmark", "glasses"] as const)("the %s mark has a fixed height below the 40px row and no margin, padding or min-height", (variant) => {
+  it.each(["wordmark-com", "wordmark-blue-symbol", "wordmark-blue-symbol-orbit", "wordmark-blue", "wordmark", "glasses"] as const)("the %s mark has a fixed height below the 40px row and no margin, padding or min-height", (variant) => {
     const { container } = render(<BrandName variant={variant} decorative />);
     const el = container.querySelector(markTag(variant));
     const cls = (el?.getAttribute("class") ?? "").split(/\s+/);
@@ -109,7 +110,7 @@ describe("the top bar: even margins, and the logo decides its height", () => {
     expect(wrapper).toContain("md:px-6");
   });
 
-  it.each(["wordmark-blue-symbol", "wordmark-blue-symbol-orbit", "wordmark-blue", "wordmark"] as const)("the %s svg is display:block (no inline baseline gap)", (variant) => {
+  it.each(["wordmark-com", "wordmark-blue-symbol", "wordmark-blue-symbol-orbit", "wordmark-blue", "wordmark"] as const)("the %s svg is display:block (no inline baseline gap)", (variant) => {
     const { container } = render(<BrandName variant={variant} decorative />);
 
     expect(container.querySelector("svg")?.getAttribute("class")).toContain("block");

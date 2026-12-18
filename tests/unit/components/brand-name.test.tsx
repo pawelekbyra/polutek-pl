@@ -14,8 +14,9 @@ describe("BrandName (the header logo, one switch: BRAND_LOGO_VARIANT)", () => {
   afterEach(() => cleanup());
 
   // The live logo. `npm run logo -- <variant>` (scripts/brand/set-logo.mjs) rewrites this line together with BRAND_LOGO_VARIANT.
-  const LIVE_LOGO = "glasses";
+  const LIVE_LOGO = "wordmark-com";
   const LIVE_SELECTOR: Record<string, string> = {
+    "wordmark-com": 'svg[data-brand-logo="wordmark-com"]',
     "wordmark-blue-symbol": 'svg[data-brand-logo="wordmark-blue-symbol"]',
     "wordmark-blue-symbol-orbit": 'svg[data-brand-logo="wordmark-blue-symbol-orbit"]',
     "wordmark-blue": 'svg[data-brand-logo="wordmark-blue"]',
@@ -27,7 +28,7 @@ describe("BrandName (the header logo, one switch: BRAND_LOGO_VARIANT)", () => {
     expect(BRAND_LOGO_VARIANT).toBe(LIVE_LOGO);
     const { container } = render(<BrandName />);
     expect(container.querySelector(LIVE_SELECTOR[LIVE_LOGO])).not.toBeNull();
-    if (LIVE_LOGO !== "glasses") expect(container.querySelector("img")).toBeNull();
+    if (String(LIVE_LOGO) !== "glasses") expect(container.querySelector("img")).toBeNull();
   });
 
   describe("wordmark-blue-symbol variant (orange play symbol in front of the blue wordmark, owner's variant A)", () => {
@@ -236,6 +237,7 @@ describe("BrandName (the header logo, one switch: BRAND_LOGO_VARIANT)", () => {
     });
 
     it.each([
+      ["wordmark-com", 'svg[data-brand-logo="wordmark-com"]'],
       ["wordmark-blue-symbol", 'svg[data-brand-logo="wordmark-blue-symbol"]'],
       ["wordmark-blue-symbol-orbit", 'svg[data-brand-logo="wordmark-blue-symbol-orbit"]'],
       ["wordmark-blue", 'svg[data-brand-logo="wordmark-blue"]'],
