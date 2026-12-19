@@ -45,8 +45,8 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* the owner's yellow hand-drawn padlock (2026-12-19), 58 units high (about 70% of the tile) and centred a little below the middle; the PREMIUM plate just touches it */}
-        <image data-part="padlock" href="/premium-padlock.webp" x={WIDTH / 2 - 22.9} y={16} width="45.8" height="58" preserveAspectRatio="xMidYMid meet" />
+        {/* the owner's yellow hand-drawn padlock (2026-12-19), 46 units high, its top at 27 so it stays clear of the PREMIUM plate (about 84 x 20 px in the corner) */}
+        <image data-part="padlock" href="/premium-padlock.webp" x={WIDTH / 2 - 18.15} y={27} width="36.3" height="46" preserveAspectRatio="xMidYMid meet" />
       </svg>
     </PlayerStateFrame>
   );
