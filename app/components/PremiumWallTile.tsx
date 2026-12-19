@@ -1,6 +1,6 @@
 "use client";
 // patron zone (docs/architecture/patron-zone.md): the thumbnail of a Premium video (or Premium premiere) for a
-// signed-in viewer without Premium. A whole brick wall with a gold padlock (dark outline), no words: the PREMIUM plate on the tile
+// signed-in viewer without Premium. A whole brick wall with the owner's yellow hand-drawn padlock (public/premium-padlock.webp), no words: the PREMIUM plate on the tile
 // says the rest. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
 import React from "react";
 import { useLanguage } from "./LanguageContext";
@@ -14,9 +14,6 @@ const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
 const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 + 8 };
 const MORTAR = "#454545";
-const GOLD = "#fbbf24";
-const OUTLINE = "#17161b";
-const SHACKLE = "M-7.5 -2V-10a7.5 7.5 0 0 1 15 0V-2";
 
 /** Horizontal joints, then the vertical joints of every row (every other row is shifted by half a brick). */
 function mortarPath(): string {
@@ -48,13 +45,8 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* padlock in the colour of the PREMIUM plate with a dark outline, small and a little below the middle to clear the plate */}
-        <g data-part="padlock" transform={`translate(${WIDTH / 2} ${HEIGHT / 2 + 3}) scale(0.85)`}>
-          <path d={SHACKLE} fill="none" stroke={OUTLINE} strokeWidth="5.2" />
-          <path d={SHACKLE} fill="none" stroke={GOLD} strokeWidth="2.8" />
-          <rect x="-13" y="-4" width="26" height="22" rx="5" fill={GOLD} stroke={OUTLINE} strokeWidth="1.3" />
-          <path d="M0 2.2a3 3 0 0 1 1.5 5.6l.9 5h-4.8l.9-5A3 3 0 0 1 0 2.2z" fill={OUTLINE} />
-        </g>
+        {/* the owner's yellow hand-drawn padlock (2026-12-19), 58 units high (about 70% of the tile) and centred a little below the middle; the PREMIUM plate just touches it */}
+        <image data-part="padlock" href="/premium-padlock.webp" x={WIDTH / 2 - 22.9} y={16} width="45.8" height="58" preserveAspectRatio="xMidYMid meet" />
       </svg>
     </PlayerStateFrame>
   );
