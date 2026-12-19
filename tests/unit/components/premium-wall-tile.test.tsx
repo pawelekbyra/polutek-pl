@@ -17,6 +17,8 @@ describe("PremiumWallTile", () => {
     expect(wall.getAttribute("aria-label")).toBe("Film w Strefie Premium");
     expect(wall.querySelectorAll('[data-part="padlock"]')).toHaveLength(1);
     expect(wall.textContent).toBe("");
-    expect(wall.querySelector("image, img")).toBeNull();
+    // the only picture is the padlock itself, never the video's thumbnail
+    expect(wall.querySelectorAll("image, img")).toHaveLength(1);
+    expect(wall.querySelector("image")?.getAttribute("href")).toBe("/premium-padlock.webp");
   });
 });
