@@ -13,11 +13,18 @@ type Rgba = { rgb: [number, number, number]; a: number };
 const chan: Record<string, string> = {};
 for (const m of css.matchAll(/(--chan-[a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)) chan[m[1]] ??= m[2].toLowerCase();
 
-// Runtime variables used by two mixes, resolved to the values .metaRow gives them (watch-actions.module.css).
-const RUNTIME: Record<string, string> = {
-  "--watch-control-border": "--cm-line-78-ink",
-  "--watch-control-bg": "--cm-card-94-white",
-};
+// --chan-*-rgb (space-separated channels, used by the Tailwind opacity fallbacks) must equal the hex tokens.
+describe("--chan-*-rgb channels", () => {
+  const rgbVars = [...css.matchAll(/(--chan-[a-z0-9-]+)-rgb:\s*(\d+) (\d+) (\d+);/g)];
+  it("exist for the colours the opacity fallbacks use", () => {
+    expect(rgbVars.map((m) => m[1]).sort()).toEqual(["--chan-blue", "--chan-blue-soft", "--chan-ink", "--chan-surface"]);
+  });
+  it.each(rgbVars.map((m) => [m[1], m.slice(2, 5).map(Number)] as const))("%s-rgb equals its hex", (name, channels) => {
+    const h = chan[name];
+    expect(h).toBeDefined();
+    expect(channels).toEqual([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  });
+});
 
 function hex(h: string): [number, number, number] {
   return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
@@ -44,8 +51,8 @@ function mixer(known: Record<string, Rgba>) {
     const v = token.match(/^var\((--[a-z0-9-]+)(?:,[^)]*)?\)$/i);
     if (v) {
       if (chan[v[1]]) return { rgb: hex(chan[v[1]]), a: 1 };
-      const via = RUNTIME[v[1]];
-      if (via && known[via]) return known[via];
+      // A mix may blend with another --cm-* token (the *-wc-* ones do); it must exist on :root, where they are defined.
+      if (known[v[1]]) return known[v[1]];
       throw new Error(`unknown variable ${v[1]}`);
     }
     if (token === "white") return { rgb: [255, 255, 255], a: 1 };

@@ -30,11 +30,11 @@ function outcomeOf(status: TipUiStatus | null): Outcome {
 
 /** The disc behind each outcome's icon: green for the thank-you (as the checkout's tick), blue-grey for waiting, red for a failure. */
 const DISC: Record<Outcome, string> = {
-  thanks: "bg-[color-mix(in_srgb,var(--pass-ok)_14%,transparent)] text-[var(--pass-ok)] shadow-[0_0_0_10px_color-mix(in_srgb,var(--pass-ok)_6%,transparent)]",
-  pending: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_color-mix(in_srgb,var(--pass-accent)_6%,transparent)]",
-  timeout: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_color-mix(in_srgb,var(--pass-accent)_6%,transparent)]",
-  refunded: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_color-mix(in_srgb,var(--pass-accent)_6%,transparent)]",
-  failed: "bg-[color-mix(in_srgb,var(--pass-err)_12%,transparent)] text-[var(--pass-err)] shadow-[0_0_0_10px_color-mix(in_srgb,var(--pass-err)_5%,transparent)]",
+  thanks: "bg-[var(--pass-ok-14)] text-[var(--pass-ok)] shadow-[0_0_0_10px_var(--pass-ok-6)]",
+  pending: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_var(--pass-accent-6)]",
+  timeout: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_var(--pass-accent-6)]",
+  refunded: "bg-[var(--pass-tint)] text-[var(--pass-accent)] shadow-[0_0_0_10px_var(--pass-accent-6)]",
+  failed: "bg-[var(--pass-err-12)] text-[var(--pass-err)] shadow-[0_0_0_10px_var(--pass-err-5)]",
 };
 
 const SECONDARY_BUTTON =

@@ -67,7 +67,9 @@ describe("shared visual system contracts", () => {
 
     // The tints are defined once in globals.css and referenced by name: static values for Safari < 16.2
     // first, then the color-mix() versions under @supports (cm-static-fallbacks.test.ts keeps them equal).
-    expect(globals).not.toContain("@supports not (color: color-mix");
+    // `@supports not (color: color-mix` appears only in the two compat blocks at the end of globals.css (Tailwind opacity
+    // classes, ::placeholder), never as a second source of the --cm-* tints.
+    expect(globals.match(/@supports not \(color: color-mix/g)).toHaveLength(2);
     expect(globals).toContain("@supports (color: color-mix(in srgb, red 50%, blue))");
     expect(globals).toMatch(/--cm-[a-z0-9-]+:\s*color-mix\(/);
     expect(authModal).not.toContain("color-mix(");

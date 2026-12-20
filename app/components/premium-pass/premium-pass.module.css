@@ -6,10 +6,15 @@
   --pass-gold-strong: var(--chan-amber, #f59e0b);
   --pass-gold-ink: var(--chan-amber-ink, #4a2a03);
   --pass-on-stage: #f8fafc;
-  --pass-on-stage-muted: color-mix(in srgb, #f8fafc 74%, transparent);
-  --pass-line-stage: color-mix(in srgb, #f8fafc 16%, transparent);
+  /* Static values first (Safari < 16.2 has no color-mix); the color-mix() definitions are at the end of the file, in @supports. */
+  --pass-on-stage-muted: rgba(248, 250, 252, 0.74);
+  --pass-line-stage: rgba(248, 250, 252, 0.16);
   --pass-ok: #15803d;
   --pass-err: #b91c1c;
+  --pass-ok-14: rgba(21, 128, 61, 0.14);
+  --pass-ok-6: rgba(21, 128, 61, 0.06);
+  --pass-err-12: rgba(185, 28, 28, 0.12);
+  --pass-err-5: rgba(185, 28, 28, 0.05);
   --pass-radius-card: 16px;
   --pass-radius-btn: 14px;
   --pass-shadow: 0 24px 54px -28px rgba(15, 23, 42, 0.34);
@@ -72,9 +77,9 @@
 /* ---------- demo ribbon ---------- */
 .ribbon {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 28px; padding: 4px 12px; text-align: center;
-  background: repeating-linear-gradient(-45deg, var(--chan-amber-soft, #fff3d6) 0 12px, color-mix(in srgb, var(--chan-amber, #f59e0b) 22%, var(--chan-amber-soft, #fff3d6)) 12px 24px);
+  background: repeating-linear-gradient(-45deg, var(--chan-amber-soft, #fff3d6) 0 12px, #fde0a9 12px 24px); background: repeating-linear-gradient(-45deg, var(--chan-amber-soft, #fff3d6) 0 12px, color-mix(in srgb, var(--chan-amber, #f59e0b) 22%, var(--chan-amber-soft, #fff3d6)) 12px 24px);
   color: var(--chan-ink, #111827); font: 700 11px/1.25 var(--font-geist-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase;
-  border-bottom: 1px solid color-mix(in srgb, var(--chan-amber, #f59e0b) 40%, transparent);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.4); border-bottom: 1px solid color-mix(in srgb, var(--chan-amber, #f59e0b) 40%, transparent);
 }
 
 /* ---------- badges ---------- */
@@ -93,7 +98,7 @@
 .thumbVeil { position: absolute; inset: 0; z-index: 21; pointer-events: none; backdrop-filter: blur(8px) saturate(.9); -webkit-backdrop-filter: blur(8px) saturate(.9); background: rgba(5, 7, 13, .45); }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 8px;
-  background: var(--chan-amber-soft, #fff3d6); color: var(--chan-ink, #111827); border: 1px solid color-mix(in srgb, var(--chan-amber, #f59e0b) 45%, transparent);
+  background: var(--chan-amber-soft, #fff3d6); color: var(--chan-ink, #111827); border: 1px solid rgba(245, 158, 11, 0.45); border: 1px solid color-mix(in srgb, var(--chan-amber, #f59e0b) 45%, transparent);
   font-size: 12px; font-weight: 700;
 }
 .chip svg { width: 12px; height: 12px; }
@@ -108,12 +113,12 @@
 .stageInner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: clamp(6px, 1.8vw, 14px); gap: clamp(6px, 1.8cqi, 14px); padding: clamp(36px, 5vw, 44px) clamp(14px, 4vw, 40px) clamp(14px, 3vw, 28px); padding: clamp(36px, 5cqi, 44px) clamp(14px, 4cqi, 40px) clamp(14px, 3cqi, 28px); animation: enter 220ms var(--ease-enter, ease) both; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .stageBadge { position: absolute; left: clamp(10px, 2.2vw, 20px); left: clamp(10px, 2.2cqi, 20px); top: clamp(10px, 2.2vw, 20px); top: clamp(10px, 2.2cqi, 20px); font-size: clamp(10px, 1.4vw, 12px); font-size: clamp(10px, 1.4cqi, 12px); padding: 5px 9px 5px 8px; }
-.stageDemo { position: absolute; right: clamp(10px, 2.2vw, 20px); right: clamp(10px, 2.2cqi, 20px); top: clamp(10px, 2.2vw, 20px); top: clamp(10px, 2.2cqi, 20px); padding: 4px 9px; border-radius: 7px; border: 1px dashed color-mix(in srgb, var(--pass-gold) 70%, transparent); color: var(--pass-gold); font: 700 clamp(9px, 1.2vw, 11px)/1 var(--font-geist-mono, ui-monospace, monospace); font: 700 clamp(9px, 1.2cqi, 11px)/1 var(--font-geist-mono, ui-monospace, monospace); letter-spacing: .1em; }
-.lockRing { width: clamp(38px, 8vw, 64px); width: clamp(38px, 8cqi, 64px); height: clamp(38px, 8vw, 64px); height: clamp(38px, 8cqi, 64px); border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--pass-gold) 14%, transparent); border: 1px solid color-mix(in srgb, var(--pass-gold) 50%, transparent); color: var(--pass-gold); box-shadow: 0 0 0 8px color-mix(in srgb, var(--pass-gold) 6%, transparent), 0 18px 40px -16px rgba(251, 191, 36, .6); }
+.stageDemo { position: absolute; right: clamp(10px, 2.2vw, 20px); right: clamp(10px, 2.2cqi, 20px); top: clamp(10px, 2.2vw, 20px); top: clamp(10px, 2.2cqi, 20px); padding: 4px 9px; border-radius: 7px; border: 1px dashed rgba(251, 191, 36, 0.7); border: 1px dashed color-mix(in srgb, var(--pass-gold) 70%, transparent); color: var(--pass-gold); font: 700 clamp(9px, 1.2vw, 11px)/1 var(--font-geist-mono, ui-monospace, monospace); font: 700 clamp(9px, 1.2cqi, 11px)/1 var(--font-geist-mono, ui-monospace, monospace); letter-spacing: .1em; }
+.lockRing { width: clamp(38px, 8vw, 64px); width: clamp(38px, 8cqi, 64px); height: clamp(38px, 8vw, 64px); height: clamp(38px, 8cqi, 64px); border-radius: 50%; display: grid; place-items: center; background: rgba(251, 191, 36, 0.14); background: color-mix(in srgb, var(--pass-gold) 14%, transparent); border: 1px solid rgba(251, 191, 36, 0.5); border: 1px solid color-mix(in srgb, var(--pass-gold) 50%, transparent); color: var(--pass-gold); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.06), 0 18px 40px -16px rgba(251, 191, 36, .6); box-shadow: 0 0 0 8px color-mix(in srgb, var(--pass-gold) 6%, transparent), 0 18px 40px -16px rgba(251, 191, 36, .6); }
 .lockRing svg { width: 46%; height: 46%; }
 .stageTitle { margin: 0; font-size: clamp(17px, 4vw, 32px); font-size: clamp(17px, 4cqi, 32px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .stageSub { margin: 0; color: var(--pass-on-stage-muted); font-size: clamp(12px, 1.8vw, 15px); font-size: clamp(12px, 1.8cqi, 15px); max-width: 60ch; }
-.offer { display: flex; align-items: center; gap: 18px; margin-top: 4px; padding: 12px 12px 12px 18px; border-radius: var(--pass-radius-card); text-align: left; background: color-mix(in srgb, #0b0f1a 62%, transparent); border: 1px solid var(--pass-line-stage); backdrop-filter: blur(6px); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8); }
+.offer { display: flex; align-items: center; gap: 18px; margin-top: 4px; padding: 12px 12px 12px 18px; border-radius: var(--pass-radius-card); text-align: left; background: rgba(11, 15, 26, 0.62); background: color-mix(in srgb, #0b0f1a 62%, transparent); border: 1px solid var(--pass-line-stage); backdrop-filter: blur(6px); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8); }
 .offerName { font-weight: 700; font-size: 15px; }
 .offerPerks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--pass-on-stage-muted); margin: 3px 0 0; padding: 0; list-style: none; }
 .offerPerks li::before { content: "\2713\00a0"; color: var(--pass-gold); font-weight: 800; }
@@ -131,9 +136,9 @@
 .inkBtn:focus-visible, .lineBtn:focus-visible, .ghostBtn:focus-visible { outline: 3px solid var(--chan-focus-ring, #2563eb); outline-offset: 2px; }
 .goldBtn svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .wide { width: 100%; min-height: 50px; }
-.stageLink { color: var(--pass-on-stage); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--pass-gold) 70%, transparent); min-height: 24px; display: inline-flex; align-items: center; }
+.stageLink { color: var(--pass-on-stage); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(251, 191, 36, 0.7); text-decoration-color: color-mix(in srgb, var(--pass-gold) 70%, transparent); min-height: 24px; display: inline-flex; align-items: center; }
 .tiny { font-size: 12px; color: var(--pass-on-stage-muted); }
-.expired { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 10px; background: color-mix(in srgb, #ef4444 20%, transparent); color: #fee2e2; font-size: 12px; font-weight: 600; border: 1px solid color-mix(in srgb, #ef4444 45%, transparent); }
+.expired { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.2); background: color-mix(in srgb, #ef4444 20%, transparent); color: #fee2e2; font-size: 12px; font-weight: 600; border: 1px solid rgba(239, 68, 68, 0.45); border: 1px solid color-mix(in srgb, #ef4444 45%, transparent); }
 
 /* ---------- light buttons ---------- */
 .inkBtn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--pass-btn-h); padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer; background: var(--pass-gray-900); color: #fff; font-weight: 600; font-size: 14px; line-height: 20px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); transition: background-color 150ms ease; }
@@ -188,7 +193,7 @@
 .secureFooter { margin: 0; border-top: 1px solid var(--chan-line, #e1e6ef); padding: calc(var(--pass-bar-y) - 2px) var(--pass-gutter) calc(var(--pass-bar-y) - 2px + env(safe-area-inset-bottom)); display: flex; gap: 6px; align-items: flex-start; justify-content: center; text-align: center; color: var(--chan-muted, #5d6679); font-size: 12px; line-height: 1.3; }
 .secureFooter svg { flex: 0 0 auto; margin-top: 1.5px; }
 .progress { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 52px; border-radius: var(--pass-r-card); background: var(--chan-surface, #f0f3f8); border: 1px solid var(--chan-line, #e1e6ef); font-size: 14px; font-weight: 700; }
-.progress::before { content: ""; position: absolute; inset: 0 40% 0 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--chan-amber, #f59e0b) 35%, transparent)); animation: sweep 1.2s ease-in-out infinite; }
+.progress::before { content: ""; position: absolute; inset: 0 40% 0 0; background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.35)); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--chan-amber, #f59e0b) 35%, transparent)); animation: sweep 1.2s ease-in-out infinite; }
 .progress span { position: relative; }
 .result .progress { width: 100%; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(170%); } }
@@ -216,7 +221,7 @@
 .testNote > span:first-child { font-size: 12px; font-weight: 400; color: var(--pass-gray-500); }
 .testCard { font-size: 12px; color: var(--pass-gray-600); font-variant-numeric: tabular-nums; }
 .notice, .noticeWarn { margin: 0; padding: 10px 12px; border-radius: var(--pass-r-card); font-size: 13px; line-height: 1.4; border: 1px solid var(--chan-line, #e1e6ef); background: var(--chan-surface, #f0f3f8); }
-.noticeWarn { border-color: color-mix(in srgb, var(--pass-err) 40%, transparent); background: color-mix(in srgb, var(--pass-err) 8%, transparent); color: var(--chan-ink, #111827); font-weight: 600; }
+.noticeWarn { border-color: rgba(185, 28, 28, 0.4); border-color: color-mix(in srgb, var(--pass-err) 40%, transparent); background: rgba(185, 28, 28, 0.08); background: color-mix(in srgb, var(--pass-err) 8%, transparent); color: var(--chan-ink, #111827); font-weight: 600; }
 .products { border: 0; margin: 0 0 calc(0.02 * var(--pass-ramp)); padding: 0; min-width: 0; }
 .productGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: calc(8px + 0.01 * var(--pass-ramp)); }
 .products legend { padding: 0; }
@@ -264,11 +269,11 @@
 .result { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 10px 0 4px; }
 .resultTitle { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .resultText { margin: 0; color: var(--chan-muted, #5d6679); font-size: 15px; }
-.check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--pass-ok) 14%, transparent); color: var(--pass-ok); box-shadow: 0 0 0 10px color-mix(in srgb, var(--pass-ok) 6%, transparent); }
+.check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgba(21, 128, 61, 0.14); background: color-mix(in srgb, var(--pass-ok) 14%, transparent); color: var(--pass-ok); box-shadow: 0 0 0 10px rgba(21, 128, 61, 0.06); box-shadow: 0 0 0 10px color-mix(in srgb, var(--pass-ok) 6%, transparent); }
 .check svg { width: 30px; height: 30px; }
 .checkAnim path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 360ms 100ms var(--ease-enter, ease) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.declined { background: color-mix(in srgb, var(--pass-err) 12%, transparent); color: var(--pass-err); box-shadow: 0 0 0 10px color-mix(in srgb, var(--pass-err) 5%, transparent); }
+.declined { background: rgba(185, 28, 28, 0.12); background: color-mix(in srgb, var(--pass-err) 12%, transparent); color: var(--pass-err); box-shadow: 0 0 0 10px rgba(185, 28, 28, 0.05); box-shadow: 0 0 0 10px color-mix(in srgb, var(--pass-err) 5%, transparent); }
 .receipt { width: 100%; text-align: left; border: 1px dashed var(--chan-line, #e1e6ef); border-radius: var(--pass-r-card); padding: 12px 14px; display: grid; gap: 6px; font-size: 13px; background: var(--chan-surface, #f0f3f8); margin: 0; }
 .receipt div { display: flex; justify-content: space-between; gap: 12px; }
 .receipt dt { color: var(--chan-muted, #5d6679); }
@@ -379,6 +384,7 @@
   --pass-cta: #01286a;
   --pass-cta-hover: #011d4d;
   --pass-cta-ink: #ffffff;
+  --pass-accent-6: rgba(29, 78, 216, 0.06);
   --pass-accent: #1d4ed8;          /* selection, focus */
   --pass-tint: #eaf2ff;            /* order summary, selected card, currency row */
   --pass-tint-line: #b9cdf0;
@@ -429,3 +435,19 @@
 /* Trust shield: informative only, on the card's right edge (32 px, centred on the card). Green = security only. */
 .sellerBadge { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; color: var(--pass-ok); }
 .sellerBadge svg { width: 32px; height: 32px; display: block; }
+
+/* The tints above, mixed by the browser where it can (Safari 16.2+); keep in step with the static values
+   (tests/unit/css-color-mix-fallbacks.test.ts recomputes them). */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .pass {
+    --pass-on-stage-muted: color-mix(in srgb, #f8fafc 74%, transparent);
+    --pass-line-stage: color-mix(in srgb, #f8fafc 16%, transparent);
+    --pass-ok-14: color-mix(in srgb, var(--pass-ok) 14%, transparent);
+    --pass-ok-6: color-mix(in srgb, var(--pass-ok) 6%, transparent);
+    --pass-err-12: color-mix(in srgb, var(--pass-err) 12%, transparent);
+    --pass-err-5: color-mix(in srgb, var(--pass-err) 5%, transparent);
+  }
+  .sheet {
+    --pass-accent-6: color-mix(in srgb, var(--pass-accent) 6%, transparent);
+  }
+}
