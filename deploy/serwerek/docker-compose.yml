@@ -38,6 +38,11 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:3000:3000"
+    environment:
+      # V8 old-space cap below the 1 GiB container limit (rest: sharp/image optimizer, Buffers, stacks), so a leak makes
+      # Node GC hard / fail with a clear heap error instead of the kernel OOM-killing the container (cost audit 2026-12-20, LOAD-TEST.md).
+      # Overrides any NODE_OPTIONS in app.env. After raising mem_limit, raise this to ~65% of it.
+      NODE_OPTIONS: "--max-old-space-size=640"
     mem_limit: 1g
     logging:
       driver: journald

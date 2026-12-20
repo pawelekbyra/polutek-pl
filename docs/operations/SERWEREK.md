@@ -90,7 +90,7 @@ Wszystko w tym stosie nasłuchuje tylko na `127.0.0.1`; jedyna droga z internetu
 
 | Kontener | Obraz | Port hosta | Limit RAM | Uwagi |
 |---|---|---|---|---|
-| `polutek-app-1` | `polutek-app:<tag>` (bieżący: `cat /opt/serwerek/releases/.current-release`) | `127.0.0.1:3000` | 1 GiB | Next.js standalone, użytkownik `node`, healthcheck `/api/health`; logi bez limitu rozmiaru |
+| `polutek-app-1` | `polutek-app:<tag>` (bieżący: `cat /opt/serwerek/releases/.current-release`) | `127.0.0.1:3000` | 1 GiB (`NODE_OPTIONS=--max-old-space-size=640` w compose) | Next.js standalone, użytkownik `node`, healthcheck `/api/health`; logi bez limitu rozmiaru |
 | `polutek-db-1` | `postgres:17-alpine` | `127.0.0.1:5432` | 512 MiB | dane `/opt/serwerek/data/polutek/pg`, `shared_buffers=128MB`, `max_connections=60` |
 | `polutek-redis-1` | `redis:7-alpine` | brak | 192 MiB | AOF, 128 MB, `allkeys-lru`; limity zapytań i liczniki logowania |
 | `polutek-srh-1` | `hiett/serverless-redis-http:latest` | brak | 128 MiB | bramka REST do Redisa (`KV_REST_API_URL=http://srh:80`); obraz bez przypiętej wersji |
@@ -271,7 +271,7 @@ dopóki następny przebieg się nie powiedzie. Szablon: `polutek-cron@.service`.
 | `polutek-cron-retention` | `retention` | 04:15 | czyści IP/UA starsze niż 90 dni, ponawia usuwanie kontaktów w Resend |
 | `polutek-cron-abandon-stale-originals` | `abandon-stale-originals` | 04:30 | porzuca niedokończone uploady oryginałów wideo |
 | `polutek-cron-sweep-routeless-assets` | `sweep-routeless-assets` | 04:45 | wyniki kodowania HLS (READY) bez żadnej trasy odtwarzania, starsze niż 7 dni i bez kodowania w toku, oddaje do zwykłego sprzątania (`VIDEO_ASSET_CLEANUP`); `?dryRun=1` tylko wypisuje (audyt U5); **na żywo od 2026-12-02** (wcześniej dryRun od 2026-12-01; awaryjny powrót: `CRON-DRYRUN-TO-LIVE.md`) |
-| `polutek-cron-prune-playback-sessions` | `prune-playback-sessions` | 05:00 | kasuje sesje odtwarzania starsze niż 30 dni, niezaliczone jako wyświetlenie |
+| `polutek-cron-prune-playback-sessions` | `prune-playback-sessions` | 05:00 | kasuje sesje odtwarzania starsze niż 30 dni, niezaliczone jako wyświetlenie; **plus retencja zdarzeń odtwarzania 90 dni (`VideoPlaybackEvent`): domyślnie dryRun**, kasuje dopiero z `?apply=1` (`CRON_QUERY=apply=1`, `CRON-DRYRUN-TO-LIVE.md`) |
 | `polutek-cron-purge-deleted-comments` | `purge-deleted-comments` | 05:15 | kasuje treść komentarzy usuniętych przez autorów ponad 30 dni temu |
 | `polutek-cron-purge-expired-deletions` | `purge-expired-deletions` | 05:30 | **Na żywo od 2026-12-02** (zgoda właściciela; wcześniej dryRun od 2026-12-01; awaryjny powrót do dryRun: `CRON-DRYRUN-TO-LIVE.md`). Po 30 dniach karencji kasuje kanały usunięte (przez właściciela w Studio albo razem z kontem właściciela): filmy przez istniejące `STORAGE_CLEANUP` (R2), członków, subskrypcje, playlisty; `Creator` zostaje anonimowym nagrobkiem (płatności zostają). Potem kończy zaplanowane usunięcia kont właścicieli (`AccountDeletionCleanupUseCase`). `?dryRun=1` tylko liczy kandydatów (DP02, K26, CLAUDE.md §4.33) |
 | `polutek-cron-sync-public-thumbnails` | `sync-public-thumbnails` | 06:00 | uzgadnia publiczny bucket miniatur z opublikowanymi filmami |
