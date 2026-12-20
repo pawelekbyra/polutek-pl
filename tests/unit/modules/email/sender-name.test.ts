@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/feature-flags', () => ({ flags: {} }));
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
@@ -6,17 +6,22 @@ vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 import { getEmailFrom } from '@/lib/modules/email/infrastructure/resend-email.transport';
 
 describe('email sender display name', () => {
+  // Test files share a worker process, so process.env can still hold an EMAIL_FROM set by another file. Every test
+  // states its own value and the original is put back afterwards.
+  beforeEach(() => {
+    vi.stubEnv('EMAIL_FROM', '');
+  });
   afterEach(() => {
-    delete process.env.EMAIL_FROM;
+    vi.unstubAllEnvs();
   });
 
   it('adds the brand name to a bare EMAIL_FROM address', () => {
-    process.env.EMAIL_FROM = 'no-reply@pawelperfect.com';
+    vi.stubEnv('EMAIL_FROM', 'no-reply@pawelperfect.com');
     expect(getEmailFrom()).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
   });
 
   it('keeps an EMAIL_FROM that already has a display name', () => {
-    process.env.EMAIL_FROM = 'Someone <x@pawelperfect.pl>';
+    vi.stubEnv('EMAIL_FROM', 'Someone <x@pawelperfect.pl>');
     expect(getEmailFrom()).toBe('Someone <x@pawelperfect.pl>');
   });
 
