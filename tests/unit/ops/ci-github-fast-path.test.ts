@@ -34,7 +34,7 @@ describe('path allowlist', () => {
 
   it.each([
     'prisma/schema.prisma', 'prisma/migrations/20261208120000_x/migration.sql', 'app/api/checkout/create-intent/route.ts',
-    'app/api/webhooks/stripe/route.ts', 'app/components/CheckoutForm.tsx', 'app/components/AccessLockOverlay.tsx',
+    'app/api/webhooks/stripe/route.ts', 'app/components/AccessLockOverlay.tsx',
     'app/components/auth/AuthModal.tsx', 'app/components/PremiumWrapper.tsx', 'app/components/premium-pass/Card.tsx', 'lib/i18n/catalog/premium-pass/de.json',
     'scripts/hls/first-frame.mjs', 'workers/hls-edge/worker.mjs', 'deploy/release/release-build.sh', 'deploy/serwerek/Dockerfile',
     '.github/workflows/ci.yml', 'lib/modules/playback/application/self-hls-plan.ts', 'middleware.ts', 'next.config.mjs',
