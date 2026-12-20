@@ -260,6 +260,24 @@ describe("PageRevealGate", () => {
     client.unmount();
   });
 
+  it("sends no `inert` in the server HTML (usable after the CSS failsafe if JS never runs) and sets it once hydrated", () => {
+    const html = renderToStaticMarkup(
+      <PageRevealGate>
+        <main id="main">page</main>
+      </PageRevealGate>,
+    );
+    expect(html).toContain('<main id="main">page</main>');
+    expect(html).not.toContain("inert");
+
+    render(
+      <PageRevealGate>
+        <main id="main">page</main>
+      </PageRevealGate>,
+    );
+    expect(preloaderState()).not.toBe("gone");
+    expect(document.getElementById("main")?.closest("[inert]")).not.toBeNull();
+  });
+
   it("skips the gate on later mounts in the same document and marks <html> for reloads", async () => {
     const first = render(
       <PageRevealGate>

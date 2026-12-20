@@ -45,7 +45,8 @@ import {
  *   entry is the plain fade, see gate-readiness.ts); the rabbit appears in the screen centre with the
  *   prompt above and "ENTER" below, and a click on rabbit or caption enters;
  * - leaving: blur-fade exit; done: unmounted, no CPU left behind.
- * A CSS failsafe hides the screen after 30 s even if JS never runs. Once entered, the gate is
+ * A CSS failsafe hides the screen after 30 s even if JS never runs (the server HTML carries no
+ * `inert`, so the page underneath is usable then). Once entered, the gate is
  * skipped for the rest of the tab session (sessionStorage + `data-gate-passed` on <html>, set
  * before the first paint by the boot script in the root layout).
  */
@@ -133,7 +134,14 @@ export function PageRevealGate({ children, waitFor = [] }: PageRevealGateProps) 
   const [vectorState, setVectorState] = useState<AssetState>("pending");
   const assetsSettled = isAssetSettled(soundState) && isAssetSettled(vectorState);
 
+  // `inert` on the page underneath is set only once React runs, never in the server HTML: if the
+  // scripts never hydrate (old Safari rejecting a chunk, a blocker, a broken connection) the CSS
+  // failsafe hides the screen after 30 s and the page under it must then be usable. With JS the
+  // flag flips in a layout effect, before the first paint, so nothing changes for the viewer.
+  const [hydrated, setHydrated] = useState(false);
+
   useLayoutEffect(() => {
+    setHydrated(true);
     if (shouldSkipGate()) setPhase("done");
   }, []);
 
@@ -356,8 +364,8 @@ export function PageRevealGate({ children, waitFor = [] }: PageRevealGateProps) 
   return (
     <PageRevealContext.Provider value={contextValue}>
       {/* The page underneath is not reachable (Tab, screen reader) while the modal gate is up
-          (WCAG 2.4.3); `display: contents` keeps the layout untouched. */}
-      <div style={{ display: "contents" }} inert={phase !== "done" || undefined}>
+          (WCAG 2.4.3); `display: contents` keeps the layout untouched. Client-only (see `hydrated`). */}
+      <div style={{ display: "contents" }} inert={(hydrated && phase !== "done") || undefined}>
         {children}
       </div>
       {phase !== "done" && (

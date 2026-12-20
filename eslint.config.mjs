@@ -23,6 +23,24 @@ const eslintConfig = [
       "react-hooks/refs": "warn",
     },
   },
+  {
+    // Regex lookbehind needs Safari 16.4: older Safari rejects the WHOLE script at parse time, so the page
+    // never hydrates. Code that can reach the browser must test the preceding character another way.
+    files: ["{app,lib,components,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[regex.pattern=/\\(\\?<(=|!)/]",
+          message: "Regex lookbehind breaks Safari < 16.4 (whole script rejected). Capture the preceding character instead.",
+        },
+        {
+          selector: "NewExpression[callee.name='RegExp'] > Literal[value=/\\(\\?<(=|!)/]",
+          message: "Regex lookbehind breaks Safari < 16.4 (whole script rejected). Capture the preceding character instead.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

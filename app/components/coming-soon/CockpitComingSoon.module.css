@@ -112,16 +112,17 @@
 .corner {
   position: absolute;
   z-index: 4;
+  width: clamp(14px, 3.4vw, 30px);
   width: clamp(14px, 3.4cqi, 30px);
   aspect-ratio: 1;
   border: 0 solid var(--hud-dim);
   pointer-events: none;
 }
 
-.cornerTl { top: clamp(8px, 1.8cqi, 18px); left: clamp(8px, 1.8cqi, 18px); border-top-width: 1.5px; border-left-width: 1.5px; }
-.cornerTr { top: clamp(8px, 1.8cqi, 18px); right: clamp(8px, 1.8cqi, 18px); border-top-width: 1.5px; border-right-width: 1.5px; }
-.cornerBl { bottom: clamp(8px, 1.8cqi, 18px); left: clamp(8px, 1.8cqi, 18px); border-bottom-width: 1.5px; border-left-width: 1.5px; }
-.cornerBr { bottom: clamp(8px, 1.8cqi, 18px); right: clamp(8px, 1.8cqi, 18px); border-bottom-width: 1.5px; border-right-width: 1.5px; }
+.cornerTl { top: clamp(8px, 1.8vw, 18px); top: clamp(8px, 1.8cqi, 18px); left: clamp(8px, 1.8vw, 18px); left: clamp(8px, 1.8cqi, 18px); border-top-width: 1.5px; border-left-width: 1.5px; }
+.cornerTr { top: clamp(8px, 1.8vw, 18px); top: clamp(8px, 1.8cqi, 18px); right: clamp(8px, 1.8vw, 18px); right: clamp(8px, 1.8cqi, 18px); border-top-width: 1.5px; border-right-width: 1.5px; }
+.cornerBl { bottom: clamp(8px, 1.8vw, 18px); bottom: clamp(8px, 1.8cqi, 18px); left: clamp(8px, 1.8vw, 18px); left: clamp(8px, 1.8cqi, 18px); border-bottom-width: 1.5px; border-left-width: 1.5px; }
+.cornerBr { bottom: clamp(8px, 1.8vw, 18px); bottom: clamp(8px, 1.8cqi, 18px); right: clamp(8px, 1.8vw, 18px); right: clamp(8px, 1.8cqi, 18px); border-bottom-width: 1.5px; border-right-width: 1.5px; }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
@@ -140,14 +141,26 @@
   --block-gap: clamp(8px, 1.9cqi, 20px);
   --ruler-pad: clamp(10px, 1.8cqi, 18px);
   gap: var(--block-gap);
+  padding: clamp(16px, 4vw, 40px);
   padding: clamp(16px, 4cqi, 40px);
   /* The countdown's ruler adds empty space below the digits; balance it on top so
      the visible group (not its box) is what sits in the centre of the frame. */
+  padding-top: calc(clamp(16px, 4vw, 40px) + var(--ruler-pad));
   padding-top: calc(clamp(16px, 4cqi, 40px) + var(--ruler-pad));
   text-align: center;
 }
 
+/* Container units (cqi) need Safari 16: each cqi declaration in this file has a vw one right before it,
+   which older browsers keep. Custom properties are not checked when parsed, so they get theirs here. */
+@supports not (width: 1cqi) {
+  .content {
+    --block-gap: clamp(8px, 1.9vw, 20px);
+    --ruler-pad: clamp(10px, 1.8vw, 18px);
+  }
+}
+
 .date {
+  font-size: clamp(14px, 3.4vw, 30px);
   font-size: clamp(14px, 3.4cqi, 30px);
   line-height: 1;
   /* Pull the date down onto the lettering (the drawing has its own inner margin). */
@@ -164,6 +177,7 @@
 
 .headingMark {
   display: block;
+  width: clamp(170px, 48vw, 600px);
   width: clamp(170px, 48cqi, 600px);
   height: auto;
   overflow: visible;
@@ -203,6 +217,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
+  padding: 0 clamp(8px, 2vw, 22px) var(--ruler-pad);
   padding: 0 clamp(8px, 2cqi, 22px) var(--ruler-pad);
   font-family: var(--hud-font);
 }
@@ -235,6 +250,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: clamp(4px, 0.9vw, 9px);
   gap: clamp(4px, 0.9cqi, 9px);
 }
 
@@ -245,14 +261,17 @@
   border-radius: 0.14em;
   background: rgba(3, 12, 22, 0.78);
   box-shadow: inset 0 0 14px rgba(60, 190, 255, 0.1);
+  font-size: clamp(1.2rem, 4.4vw, 3rem);
   font-size: clamp(1.2rem, 4.4cqi, 3rem);
 }
 
 .sep {
   align-self: flex-start;
   /* Matches the window's top padding + border so the colon centres on the digits. */
+  padding: calc(0.2em + 1px) clamp(2px, 0.6vw, 7px) 0;
   padding: calc(0.2em + 1px) clamp(2px, 0.6cqi, 7px) 0;
   font-family: "DSEG7 HUD", var(--hud-font);
+  font-size: clamp(1.2rem, 4.4vw, 3rem);
   font-size: clamp(1.2rem, 4.4cqi, 3rem);
   font-weight: 700;
   line-height: 1;
@@ -262,6 +281,7 @@
 }
 
 .unitLabel {
+  font-size: clamp(7px, 1.15vw, 11px);
   font-size: clamp(7px, 1.15cqi, 11px);
   font-weight: 600;
   letter-spacing: 0.26em;
@@ -273,8 +293,11 @@
 
 .log {
   position: absolute;
+  left: clamp(30px, 6.2vw, 64px);
   left: clamp(30px, 6.2cqi, 64px);
+  right: clamp(120px, 22vw, 260px);
   right: clamp(120px, 22cqi, 260px);
+  bottom: clamp(12px, 2.6vw, 28px);
   bottom: clamp(12px, 2.6cqi, 28px);
   z-index: 5;
   display: flex;
@@ -283,6 +306,7 @@
   overflow: hidden;
   white-space: nowrap;
   font-family: var(--hud-font);
+  font-size: clamp(8.5px, 1.35vw, 12px);
   font-size: clamp(8.5px, 1.35cqi, 12px);
   letter-spacing: 0.08em;
   color: var(--hud-dim);
@@ -306,7 +330,9 @@
 
 .sound {
   position: absolute;
+  right: clamp(30px, 6.2vw, 64px);
   right: clamp(30px, 6.2cqi, 64px);
+  bottom: clamp(8px, 2.2vw, 24px);
   bottom: clamp(8px, 2.2cqi, 24px);
   z-index: 7;
   display: inline-flex;
@@ -318,6 +344,7 @@
   background: transparent;
   color: var(--hud-dim);
   font-family: var(--hud-font);
+  font-size: clamp(8.5px, 1.3vw, 12px);
   font-size: clamp(8.5px, 1.3cqi, 12px);
   font-weight: 600;
   letter-spacing: 0.16em;

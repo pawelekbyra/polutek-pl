@@ -180,7 +180,10 @@ export interface TimestampMatch {
 }
 
 // Not glued to other digits or colons on either side. Three parts (h:mm:ss) are tried before two (m:ss).
-const TIMESTAMP = /(?<![\d:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?!\d|:\d)/g;
+// No lookbehind (Safari before 16.4 rejects the whole script): the character before the time, if any, is
+// captured in group 1 and left out of the match reported by scanTimestamps. A match always ends in a digit,
+// so the next one's leading character is never swallowed by it.
+const TIMESTAMP = /(^|[^\d:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?!\d|:\d)/g;
 
 function secondsOf(first: string, second: string, third: string | undefined): number {
   return third !== undefined ? Number(first) * 3600 + Number(second) * 60 + Number(third) : Number(first) * 60 + Number(second);
@@ -195,9 +198,10 @@ export function scanTimestamps(text: string): TimestampMatch[] {
   if (!text) return found;
   const pattern = new RegExp(TIMESTAMP.source, "g");
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
-    const seconds = secondsOf(match[1], match[2], match[3]);
+    const lead = match[1].length;
+    const seconds = secondsOf(match[2], match[3], match[4]);
     if (seconds > MAX_START_SECONDS) continue;
-    found.push({ index: match.index, length: match[0].length, seconds });
+    found.push({ index: match.index + lead, length: match[0].length - lead, seconds });
   }
   return found;
 }
