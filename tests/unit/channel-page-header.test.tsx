@@ -21,9 +21,6 @@ vi.mock("@/app/components/SafeAvatar", () => ({
 }));
 vi.mock("@/lib/auth/server", () => ({ auth: vi.fn().mockResolvedValue({ userId: null }) }));
 vi.mock("@/lib/modules/users", () => ({ getOrCreateCurrentUser: vi.fn() }));
-vi.mock("@/lib/channel/main-channel.service", () => ({
-  MainChannelService: { getConfiguredSlug: () => "polutek" },
-}));
 vi.mock("@/lib/modules/channel/application/channel-page.loader", () => ({
   getChannelHeaderCached: getChannelHeader,
 }));
