@@ -45,6 +45,11 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
+    // Optimized variants are re-used for 31 days instead of the default 4 h (14400 s): the sources (R2 thumbnails, avatars)
+    // are immutable per URL, and every revalidation costs a fetch + sharp transcode in the single Node process (cost audit
+    // 2026-12-20). The same value goes out as `Cache-Control: public, max-age=...` and is what a Cloudflare cache rule
+    // can honour (docs/operations/CLOUDFLARE-CACHE-RULES.md). WebP stays the only output format (default): AVIF costs ~5x CPU.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     // Only hosts the app really renders through the image optimizer (audit SEC-08): every allowed host is
     // a host /_next/image will fetch and transcode on our server, so no wildcards and no demo hosts.
     // Most remote images are `unoptimized` anyway; these remain: public video thumbnails (R2) and

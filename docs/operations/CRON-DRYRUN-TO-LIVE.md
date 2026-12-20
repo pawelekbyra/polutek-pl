@@ -37,3 +37,18 @@ Uwaga: dryRun działa tylko z `cron-runner.sh` obsługującym `CRON_QUERY`. Star
 Przed przejściem: przejrzane wyniki przebiegów dryRun (kandydaci to znane, świadomie usunięte kanały i konta albo zero), świeża kopia bazy (`serwerek-backup-hourly`),
 `systemctl --failed` bez `polutek-cron@*`. Każdy cron osobno (najpierw sweep): usunięcie drop-inu, `daemon-reload`, `systemctl show ... -p Environment` bez `CRON_QUERY`,
 jeden przebieg na żywo (`systemctl start polutek-cron@<nazwa>.service`), odpowiedź HTTP 200.
+
+## Retencja zdarzeń odtwarzania (`prune-playback-sessions`, od audytu kosztów 2026-12-20)
+Ten cron kasuje też `VideoPlaybackEvent` starsze niż 90 dni (partiami po 5 000, do 40 partii na przebieg, od najstarszych, po indeksie `createdAt`).
+**Domyślnie to dryRun**: bez parametrów tylko liczy i zapisuje do logu aplikacji `wouldDelete`; odpowiedź JSON ma `events.dryRun: true`.
+Odwrotnie niż `purge-expired-deletions`: tu kasowanie wymaga **jawnego włączenia** `?apply=1`; `?dryRun=1` zawsze wygrywa.
+```sh
+# 1. Zobacz, ile by skasował (tylko odczyt)
+curl -s -H "Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:3000/api/cron/prune-playback-sessions"   # events.matched
+# 2. Po zgodzie właściciela i świeżej kopii bazy: włączenie kasowania
+install -d -m 755 /etc/systemd/system/polutek-cron@prune-playback-sessions.service.d
+printf '[Service]\nEnvironment=CRON_QUERY=apply=1\n' > /etc/systemd/system/polutek-cron@prune-playback-sessions.service.d/apply.conf
+systemctl daemon-reload && systemctl start polutek-cron@prune-playback-sessions.service
+# Wyłączenie: rm -r /etc/systemd/system/polutek-cron@prune-playback-sessions.service.d && systemctl daemon-reload
+```
+Po pierwszym kasowaniu miejsce wróci do systemu dopiero po `VACUUM` (zwykły autovacuum zwalnia je do ponownego użycia w tabeli, nie zmniejsza pliku).

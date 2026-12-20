@@ -1,18 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET } from '@/app/api/cron/prune-playback-sessions/route';
-import { pruneStalePlaybackSessions } from '@/lib/modules/video';
+import { pruneOldPlaybackEvents, pruneStalePlaybackSessions } from '@/lib/modules/video';
 
 vi.mock('@/lib/modules/video', async () => {
   const actual = await vi.importActual<typeof import('@/lib/modules/video')>('@/lib/modules/video');
   return {
     ...actual,
     pruneStalePlaybackSessions: vi.fn(),
+    pruneOldPlaybackEvents: vi.fn(),
   };
 });
 
-function makeRequest(authHeader?: string) {
-  return new NextRequest('http://localhost/api/cron/prune-playback-sessions', {
+function makeRequest(authHeader?: string, query = '') {
+  return new NextRequest(`http://localhost/api/cron/prune-playback-sessions${query}`, {
     headers: authHeader ? { Authorization: authHeader } : {},
   });
 }
@@ -23,6 +24,7 @@ describe('GET /api/cron/prune-playback-sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CRON_SECRET = CRON_SECRET;
+    vi.mocked(pruneOldPlaybackEvents).mockResolvedValue({ ok: true, data: { dryRun: true, matched: 5, deleted: 0, batches: 0, hasMore: false, cutoff: new Date('2026-09-21T00:00:00.000Z') } } as any);
   });
 
   it('returns 401 when the Authorization header is missing', async () => {
@@ -66,5 +68,25 @@ describe('GET /api/cron/prune-playback-sessions', () => {
     const res = await GET(makeRequest(`Bearer ${CRON_SECRET}`));
 
     expect(res.status).toBe(500);
+  });
+
+  it('runs the event retention as a DRY RUN by default', async () => {
+    vi.mocked(pruneStalePlaybackSessions).mockResolvedValue({ ok: true, data: { deletedCount: 0, cutoff: new Date() } } as any);
+    const res = await GET(makeRequest(`Bearer ${CRON_SECRET}`));
+    const body = await res.json();
+    expect(pruneOldPlaybackEvents).toHaveBeenCalledWith({ dryRun: true }, expect.anything());
+    expect(body.events.matched).toBe(5);
+  });
+
+  it('deletes events only with ?apply=1', async () => {
+    vi.mocked(pruneStalePlaybackSessions).mockResolvedValue({ ok: true, data: { deletedCount: 0, cutoff: new Date() } } as any);
+    await GET(makeRequest(`Bearer ${CRON_SECRET}`, '?apply=1'));
+    expect(pruneOldPlaybackEvents).toHaveBeenCalledWith({ dryRun: false }, expect.anything());
+  });
+
+  it('?dryRun=1 wins over ?apply=1', async () => {
+    vi.mocked(pruneStalePlaybackSessions).mockResolvedValue({ ok: true, data: { deletedCount: 0, cutoff: new Date() } } as any);
+    await GET(makeRequest(`Bearer ${CRON_SECRET}`, '?apply=1&dryRun=1'));
+    expect(pruneOldPlaybackEvents).toHaveBeenCalledWith({ dryRun: true }, expect.anything());
   });
 });
