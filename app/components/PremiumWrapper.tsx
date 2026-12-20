@@ -449,17 +449,17 @@ export function PlaybackPlanStateOverlay({
           className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,var(--cm-blue-10),transparent_34%),radial-gradient(circle_at_84%_82%,var(--cm-amber-8),transparent_30%)]"
         />
 
-        <div className="relative z-10 flex max-w-md flex-col items-center gap-[clamp(12px,2cqi,20px)] rounded-[22px] border border-[var(--cm-line-82)] bg-[var(--cm-card-90-white-2)] px-[clamp(22px,5cqi,42px)] py-[clamp(24px,5cqi,38px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_24px_54px_-28px_rgba(15,23,42,0.34)]">
-          <div className="flex h-[clamp(56px,11cqi,72px)] w-[clamp(56px,11cqi,72px)] items-center justify-center rounded-[18px] border border-[var(--cm-blue-18-line)] bg-[var(--chan-blue-soft)] text-[var(--chan-blue)] shadow-[0_14px_30px_-18px_var(--cm-blue-58)]">
-            <AlertIcon className="h-[clamp(28px,6cqi,36px)] w-[clamp(28px,6cqi,36px)]" />
+        <div className="relative z-10 flex max-w-md flex-col items-center gap-[clamp(12px,2cqi,20px)] not-supports-[width:1cqi]:gap-[clamp(12px,2vw,20px)] rounded-[22px] border border-[var(--cm-line-82)] bg-[var(--cm-card-90-white-2)] px-[clamp(22px,5cqi,42px)] not-supports-[width:1cqi]:px-[clamp(22px,5vw,42px)] py-[clamp(24px,5cqi,38px)] not-supports-[width:1cqi]:py-[clamp(24px,5vw,38px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_24px_54px_-28px_rgba(15,23,42,0.34)]">
+          <div className="flex h-[clamp(56px,11cqi,72px)] not-supports-[width:1cqi]:h-[clamp(56px,11vw,72px)] w-[clamp(56px,11cqi,72px)] not-supports-[width:1cqi]:w-[clamp(56px,11vw,72px)] items-center justify-center rounded-[18px] border border-[var(--cm-blue-18-line)] bg-[var(--chan-blue-soft)] text-[var(--chan-blue)] shadow-[0_14px_30px_-18px_var(--cm-blue-58)]">
+            <AlertIcon className="h-[clamp(28px,6cqi,36px)] not-supports-[width:1cqi]:h-[clamp(28px,6vw,36px)] w-[clamp(28px,6cqi,36px)] not-supports-[width:1cqi]:w-[clamp(28px,6vw,36px)]" />
           </div>
 
-          <div className="flex flex-col gap-[clamp(8px,1.5cqi,12px)]">
-            <h3 className="text-[clamp(18px,5cqi,28px)] font-bold leading-tight tracking-tight">
+          <div className="flex flex-col gap-[clamp(8px,1.5cqi,12px)] not-supports-[width:1cqi]:gap-[clamp(8px,1.5vw,12px)]">
+            <h3 className="text-[clamp(18px,5cqi,28px)] not-supports-[width:1cqi]:text-[clamp(18px,5vw,28px)] font-bold leading-tight tracking-tight">
               {content.title}
             </h3>
 
-            <p className="text-[clamp(12px,2.2cqi,15px)] leading-relaxed text-[var(--chan-muted)]">
+            <p className="text-[clamp(12px,2.2cqi,15px)] not-supports-[width:1cqi]:text-[clamp(12px,2.2vw,15px)] leading-relaxed text-[var(--chan-muted)]">
               {content.description}
             </p>
           </div>
@@ -467,7 +467,7 @@ export function PlaybackPlanStateOverlay({
           {content.action === "support" && (
             <a
               href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? ''}?subject=Problem%20z%20dost%C4%99pem%20do%20wideo`}
-              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-[14px] bg-[var(--chan-amber)] px-[clamp(20px,5cqi,32px)] text-[clamp(11px,2.4cqi,14px)] font-bold uppercase tracking-wider text-[var(--chan-amber-ink)] shadow-[0_12px_26px_-14px_var(--cm-amber-70)] transition-[transform,filter] duration-160 hover:-translate-y-px hover:brightness-[1.04] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-amber-strong)] focus-visible:ring-offset-2 motion-reduce:transition-none"
+              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-[14px] bg-[var(--chan-amber)] px-[clamp(20px,5cqi,32px)] not-supports-[width:1cqi]:px-[clamp(20px,5vw,32px)] text-[clamp(11px,2.4cqi,14px)] not-supports-[width:1cqi]:text-[clamp(11px,2.4vw,14px)] font-bold uppercase tracking-wider text-[var(--chan-amber-ink)] shadow-[0_12px_26px_-14px_var(--cm-amber-70)] transition-[transform,filter] duration-160 hover:-translate-y-px hover:brightness-[1.04] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-amber-strong)] focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
               {content.actionLabel}
             </a>
@@ -477,7 +477,7 @@ export function PlaybackPlanStateOverlay({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[var(--chan-blue)] px-[clamp(20px,5cqi,32px)] text-[clamp(11px,2.4cqi,14px)] font-bold uppercase tracking-wider text-white shadow-[0_12px_26px_-14px_var(--cm-blue-70)] transition-[transform,background-color] duration-160 hover:-translate-y-px hover:bg-[var(--cm-blue-88-black)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 motion-reduce:transition-none"
+              className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[var(--chan-blue)] px-[clamp(20px,5cqi,32px)] not-supports-[width:1cqi]:px-[clamp(20px,5vw,32px)] text-[clamp(11px,2.4cqi,14px)] not-supports-[width:1cqi]:text-[clamp(11px,2.4vw,14px)] font-bold uppercase tracking-wider text-white shadow-[0_12px_26px_-14px_var(--cm-blue-70)] transition-[transform,background-color] duration-160 hover:-translate-y-px hover:bg-[var(--cm-blue-88-black)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
               <RefreshIcon size={16} className="flex-shrink-0" />
               <span>{content.actionLabel}</span>

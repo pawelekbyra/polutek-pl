@@ -19,7 +19,15 @@ const MAX_GLUED_WORD = 16;
 /** Longest "second to last + last word" pair that is kept together. */
 const MAX_WIDOW_PAIR = 24;
 
-const SHORT_WORD_THEN_WORD = /(?<![\p{L}\p{N}])(\p{L}{1,2}) (?=(\S+))/gu;
+// No lookbehind here: Safari before 16.4 rejects the whole script at parse time (nothing on the page
+// would work). The "not glued to a letter or digit on the left" test is done in the replacer instead.
+const SHORT_WORD_THEN_WORD = /(\p{L}{1,2}) (?=(\S+))/gu;
+/** The last code point of a two-code-unit window ends in a letter or a digit (surrogate pairs included). */
+const ENDS_IN_LETTER_OR_DIGIT = /[\p{L}\p{N}]$/u;
+
+function gluedOnTheLeft(text: string, offset: number): boolean {
+  return offset > 0 && ENDS_IN_LETTER_OR_DIGIT.test(text.slice(Math.max(0, offset - 2), offset));
+}
 
 export function tidyWrap(text: string, language: Locale, options: { widow?: boolean } = {}): string {
   if (language === "zh") return text;
@@ -27,8 +35,8 @@ export function tidyWrap(text: string, language: Locale, options: { widow?: bool
   if (language === "fr") {
     out = out.replace(/ ([?!:;»])/g, `${NBSP}$1`).replace(/(«) /g, `$1${NBSP}`);
   }
-  out = out.replace(SHORT_WORD_THEN_WORD, (whole, short: string, next: string) =>
-    next.length <= MAX_GLUED_WORD ? `${short}${NBSP}` : whole,
+  out = out.replace(SHORT_WORD_THEN_WORD, (whole, short: string, next: string, offset: number, all: string) =>
+    !gluedOnTheLeft(all, offset) && next.length <= MAX_GLUED_WORD ? `${short}${NBSP}` : whole,
   );
   if (options.widow) {
     const at = out.lastIndexOf(" ");

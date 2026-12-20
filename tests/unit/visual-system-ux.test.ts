@@ -65,9 +65,10 @@ describe("shared visual system contracts", () => {
     const accessLock = read("app/components/AccessLockOverlay.module.css");
     const watchActions = read("app/components/watch-actions.module.css");
 
-    // Tailwind 4 already needs color-mix() (see "browserslist" in package.json), so there is no
-    // static fallback layer; the tints are defined once in globals.css and referenced by name.
+    // The tints are defined once in globals.css and referenced by name: static values for Safari < 16.2
+    // first, then the color-mix() versions under @supports (cm-static-fallbacks.test.ts keeps them equal).
     expect(globals).not.toContain("@supports not (color: color-mix");
+    expect(globals).toContain("@supports (color: color-mix(in srgb, red 50%, blue))");
     expect(globals).toMatch(/--cm-[a-z0-9-]+:\s*color-mix\(/);
     expect(authModal).not.toContain("color-mix(");
     expect(accessLock).not.toContain("color-mix(");

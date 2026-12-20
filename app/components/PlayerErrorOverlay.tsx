@@ -71,18 +71,18 @@ export function PlayerErrorOverlay({
     <div role="alert" className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--chan-nav,#f7f9fc)] p-6 text-center text-[var(--chan-ink,#111827)] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 [container-type:inline-size]">
       <AlertIcon size={56} className="mb-4 text-red-500" />
 
-      <h3 className="mb-2 max-w-md font-brand text-[min(1.2rem,6cqi)] font-bold tracking-[-0.01em]">
+      <h3 className="mb-2 max-w-md font-brand text-[min(1.2rem,6cqi)] not-supports-[width:1cqi]:text-[min(1.2rem,6vw)] font-bold tracking-[-0.01em]">
         {content.title}
       </h3>
 
-      <p className="mb-7 max-w-xs text-[min(0.875rem,4cqi)] leading-relaxed text-[var(--chan-muted,#64748b)]">
+      <p className="mb-7 max-w-xs text-[min(0.875rem,4cqi)] not-supports-[width:1cqi]:text-[min(0.875rem,4vw)] leading-relaxed text-[var(--chan-muted,#64748b)]">
         {content.description}
       </p>
 
       {onRetry && (
         <Button
           onClick={onRetry}
-          className="h-[min(2.75rem,12cqi)] rounded-xl bg-[var(--chan-blue)] px-6 font-brand text-[min(13px,3.2cqi)] font-bold text-white shadow-[0_8px_20px_-6px_var(--cm-blue-50)] transition-all hover:-translate-y-px hover:bg-[var(--cm-blue-88-black)] active:translate-y-0 active:scale-[0.97]"
+          className="h-[min(2.75rem,12cqi)] not-supports-[width:1cqi]:h-[min(2.75rem,12vw)] rounded-xl bg-[var(--chan-blue)] px-6 font-brand text-[min(13px,3.2cqi)] not-supports-[width:1cqi]:text-[min(13px,3.2vw)] font-bold text-white shadow-[0_8px_20px_-6px_var(--cm-blue-50)] transition-all hover:-translate-y-px hover:bg-[var(--cm-blue-88-black)] active:translate-y-0 active:scale-[0.97]"
         >
           <RefreshIcon size={18} className="mr-2" />
           {retryLabel}

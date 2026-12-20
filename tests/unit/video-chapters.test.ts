@@ -202,6 +202,20 @@ describe('scanTimestamps', () => {
     expect(scan('')).toEqual([]);
   });
 
+  it('reports the time itself, without the character before it, also at the start and back to back', () => {
+    expect(scanTimestamps('1:00')).toEqual([{ index: 0, length: 4, seconds: 60 }]);
+    expect(scanTimestamps('(1:00)')).toEqual([{ index: 1, length: 4, seconds: 60 }]);
+    expect(scan('1:00,2:00 3:00\n4:00-5:00')).toEqual([
+      ['1:00', 60],
+      ['2:00', 120],
+      ['3:00', 180],
+      ['4:00', 240],
+      ['5:00', 300],
+    ]);
+    // Glued to a digit or a colon on the left: not a time.
+    expect(scan('a1:2:00 x:1:00 11:00:00:00')).toEqual([]);
+  });
+
   it('a time in prose ("20:00") is a timestamp too (same grammar as YouTube)', () => {
     expect(scan('Spotkanie o 20:00 w piątek')).toEqual([['20:00', 1200]]);
   });
