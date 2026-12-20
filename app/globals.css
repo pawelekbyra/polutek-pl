@@ -1347,6 +1347,16 @@
   .polutek-vidstack-player .vds-captions { transition: none; }
 }
 
+/* Creator avatar ring (lib/role-badge.ts, ROLE_RING_COLOR.AUTHOR): 2 px gap in the card colour, a 3 px near-black ring,
+   then a soft blue glow. One explicit box-shadow (no Tailwind ring-* utilities, which share --tw-ring-shadow and would
+   fight over it), so no layout shift. Plain rgba() so old Safari (no color-mix) renders it; the glow is --chan-blue
+   (#2563eb = 37 99 235) at 55%. */
+@layer utilities {
+  .role-ring-author {
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), 0 0 0 5px #111111, 0 0 10px 6px rgba(37, 99, 235, 0.55);
+  }
+}
+
 /* Colour classes with an opacity modifier (bg-[var(--chan-blue)]/20, bg-muted/50, ...).
    Tailwind 4 compiles them to color-mix() and, for a colour that is a var(), its fallback for Safari/iOS before 16.2
    (no color-mix) is the UNMIXED colour: a 10% hairline becomes a solid one. These rules restate each such class for

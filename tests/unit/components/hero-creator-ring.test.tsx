@@ -37,7 +37,7 @@ describe('Hero channel row: creator avatar ring', () => {
   it('the channel avatar under the player has the Creator ring and still names the channel in its alt text', () => {
     render(<Hero video={video} />);
     const frame = screen.getByAltText('Paweł Perfect').parentElement as HTMLElement;
-    expect(frame.className).toContain('ring-2 ring-offset-2');
-    expect(frame.className).toContain('ring-[var(--chan-blue)]');
+    expect(frame.className).toContain('role-ring-author');
+    expect(frame.className).not.toContain('ring-2');
   });
 });

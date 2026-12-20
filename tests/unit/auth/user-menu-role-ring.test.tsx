@@ -17,7 +17,7 @@ const ring = () => trigger().firstElementChild as HTMLElement;
 
 describe('top bar avatar role ring', () => {
   it.each([
-    ['AUTHOR', 'Menu konta: Twórca', 'ring-[var(--chan-blue)]'],
+    ['AUTHOR', 'Menu konta: Twórca', 'role-ring-author'],
     ['VIP', 'Menu konta: Użytkownik VIP', 'ring-[var(--chan-amber-bright)]'],
     ['BASE', 'Menu konta: Normik', 'ring-[var(--chan-muted)]'],
   ] as const)('%s: ring colour from the shared token and the role in the accessible name', (role, name, token) => {
@@ -26,7 +26,13 @@ describe('top bar avatar role ring', () => {
     expect(trigger().getAttribute('aria-label')).toBe(name);
     expect(trigger().getAttribute('data-role')).toBe(role);
     expect(ring().className).toContain(token);
-    expect(ring().className).toContain('ring-2 ring-offset-2');
+    if (role === 'AUTHOR') {
+      // Own box-shadow class; the Tailwind ring utilities would fight over box-shadow with it.
+      expect(ring().className).toContain('border-transparent');
+      expect(ring().className).not.toContain('ring-2');
+    } else {
+      expect(ring().className).toContain('ring-2 ring-offset-2');
+    }
   });
 
   it('names the role in English too', () => {
