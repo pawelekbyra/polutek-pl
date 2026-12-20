@@ -35,10 +35,11 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('POLUTEK MEDIA P.S.A.');
+      expect(rendered, name).toContain('PAWEŁ PERFECT INC.');
+      expect(rendered, name).not.toMatch(/POLUTEK MEDIA|P\.S\.A\./);
       expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
       expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
@@ -155,14 +156,25 @@ describe('legal documents consistency', () => {
     }
   });
 
-  it('every document shows the registry line the owner chose, the WWW.PAWELPERFECT.COM domain and no polutek.com (owner 2026-12-13)', () => {
-    // Owner: zeros until the real register data are known (seller.ts); art. 206 KSH data in every document.
+  it('every document shows the NIP line the owner chose (no REGON) and the WWW.POLUTEK.COM domain (owner 2026-12-20)', () => {
+    // Owner: zeros until the real NIP is known (seller.ts); REGON is not shown (owner 2026-12-20).
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000 · REGON (\(business ID\) )?000000000/);
-      expect(rendered, name).toContain('WWW.PAWELPERFECT.COM');
-      expect(rendered, name).not.toMatch(/polutek\.(com|pl)/i);
+      expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000/);
+      expect(rendered, name).not.toMatch(/REGON/);
+      expect(rendered, name).toContain('WWW.POLUTEK.COM');
+      expect(rendered, name).not.toMatch(/pawelperfect\.(com|pl)|polutek\.pl/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
+    }
+  });
+
+  it('the provider block shows the e-mail in the Privacy Policy but not in § 1 point 1 of the Terms (owner 2026-12-20)', () => {
+    for (const [name, Doc] of Object.entries(DOCS)) {
+      const markup = html(Doc);
+      const isTerms = /Regulamin|Terms/.test(name);
+      expect(markup.includes('e-mail: <a'), name).toBe(!isTerms);
+      // The Terms still print the address once, in point 3 (contact).
+      expect((markup.match(/support@polutek\.com/g) ?? []).length >= 1, name).toBe(true);
     }
   });
 
@@ -189,8 +201,8 @@ describe('legal documents consistency', () => {
       expect(count(markup, 'h2'), Doc.name).toBe(6);
       expect(count(markup, 'h3'), Doc.name).toBe(20);
     }
-    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 9 grudnia 2026 r.');
-    expect(text(TermsContentEn)).toContain('These Terms are effective as of 9 December 2026.');
+    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 20 grudnia 2026 r.');
+    expect(text(TermsContentEn)).toContain('These Terms are effective as of 20 December 2026.');
   });
 
   it('the privacy policy has the eleven sections, the backup period and the supervisory authority address', () => {
