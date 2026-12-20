@@ -27,6 +27,16 @@ vi.mock('@/app/components/auth/AuthModalProvider', () => ({
   useAuthModal: () => ({ open: vi.fn(), close: vi.fn(), isOpen: false }),
 }));
 vi.mock('@/app/hooks/useToast', () => ({ useToast: () => vi.fn() }));
+// Reduced motion: framer-motion renders the static branch, so no requestAnimationFrame loop keeps mutating the DOM
+// (every mutation re-runs the pending findBy*/waitFor query) while the test waits.
+vi.mock('framer-motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('framer-motion')>()),
+  useReducedMotion: () => true,
+}));
+
+// A thread of 25 replies is a big jsdom tree: one render plus one query can take ~1 s on a loaded machine (full suite,
+// local CI with parallel jobs), which is exactly the default findBy*/waitFor limit. Give the async queries room.
+const SLOW = { timeout: 10_000 };
 
 function makeComment(id: string, overrides: Partial<CommentView> = {}): CommentView {
   return {
@@ -65,7 +75,7 @@ describe('comment threads show every reply', () => {
 
   beforeEach(() => {
     repliesRequests = [];
-    global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/replies')) {
         repliesRequests.push(url);
@@ -82,12 +92,13 @@ describe('comment threads show every reply', () => {
         totalCount: 1,
         viewer: { canComment: false },
       });
-    }) as unknown as typeof fetch;
+    }));
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('starts with the preview and loads the rest through the public replies endpoint', async () => {
@@ -98,32 +109,33 @@ describe('comment threads show every reply', () => {
     );
 
     // Collapsed by default; one click on "Pokaż 25 odpowiedzi" opens the thread.
-    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż 25 odpowiedzi' }));
-    expect(await screen.findByText('Text r3')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż 25 odpowiedzi' }, SLOW));
+    expect(await screen.findByText('Text r3', {}, SLOW)).toBeInTheDocument();
     expect(screen.queryByText('Text r4')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż jeszcze 22 odpowiedzi' }));
-    expect(await screen.findByText('Text r20')).toBeInTheDocument();
+    // getByText, not getByRole: the accessible-name computation over ~25 comments costs hundreds of ms in jsdom.
+    fireEvent.click(screen.getByText('Pokaż jeszcze 22 odpowiedzi'));
+    expect(await screen.findByText('Text r20', {}, SLOW)).toBeInTheDocument();
     expect(repliesRequests[0]).toMatch(/\/api\/comments\/root\/replies\?limit=20$/);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż jeszcze 5 odpowiedzi' }));
-    expect(await screen.findByText('Text r25')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Pokaż jeszcze 5 odpowiedzi'));
+    expect(await screen.findByText('Text r25', {}, SLOW)).toBeInTheDocument();
     expect(repliesRequests[1]).toContain('cursor=r20');
 
     // Everything is loaded: no button left, and no reply is shown twice.
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Pokaż jeszcze/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Pokaż jeszcze|Wczytywanie odpowiedzi/)).not.toBeInTheDocument(), SLOW);
     expect(screen.getAllByText('Text r1')).toHaveLength(1);
   });
 
   it('shows no "more replies" button when the preview already holds the whole thread', async () => {
-    global.fetch = vi.fn().mockImplementation(() =>
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() =>
       json({
         comments: [makeComment('root', { repliesCount: 2, repliesPreview: [reply(1), reply(2)] })],
         nextCursor: null,
         totalCount: 1,
         viewer: { canComment: false },
       }),
-    ) as unknown as typeof fetch;
+    ));
 
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -131,8 +143,8 @@ describe('comment threads show every reply', () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż 2 odpowiedzi' }));
-    expect(await screen.findByText('Text r2')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Pokaż jeszcze/ })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż 2 odpowiedzi' }, SLOW));
+    expect(await screen.findByText('Text r2', {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(/Pokaż jeszcze/)).not.toBeInTheDocument();
   });
 });

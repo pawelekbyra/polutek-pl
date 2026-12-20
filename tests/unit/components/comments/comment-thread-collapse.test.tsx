@@ -64,11 +64,11 @@ const json = (body: unknown) => Promise.resolve({ ok: true, json: async () => bo
 function mockThread(count: number) {
   const replies = Array.from({ length: count }, (_, i) => reply(i + 1));
   const root = makeComment('root', { repliesCount: count, repliesPreview: replies });
-  global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes('/context')) return json({ comment: replies[0], parentComment: root, videoId: 'video-1' });
     return json({ comments: [root], nextCursor: null, totalCount: 1, viewer: { canComment: false } });
-  }) as unknown as typeof fetch;
+  }));
 }
 
 const renderComments = () =>
@@ -89,6 +89,7 @@ describe('collapsible replies', () => {
     cleanup();
     clearCommentDeepLink();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('starts collapsed and toggles with an accessible button', async () => {

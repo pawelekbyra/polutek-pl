@@ -138,6 +138,13 @@ export function createFakePaymentsDb() {
   return db;
 }
 
+/** Empties every table of a fake made by createFakePaymentsDb, so each test starts from the same blank state. */
+export function resetFakePaymentsDb(db: any) {
+  for (const value of Object.values(db)) {
+    if (value && typeof value === 'object' && Array.isArray((value as { rows?: unknown }).rows)) (value as { rows: unknown[] }).rows.length = 0;
+  }
+}
+
 export function createTestContext(db: any, actor: any = { type: 'system', reason: 'test' }) {
   return {
     prisma: db,

@@ -33,13 +33,18 @@ const outage = () => Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:543
 const apiError = (statusCode: number) => Object.assign(new Error("FAILED_TO_GET_SESSION"), { statusCode });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   resetVerifiedSessionsForTests();
 });
 afterEach(() => vi.useRealTimers());
 
 describe("session lookup outage: viewers (degraded, opt-in only)", () => {
   it("keeps a viewer verified a moment ago signed in for viewing paths, marked degraded", async () => {
+    // lib/auth/server.ts sends at most one outage alert a minute (module-level lastAlertAt). Another test in this file
+    // may have sent one moments ago, so move the clock well past that window; the assertion below then does not
+    // depend on test order.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 10 * 60_000);
     h.getSession.mockResolvedValueOnce(validSession());
     expect((await getAuth(req(COOKIE_A), { allowDegraded: true })).userId).toBe("u1");
 

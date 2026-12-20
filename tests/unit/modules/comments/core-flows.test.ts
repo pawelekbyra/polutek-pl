@@ -22,7 +22,11 @@ describe('Comments Core Use Cases', () => {
   const userId = 'u1';
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    // resetAllMocks, not clearAllMocks: a value set by one test (checkVideoAccess denying access) must not decide the
+    // next one. Every test starts from the same defaults: access granted, audit write succeeds.
+    vi.resetAllMocks();
+    vi.mocked(checkVideoAccess).mockResolvedValue({ ok: true, data: { hasAccess: true } } as any);
+    vi.mocked(recordAuditEvent).mockResolvedValue(undefined as any);
     mockPrisma = {
       comment: {
         findUnique: vi.fn(),

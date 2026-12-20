@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePaymentsDb, createTestContext } from './fake-payments-db';
+import { createFakePaymentsDb, createTestContext, resetFakePaymentsDb } from './fake-payments-db';
 
 const db = createFakePaymentsDb();
 const refundsCreate = vi.fn();
@@ -45,9 +45,11 @@ function seed(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
-  for (const name of ['payment', 'patronGrant', 'user', 'userPaymentTotal']) db[name].rows.length = 0;
+  resetFakePaymentsDb(db);
   db.user.rows.push({ id: 'user_1', email: 'payer@example.com', language: 'pl' });
-  vi.clearAllMocks();
+  // resetAllMocks, not clearAllMocks: an implementation set inside a test (recordAuditEvent rejecting, refundsCreate
+  // failing) must not leak into the next one, or a test can pass on the previous test's state.
+  vi.resetAllMocks();
   stripeRefunds.clear();
   refundsList.mockImplementation(async ({ payment_intent }: { payment_intent: string }) => ({ data: stripeSide(payment_intent), has_more: false }));
   refundsCreate.mockImplementation(async ({ payment_intent, amount }: { payment_intent: string; amount: number }) => {

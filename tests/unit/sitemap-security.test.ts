@@ -20,8 +20,10 @@ vi.mock('@/lib/modules/channel', () => ({
 
 describe('Sitemap Security', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    // resetAllMocks + an explicit default, so no test relies on the findMany value left by an earlier one.
+    vi.resetAllMocks();
     (MainChannelService.getOptional as any).mockResolvedValue({ id: 'main-channel-id' });
+    vi.mocked(prisma.video.findMany).mockResolvedValue([]);
   });
 
   it('enforces PUBLIC tier for sitemap videos', async () => {

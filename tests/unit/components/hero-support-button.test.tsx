@@ -69,12 +69,15 @@ describe('Hero "Premium" (support) button', () => {
   let dispatchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    // resetAllMocks puts mockUseAuth back on its vi.fn(impl) default (signed in), so a test that switches to a guest
+    // with mockReturnValue does not leak into the next one.
+    vi.resetAllMocks();
     dispatchSpy = vi.spyOn(window, 'dispatchEvent');
   });
 
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('dispatches polutek:open-patron for a signed-in click without any router navigation', () => {

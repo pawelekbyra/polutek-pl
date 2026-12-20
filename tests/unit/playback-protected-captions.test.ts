@@ -44,6 +44,7 @@ describe('protected captions in the playback plan', () => {
     vi.mocked(checkVideoAccess).mockResolvedValue({ ok: true, data: { hasAccess: true } } as never);
   });
   afterEach(() => {
+    vi.useRealTimers();
     delete process.env.HLS_TOKEN_SECRET;
   });
 
@@ -71,8 +72,11 @@ describe('protected captions in the playback plan', () => {
   });
 
   it('every renewal carries the fresh token in the caption URLs too', async () => {
+    // Tokens carry whole seconds: move the (fake) clock on by 1.1 s instead of sleeping for real.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
     const first = await plan();
-    await new Promise((r) => setTimeout(r, 1100));
+    vi.setSystemTime(new Date('2026-12-20T12:00:01.100Z'));
     const second = await plan();
     const tokenOf = (src: string) => new URL(src).pathname.split('/')[2];
     expect(tokenOf(second.player.textTracks![0].src)).toBe(tokenOf(second.source!.playbackUrl!));

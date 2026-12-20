@@ -89,7 +89,7 @@ describe('EmbeddedComments reaction pending isolation', () => {
   beforeEach(() => {
     resolveReaction = undefined;
     resolveReactionByCommentId = {};
-    global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input.toString();
 
       const reactionMatch = url.match(/\/api\/comments\/([^/]+)\/reaction/);
@@ -119,12 +119,13 @@ describe('EmbeddedComments reaction pending isolation', () => {
       }
 
       return Promise.reject(new Error(`Unexpected fetch: ${url}`));
-    }) as unknown as typeof fetch;
+    }));
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('only disables the reaction buttons of the comment being liked, not every comment in the list', async () => {

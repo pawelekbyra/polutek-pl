@@ -37,7 +37,7 @@ import SupportModal from '@/app/components/channel/SupportModal';
 import { txFor } from "../../i18n/mock-language";
 
 function mockFetch() {
-  global.fetch = vi.fn().mockImplementation((url: string) => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
     if (url === '/api/checkout/create-intent') {
       return Promise.resolve({
         ok: true,
@@ -53,7 +53,7 @@ function mockFetch() {
         limits: { PLN: { minAmount: 5 }, USD: { minAmount: 1 }, EUR: { minAmount: 1 }, CHF: { minAmount: 1 }, GBP: { minAmount: 1 } },
       }),
     });
-  }) as unknown as typeof fetch;
+  }));
 }
 
 function renderModal(onClose = vi.fn()) {
@@ -91,7 +91,10 @@ describe('SupportModal (tip gate)', () => {
     window.sessionStorage.clear();
     mockFetch();
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('walks recipient (terms consent) -> disclaimer -> amount, and Next explains what is missing instead of continuing', async () => {
     renderModal();
