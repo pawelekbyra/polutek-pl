@@ -40,7 +40,8 @@ vi.mock('@/app/components/preload/PreloadProgressBar', () => ({ PreloadProgressB
 vi.mock('@/components/skeletons', () => ({ CommentLoadingSkeleton: () => null }));
 vi.mock('@/app/components/comments/EmbeddedComments', () => ({ default: () => null }));
 vi.mock('@/app/components/channel/SidebarPlaylist', () => ({
-  SidebarPlaylist: () => null,
+  SidebarPlaylist: (props: { onTipStart?: (amount: number, currency: string) => void }) =>
+    props.onTipStart ? <button onClick={() => props.onTipStart?.(25, 'PLN')}>tip-gate-stub</button> : null,
 }));
 vi.mock('@/app/components/Hero', () => ({ default: () => <div>hero-stub</div> }));
 vi.mock('@/app/components/LanguageContext', () => ({
@@ -116,4 +117,27 @@ describe('ChannelHome tip gate (SupportModal)', () => {
       expect(screen.queryByTestId('support-modal')).toBeNull();
     },
   );
+
+  it('gives the playlist a tip gate only for an active Premium viewer while tips are on', () => {
+    const premium = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
+    expect(screen.getAllByText('tip-gate-stub').length).toBeGreaterThan(0);
+    premium.unmount();
+
+    const off = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
+    expect(screen.queryByText('tip-gate-stub')).toBeNull();
+    off.unmount();
+
+    const free = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={{ ...signedIn, hasActivePremiumPass: false }} tipsEnabled />);
+    expect(screen.queryByText('tip-gate-stub')).toBeNull();
+    free.unmount();
+
+    render(<ChannelHome mainVideo={video} allVideos={[video]} tipsEnabled />);
+    expect(screen.queryByText('tip-gate-stub')).toBeNull();
+  });
+
+  it('opens the tip checkout from the playlist gate', () => {
+    render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
+    fireEvent.click(screen.getAllByText('tip-gate-stub')[0]);
+    expect(screen.getByTestId('support-modal')).toBeInTheDocument();
+  });
 });
