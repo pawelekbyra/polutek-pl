@@ -19,8 +19,8 @@ export function isRoleBadgeKind(value: unknown): value is RoleBadgeKind {
 /**
  * Ring per role (a decorative box-shadow ring; the role is also named in text). VIP = --chan-amber-bright, BASE grey =
  * --chan-muted (5.9:1 on white); both take the shared width and offset of ROLE_RING_SPACING, so no layout shift.
- * AUTHOR is different: a near-black 3 px ring after a 2 px gap in the card colour, plus a soft --chan-blue glow. It is
- * the one class "role-ring-author" (app/globals.css), a single explicit box-shadow, so it carries its own width and
+ * AUTHOR is different: a 3 px diagonal blue gradient ring (navy #1e3aaa to light blue #60a5fa) after a 2 px gap in the card colour, plus a soft blue glow. It is
+ * the one class "role-ring-author" (app/globals.css: box-shadow for gap and glow, a ::before gradient band), so it carries its own width and
  * must NOT be combined with the Tailwind ring-* utilities (they would fight over box-shadow).
  */
 export const ROLE_RING_COLOR: Record<RoleBadgeKind, string> = {
@@ -37,7 +37,7 @@ export function roleRingClass(kind: RoleBadgeKind): string {
 }
 
 /**
- * Ring of a CHANNEL / CREATOR avatar (not a viewer's): always the Creator ring (near-black ring with a blue glow),
+ * Ring of a CHANNEL / CREATOR avatar (not a viewer's): always the Creator ring (gradient blue ring with a blue glow),
  * identical to the Creator ring in comments and the top bar. Used where the avatar is the channel's (row under the player, channel header,
  * subscription list), so the creator looks the same everywhere. Keeps the element's own border (no border-transparent),
  * because those avatars already sit in a bordered frame; the ring is a box-shadow, so it never moves the layout.
