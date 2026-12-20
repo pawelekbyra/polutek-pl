@@ -362,7 +362,7 @@ export function SidebarPlaylist({
   const loggedInSectionTitle = tx("Dla zalogowanych", "For signed-in users");
   const premiumSectionTitle = tx("Premium", "Premium");
   const upcomingSectionTitle = tx("Już wkrótce", "Coming soon");
-  const tipGateSectionTitle = tx("Bramka napiwkowa", "Tip gateway");
+  const tipGateSectionTitle = tx("Bramka napiwkowa", "Tip Gateway");
 
   if (loading) {
     const renderSkeletonSection = (title: string) => (

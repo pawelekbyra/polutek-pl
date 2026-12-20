@@ -1148,5 +1148,10 @@
  "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "有频道吗？频道会立即消失，账户、频道和视频将在 30 天后被永久删除。在此之前，只需登录即可恢复一切（我们会通过电子邮件发送详细信息）。",
  "You own the main channel. Transfer the channel to someone else first.": "你是主频道的所有者。请先将频道转让给其他人。",
  "Premium": "Premium",
- "Sign in to view": "登录后观看"
+ "Sign in to view": "登录后观看",
+  "Amount": "金额",
+  "Currency": "货币",
+  "Send tip": "发送小费",
+  "Check the tip amount.": "请检查小费金额。",
+  "By sending a tip you accept the {0} and the {1}.": "发送小费即表示你接受{0}和{1}。"
 }
