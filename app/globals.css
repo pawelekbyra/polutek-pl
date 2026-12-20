@@ -377,6 +377,11 @@
     --chan-muted-2: #475467;
     --chan-body: #344054;
     --chan-blue: #2563eb;
+    /* Space-separated channels of the colours that carry an opacity modifier in Tailwind classes (see the compat block
+       below); tests/unit/cm-static-fallbacks.test.ts keeps them equal to the hex values. */
+    --chan-blue-rgb: 37 99 235;
+    --chan-ink-rgb: 17 24 39;
+    --chan-surface-rgb: 240 243 248;
     /* Very dark indigo of the POLUTEK wordmark in the header logo: hue 244 deg, L* 7 (a touch darker than the #111827 ink, with a blue-violet cast); contrast 17.14:1 on --chan-nav, 18.07:1 on white. */
     --brand-ink-blue: #0d084e;
     /* Navy of the blue POLUTEK wordmark (header logo, variant "wordmark-blue"): the mean colour of the letter interiors in the owner's image (rgb 1,40,106). Contrast 13.9:1 on white. */
@@ -386,6 +391,7 @@
        used where something hangs under the phone bar (the language list). navbar-logo-height.test.tsx keeps both in step. */
     --header-h: 47px;
     --chan-blue-soft: #eff3fe;
+    --chan-blue-soft-rgb: 239 243 254;
     --chan-amber: #f59e0b;
     --chan-amber-bright: #fbbf24;
     /* Canary yellow — the tip gate surface (owner-picked). */
@@ -409,7 +415,9 @@
      - static values first, for Safari/iOS before 16.2, which has no color-mix(). Tailwind's own fallback for a
        color-mix() over var() is the UNMIXED base colour, which turned every 8% tint into solid blue there;
      - the color-mix() definitions, inside @supports so Tailwind emits no such fallback after the static ones.
-     The two --watch-control-* mixes use the values .metaRow gives those variables (watch-actions.module.css). */
+     The two *-wc-* mixes blend with --cm-line-78-ink / --cm-card-94-white, the values .metaRow gives --watch-control-border / -bg
+     (watch-actions.module.css). They used to name those two variables, which exist only inside .metaRow, so on :root they
+     were invalid at computed-value time and every var(--cm-blue-28-wc-border) / var(--cm-blue-soft-48-wc-bg) fell through. */
   :root {
     --cm-gray-14: rgba(93, 102, 121, 0.14);
     --cm-amber-14: rgba(245, 158, 11, 0.14);
@@ -458,6 +466,9 @@
     --cm-blue-7: rgba(37, 99, 235, 0.07);
     --cm-blue-70: rgba(37, 99, 235, 0.7);
     --cm-blue-70-black: #1a45a5;
+    --cm-blue-70-white: #6692f1;
+    --cm-blue-74-black: #1b49ae;
+    --cm-blue-78-black: #1d4db7;
     --cm-blue-78-ink: #2153c0;
     --cm-blue-8: rgba(37, 99, 235, 0.08);
     --cm-blue-8-white: #eef3fd;
@@ -535,7 +546,7 @@
       --cm-blue-22-line: color-mix(in srgb, var(--chan-blue) 22%, var(--chan-line));
       --cm-blue-25: color-mix(in srgb, var(--chan-blue) 25%, transparent);
       --cm-blue-28: color-mix(in srgb, var(--chan-blue) 28%, transparent);
-      --cm-blue-28-wc-border: color-mix(in srgb, var(--chan-blue) 28%, var(--watch-control-border));
+      --cm-blue-28-wc-border: color-mix(in srgb, var(--chan-blue) 28%, var(--cm-line-78-ink));
       --cm-blue-32: color-mix(in srgb, var(--chan-blue) 32%, transparent);
       --cm-blue-34: color-mix(in srgb, var(--chan-blue) 34%, transparent);
       --cm-blue-35: color-mix(in srgb, var(--chan-blue) 35%, transparent);
@@ -554,6 +565,9 @@
       --cm-blue-7: color-mix(in srgb, var(--chan-blue) 7%, transparent);
       --cm-blue-70: color-mix(in srgb, var(--chan-blue) 70%, transparent);
       --cm-blue-70-black: color-mix(in srgb, var(--chan-blue) 70%, black);
+      --cm-blue-70-white: color-mix(in srgb, var(--chan-blue) 70%, white);
+      --cm-blue-74-black: color-mix(in srgb, var(--chan-blue) 74%, black);
+      --cm-blue-78-black: color-mix(in srgb, var(--chan-blue) 78%, black);
       --cm-blue-78-ink: color-mix(in srgb, var(--chan-blue) 78%, var(--chan-ink));
       --cm-blue-8: color-mix(in srgb, var(--chan-blue) 8%, transparent);
       --cm-blue-8-white: color-mix(in srgb, var(--chan-blue) 8%, white);
@@ -561,7 +575,7 @@
       --cm-blue-88-black: color-mix(in srgb, var(--chan-blue) 88%, black);
       --cm-blue-9: color-mix(in srgb, var(--chan-blue) 9%, transparent);
       --cm-blue-90-black: color-mix(in srgb, var(--chan-blue) 90%, black);
-      --cm-blue-soft-48-wc-bg: color-mix(in srgb, var(--chan-blue-soft) 48%, var(--watch-control-bg));
+      --cm-blue-soft-48-wc-bg: color-mix(in srgb, var(--chan-blue-soft) 48%, var(--cm-card-94-white));
       --cm-card-45-white: color-mix(in srgb, var(--chan-card) 45%, white);
       --cm-card-48: color-mix(in srgb, var(--chan-card) 48%, transparent);
       --cm-card-58-white: color-mix(in srgb, var(--chan-card) 58%, white);
@@ -1201,8 +1215,8 @@
     content:""; position:absolute; left:50%; top:50%;
     width:max(100%, 44px); height:max(100%, 44px); transform:translate(-50%, -50%); border-radius:999px;
   }
-  @media (hover:hover) { .mc-hero:hover { transform: scale(1.06); background: color-mix(in srgb, var(--mc-hero-bg) 86%, #000); } }
-  .mc-hero:active { transform: scale(.96); background: color-mix(in srgb, var(--mc-hero-bg) 74%, #000); }
+  @media (hover:hover) { .mc-hero:hover { transform: scale(1.06); background: var(--cm-blue-86-black); } }
+  .mc-hero:active { transform: scale(.96); background: var(--cm-blue-74-black); }
   .mc-hero:focus-visible {
     outline:none;
     box-shadow: var(--mc-hero-shadow), 0 0 0 2px #fff, 0 0 0 4px var(--chan-blue);
@@ -1331,4 +1345,64 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .polutek-vidstack-player .vds-captions { transition: none; }
+}
+
+/* Colour classes with an opacity modifier (bg-[var(--chan-blue)]/20, bg-muted/50, ...).
+   Tailwind 4 compiles them to color-mix() and, for a colour that is a var(), its fallback for Safari/iOS before 16.2
+   (no color-mix) is the UNMIXED colour: a 10% hairline becomes a solid one. These rules restate each such class for
+   browsers without color-mix(), with the alpha as a channel-slash value that Safari has understood for years.
+   Keep one rule per class: tests/unit/tailwind-opacity-fallbacks.test.ts scans the source for these classes and fails
+   when one has no rule here (or the rule's colour or alpha is wrong). The --chan-*-rgb channels sit by --chan-blue. */
+@layer utilities {
+  @supports not (color: color-mix(in lab, red, red)) {
+    .border-\[var\(--chan-blue\)\]\/20 { border-color: rgb(var(--chan-blue-rgb) / 0.2); }
+    .border-\[var\(--chan-blue\)\]\/30 { border-color: rgb(var(--chan-blue-rgb) / 0.3); }
+    .border-\[var\(--chan-ink\)\]\/10 { border-color: rgb(var(--chan-ink-rgb) / 0.1); }
+    .border-\[var\(--chan-ink\)\]\/15 { border-color: rgb(var(--chan-ink-rgb) / 0.15); }
+    .border-muted-foreground\/30 { border-color: hsl(var(--muted-foreground) / 0.3); }
+    .bg-\[var\(--chan-blue\)\]\/20 { background-color: rgb(var(--chan-blue-rgb) / 0.2); }
+    .bg-\[var\(--chan-blue-soft\)\]\/60 { background-color: rgb(var(--chan-blue-soft-rgb) / 0.6); }
+    .bg-\[var\(--chan-ink\)\]\/5 { background-color: rgb(var(--chan-ink-rgb) / 0.05); }
+    .bg-\[var\(--chan-surface\)\]\/45 { background-color: rgb(var(--chan-surface-rgb) / 0.45); }
+    .bg-muted\/50 { background-color: hsl(var(--muted) / 0.5); }
+    .ring-foreground\/10 { --tw-ring-color: hsl(var(--foreground) / 0.1); }
+    .ring-ring\/50 { --tw-ring-color: hsl(var(--ring) / 0.5); }
+    .hover\:border-\[var\(--chan-blue\)\]\/55:hover { border-color: rgb(var(--chan-blue-rgb) / 0.55); }
+    .hover\:bg-destructive\/90:hover { background-color: hsl(var(--destructive) / 0.9); }
+    .hover\:bg-primary\/90:hover { background-color: hsl(var(--primary) / 0.9); }
+    .hover\:bg-secondary\/80:hover { background-color: hsl(var(--secondary) / 0.8); }
+    .focus\:ring-\[var\(--chan-ink\)\]\/20:focus { --tw-ring-color: rgb(var(--chan-ink-rgb) / 0.2); }
+    .focus-visible\:ring-\[var\(--chan-blue\)\]\/20:focus-visible { --tw-ring-color: rgb(var(--chan-blue-rgb) / 0.2); }
+    .focus-visible\:ring-\[var\(--chan-blue\)\]\/40:focus-visible { --tw-ring-color: rgb(var(--chan-blue-rgb) / 0.4); }
+    .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: hsl(var(--ring) / 0.5); }
+    .disabled\:bg-input\/50:disabled { background-color: hsl(var(--input) / 0.5); }
+    .aria-invalid\:ring-destructive\/20[aria-invalid=true] { --tw-ring-color: hsl(var(--destructive) / 0.2); }
+    .data-\[variant\=destructive\]\:focus\:bg-destructive\/10[data-variant=destructive]:focus { background-color: hsl(var(--destructive) / 0.1); }
+    .dark\:bg-input\/30:is(.dark *) { background-color: hsl(var(--input) / 0.3); }
+    .dark\:hover\:bg-input\/50:is(.dark *):hover { background-color: hsl(var(--input) / 0.5); }
+    .dark\:disabled\:bg-input\/80:is(.dark *):disabled { background-color: hsl(var(--input) / 0.8); }
+    .dark\:aria-invalid\:border-destructive\/50:is(.dark *)[aria-invalid=true] { border-color: hsl(var(--destructive) / 0.5); }
+    .dark\:aria-invalid\:ring-destructive\/40:is(.dark *)[aria-invalid=true] { --tw-ring-color: hsl(var(--destructive) / 0.4); }
+    .dark\:data-\[variant\=destructive\]\:focus\:bg-destructive\/20:is(.dark *)[data-variant=destructive]:focus { background-color: hsl(var(--destructive) / 0.2); }
+  }
+}
+
+/* Tailwind's preflight makes placeholders "currentcolor 50%" with color-mix(); without it they would be fully opaque. */
+@layer base {
+  @supports not (color: color-mix(in lab, red, red)) {
+    ::placeholder {
+      opacity: 0.5;
+    }
+  }
+}
+
+/* Safari before 16 has no `overflow: clip` (and Lightning CSS drops a `hidden` written before it, since its targets know clip). */
+@supports not (overflow: clip) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+  .mc-vol-slider {
+    overflow: hidden;
+  }
 }

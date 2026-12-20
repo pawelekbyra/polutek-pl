@@ -38,8 +38,8 @@
 .item { display: flex; gap: 12px; align-items: flex-start; position: relative; padding: 10px 2px 10px 8px; border-radius: 10px; }
 .item + .item { margin-top: 2px; }
 .item:hover { background: var(--chan-surface); }
-.unread { background: color-mix(in srgb, var(--chan-blue) 5%, transparent); }
-.unread:hover { background: color-mix(in srgb, var(--chan-blue) 9%, transparent); }
+.unread { background: rgba(37, 99, 235, 0.05); background: color-mix(in srgb, var(--chan-blue) 5%, transparent); }
+.unread:hover { background: rgba(37, 99, 235, 0.09); background: color-mix(in srgb, var(--chan-blue) 9%, transparent); }
 .itemText { flex: 1; min-width: 0; }
 .destination { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; text-decoration: none; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; border-radius: 4px; }
 .itemTitle { display: block; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; font-weight: 650; }
@@ -52,7 +52,7 @@
 .expand { display: inline-flex; min-height: 24px; align-items: center; padding: 0; border: 0; color: var(--chan-blue); background: none; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
 .readButton { display: grid; place-items: center; flex: none; width: 32px; height: 40px; margin: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .dotUnread { width: 10px; height: 10px; border-radius: 50%; background: var(--chan-blue); }
-.dotRead { width: 8px; height: 8px; border: 1.2px solid color-mix(in srgb, var(--chan-muted) 60%, transparent); border-radius: 50%; }
+.dotRead { width: 8px; height: 8px; border: 1.2px solid rgba(93, 102, 121, 0.6); border: 1.2px solid color-mix(in srgb, var(--chan-muted) 60%, transparent); border-radius: 50%; }
 .readButton:hover .dotRead { border-color: var(--chan-blue); }
 .readButton:hover .dotUnread { box-shadow: 0 0 0 4px var(--chan-blue-soft); }
 
