@@ -1,23 +1,24 @@
 // The seller (docs/architecture/patron-zone.md).
 // The seller of the Premium checkout AND the owner of the service / data controller, the ONE place to edit its data (owner
-// decision 2026-12-18: POLUTEK MEDIA P.S.A., ul. Złota 7/28; before that Polutek sp. z o.o. and Paweł Perfect, a JDG). NOTE: the registered data of a real P.S.A. (KRS, court, share capital)
-// are NOT in the Terms and the Privacy Policy yet, only the name, address, NIP and REGON; the KRS variant is in git history (#2225). Used by the Terms and the Privacy Policy (app/components/legal), the checkout
+// decision 2026-12-20: PAWEŁ PERFECT INC., the seller name in the payment gateway, ul. Złota 7/28; before that POLUTEK MEDIA P.S.A.
+// since 2026-12-18, Polutek sp. z o.o. and Paweł Perfect, a JDG). NOTE: the registered data of the company (KRS, court, share capital)
+// are NOT in the Terms and the Privacy Policy, only the name, address and NIP (REGON was dropped on 2026-12-20: no provision found
+// that requires it in the Terms; a lawyer confirms); the KRS variant is in git history (#2225). Used by the Terms and the Privacy Policy (app/components/legal), the checkout
 // (app/components/premium-pass/pass-copy.ts), the purchase-confirmation email and the footer of every automatic email.
 // The NBSPs keep the name on one line.
 //
-// THE COMPANY DATA BELOW ARE NOT REAL YET: NIP and REGON are zeros (owner: zeros rather than visible placeholders).
+// THE COMPANY DATA BELOW ARE NOT REAL YET: the NIP is zeros (owner: zeros rather than visible placeholders).
 // Replace them here with the data from CEIDG. Zeros never count as a NIP (parseNip), so the seller stays "incomplete":
 // the receipt and the Premium summary keep the "(demo data)" suffix and LIVE Premium sales stay closed
 // (SELLER_INCOMPLETE in payments-mode.ts). The build-time variable NEXT_PUBLIC_SELLER_NIP (build.env, inlined by
 // next.config.mjs, so a change needs a new image) overrides SELLER_NIP when set; an INVALID value counts as missing.
 // Before real sales a lawyer confirms the name and the registry data (KRS extract).
-export const SELLER_NAME = "POLUTEK\u00a0MEDIA\u00a0P.S.A.";
+export const SELLER_NAME = "PAWEŁ\u00a0PERFECT\u00a0INC.";
 
 /** The registered office and the address of the seller. */
 export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";
 
 export const SELLER_NIP = "0000000000";
-export const SELLER_REGON = "000000000";
 
 export type SellerField = "nip";
 
@@ -59,14 +60,13 @@ export function isSellerComplete(registry: Pick<SellerRegistry, "nip"> = getSell
 }
 
 /**
- * The register data published besides the name and address (a lawyer confirms the set before real sales): NIP and REGON.
+ * The register data published besides the name and address (a lawyer confirms the set before real sales): the NIP.
  * Used for the TEXT of documents and emails, so a missing number shows the placeholder zeros; never use it to decide
  * whether the seller is complete (that is getSellerRegistry/isSellerComplete).
  */
 export function sellerCompanyData(registry: Pick<SellerRegistry, "nip"> = getSellerRegistry()) {
   return {
     nip: registry.nip ?? SELLER_NIP,
-    regon: SELLER_REGON,
   };
 }
 
@@ -77,6 +77,5 @@ export function sellerIdentityLine(registry: SellerRegistry = getSellerRegistry(
     SELLER_NAME,
     registry.address,
     `NIP ${data.nip}`,
-    `REGON ${data.regon}`,
   ].join(", ");
 }
