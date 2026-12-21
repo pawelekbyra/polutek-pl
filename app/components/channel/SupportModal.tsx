@@ -42,9 +42,10 @@ import { stripeLocale } from "@/lib/i18n/ui";
 interface SupportModalProps {
   onClose: () => void;
   /**
-   * An amount typed in the playlist's compact tip gate: the consent is the gate's legal line, so the first three steps are
-   * skipped and the payment is started at once (the server still checks Premium, the amount and the currency). If it is
-   * refused, the gate falls back to the amount step.
+   * An amount typed in the playlist's tip gate card. The gate has no consent of its own, so the window opens on the recipient
+   * step, where the Terms/Privacy checkbox is required; confirming it skips the disclaimer and amount steps and starts the
+   * payment (the server still checks Premium, the amount and the currency, and records the accepted terms version). If it
+   * is refused, the amount step opens.
    */
   preset?: { amount: number; currency: SupportedCurrency };
 }
@@ -84,8 +85,8 @@ export default function SupportModal({ onClose, preset }: SupportModalProps) {
 
   const [currency, setCurrency] = useState<SupportedCurrency>(() => preset?.currency ?? detectDefaultCurrency(language));
   const [amount, setAmount] = useState<number | "">(preset?.amount ?? "");
-  const [termsAccepted, setTermsAccepted] = useState(Boolean(preset));
-  const [step, setStep] = useState<TipStep>(preset ? "amount" : "recipient");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [step, setStep] = useState<TipStep>("recipient");
   const [pickedMethod, setPickedMethod] = useState<string | null>(() => readLastTipMethod());
   const [creatingIntent, setCreatingIntent] = useState(false);
   const [wallets, setWallets] = useState<TipWallet[]>([]);
@@ -123,21 +124,13 @@ export default function SupportModal({ onClose, preset }: SupportModalProps) {
       openAuthModal("sign-in");
       return;
     }
-    if (amount === "") return;
+    if (amount === "" || creatingIntent) return;
     setCreatingIntent(true);
     const ready = await flow.submit(amount, currency, minAmount, termsAccepted);
     setCreatingIntent(false);
     if (ready) setStep("method");
+    else if (preset) setStep("amount");
   };
-
-  // A preset from the playlist gate starts the payment as soon as the viewer is known; a refusal leaves the amount step open.
-  const presetStarted = useRef(false);
-  useEffect(() => {
-    if (!preset || presetStarted.current || !flow.userId) return;
-    presetStarted.current = true;
-    void handleAmountNext();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flow.userId]);
 
   // The intent stays: going on with a new amount updates it on the server.
   const backToAmount = () => {
@@ -282,7 +275,7 @@ export default function SupportModal({ onClose, preset }: SupportModalProps) {
         language={language}
         termsAccepted={termsAccepted}
         onTermsChange={setTermsAccepted}
-        onNext={() => setStep("disclaimer")}
+        onNext={() => (preset ? void handleAmountNext() : setStep("disclaimer"))}
         onClose={handleClose}
       />
     );

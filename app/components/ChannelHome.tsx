@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import type { SupportedCurrency } from "@/lib/constants";
+import { useTipGateStart } from "./channel/use-tip-gate-start";
 import dynamic from "next/dynamic";
 import Hero from "./Hero";
 import { PublicVideoDTO } from "../types/video";
@@ -11,6 +11,7 @@ import { getLocalizedHref } from "@/lib/i18n/routing";
 import { useLanguage } from "./LanguageContext";
 import { GO_HOME_EVENT } from "./BrandHomeLink";
 import { SidebarPlaylist } from "./channel/SidebarPlaylist";
+import { SidebarTipGate } from "./channel/SidebarTipGate";
 import type { SidebarLayout } from "./channel/sidebar-layout-request";
 import { AlertCircle } from "./icons";
 import { compareSidebarItems } from "@/lib/modules/video/domain/sidebar-order";
@@ -258,13 +259,7 @@ function ChannelHomeContent({
 
   // The tip checkout is mounted only while open, so Stripe.js is loaded only for eligible viewers who open it.
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  // An amount typed in the playlist's tip gate (only shown to an active Premium viewer while tips are on).
-  const [tipPreset, setTipPreset] = useState<{ amount: number; currency: SupportedCurrency } | undefined>(undefined);
-  const startTipFromGate = useCallback((amount: number, currency: SupportedCurrency) => {
-    if (!tipsEnabled) return;
-    setTipPreset({ amount, currency });
-    setIsSupportModalOpen(true);
-  }, [tipsEnabled]);
+  const tipGateStart = useTipGateStart(tipsEnabled, setIsSupportModalOpen); // the amount typed in the playlist's tip gate card
   const openSupport = useCallback(async () => {
     const status = await fetchPassStatus();
     if (status?.pass.state === "active") setIsSupportModalOpen(true);
@@ -372,8 +367,10 @@ function ChannelHomeContent({
     onVideoSelect: handleVideoSelect,
     initialLayout: initialSidebarLayout,
     initialLayoutViewerKey: initialSidebarViewerKey,
-    onTipStart: userProfile?.hasActivePremiumPass ? startTipFromGate : undefined, tipsOff: !tipsEnabled,
   };
+
+  // The tip gate card under the playlist (mobile and desktop), for an active Premium viewer only.
+  const tipGate = (className?: string) => userProfile?.hasActivePremiumPass ? <SidebarTipGate language={language} tipsOff={!tipsEnabled} onStart={tipGateStart.start} className={className} /> : null;
 
   const queueLayer = (autoAdvance: boolean) =>
     queue ? (
@@ -469,6 +466,7 @@ function ChannelHomeContent({
               className={cn("mt-3 py-3 lg:hidden", activeTab !== "videos" && "hidden")}
             >
               <SidebarPlaylist {...commonSidebarProps} />
+              {tipGate("mt-3")}
             </div>
           </div>
           <div className="hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-4">
@@ -476,18 +474,11 @@ function ChannelHomeContent({
             <aside className="lg:flex lg:flex-col lg:gap-0 lg:overflow-y-auto rounded-[24px] border border-[var(--cm-line-80)] bg-[var(--cm-card-88-white)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,23,23,0.03),0_24px_50px_-26px_rgba(23,23,23,0.2)]">
               <SidebarPlaylist {...commonSidebarProps} />
             </aside>
+            {tipGate()}
           </div>
         </div>
       </div>
-      {isSupportModalOpen && (
-        <SupportModal
-          onClose={() => {
-            setIsSupportModalOpen(false);
-            setTipPreset(undefined);
-          }}
-          preset={tipPreset}
-        />
-      )}
+      {isSupportModalOpen && <SupportModal onClose={() => { setIsSupportModalOpen(false); tipGateStart.clear(); }} preset={tipGateStart.preset} />}
     </div>
     </>
   );
