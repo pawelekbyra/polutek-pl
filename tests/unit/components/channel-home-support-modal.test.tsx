@@ -40,8 +40,8 @@ vi.mock('@/app/components/preload/PreloadProgressBar', () => ({ PreloadProgressB
 vi.mock('@/components/skeletons', () => ({ CommentLoadingSkeleton: () => null }));
 vi.mock('@/app/components/comments/EmbeddedComments', () => ({ default: () => null }));
 vi.mock('@/app/components/channel/SidebarPlaylist', () => ({
-  SidebarPlaylist: (props: { onTipStart?: (amount: number, currency: string) => void }) =>
-    props.onTipStart ? <button onClick={() => props.onTipStart?.(25, 'PLN')}>tip-gate-stub</button> : null,
+  SidebarPlaylist: (props: { onTipStart?: (amount: number, currency: string) => void; tipsOff?: boolean }) =>
+    props.onTipStart ? <button data-tips-off={String(Boolean(props.tipsOff))} onClick={() => props.onTipStart?.(25, 'PLN')}>tip-gate-stub</button> : null,
 }));
 vi.mock('@/app/components/Hero', () => ({ default: () => <div>hero-stub</div> }));
 vi.mock('@/app/components/LanguageContext', () => ({
@@ -118,14 +118,22 @@ describe('ChannelHome tip gate (SupportModal)', () => {
     },
   );
 
-  it('gives the playlist a tip gate only for an active Premium viewer while tips are on', () => {
+  it('gives the playlist a tip gate for an active Premium viewer, also while tips are off (flagged as off)', () => {
     const premium = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
     expect(screen.getAllByText('tip-gate-stub').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('tip-gate-stub')[0]).toHaveAttribute('data-tips-off', 'false');
     premium.unmount();
 
     const off = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);
-    expect(screen.queryByText('tip-gate-stub')).toBeNull();
+    expect(screen.getAllByText('tip-gate-stub')[0]).toHaveAttribute('data-tips-off', 'true');
+    fireEvent.click(screen.getAllByText('tip-gate-stub')[0]);
+    // Even a stray start from the gate never opens the checkout while tips are off.
+    expect(screen.queryByTestId('support-modal')).toBeNull();
     off.unmount();
+
+    const freeOff = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={{ ...signedIn, hasActivePremiumPass: false }} />);
+    expect(screen.queryByText('tip-gate-stub')).toBeNull();
+    freeOff.unmount();
 
     const free = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={{ ...signedIn, hasActivePremiumPass: false }} tipsEnabled />);
     expect(screen.queryByText('tip-gate-stub')).toBeNull();

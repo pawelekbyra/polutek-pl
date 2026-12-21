@@ -1153,5 +1153,6 @@
   "Currency": "货币",
   "Send tip": "发送小费",
   "Check the tip amount.": "请检查小费金额。",
-  "By sending a tip you accept the {0} and the {1}.": "发送小费即表示你接受{0}和{1}。"
+  "By sending a tip you accept the {0} and the {1}.": "发送小费即表示你接受{0}和{1}。",
+  "Tips will open when sales start.": "小费功能将随销售启动一同开放。"
 }

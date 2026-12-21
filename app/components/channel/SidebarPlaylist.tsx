@@ -50,8 +50,9 @@ interface SidebarPlaylistProps {
   /** Server-built layout (HomeExperience) + the viewer it was built for; skips the first fetch. */
   initialLayout?: SidebarLayout | null;
   initialLayoutViewerKey?: string;
-  /** Set only for an active Premium viewer while tips are on: shows the compact tip gate as the last section. */
+  /** Set for an active Premium viewer: shows the compact tip gate as the last section. `tipsOff`: it only says tips start with sales. */
   onTipStart?: (amount: number, currency: SupportedCurrency) => void;
+  tipsOff?: boolean;
 }
 
 export function SidebarPlaylist({
@@ -63,6 +64,7 @@ export function SidebarPlaylist({
   initialLayout,
   initialLayoutViewerKey,
   onTipStart,
+  tipsOff,
 }: SidebarPlaylistProps) {
   const {
     isLoaded: authLoaded,
@@ -467,6 +469,7 @@ export function SidebarPlaylist({
         <SidebarTipGate
           language={language}
           onStart={onTipStart}
+          tipsOff={tipsOff}
           header={renderSectionHeader(tipGateSectionTitle, undefined, "violet")}
         />
       )}
