@@ -27,6 +27,8 @@ import { usePremiereClock } from "@/lib/hooks/usePremiereClock";
 import { useRenderClock } from "../RenderClock";
 import { isGuestWallTile, isPremiumWallTile } from "./sidebar-guest-wall";
 import { usePassActivated } from "../premium-pass/pass-activation";
+import { SidebarTipGate } from "./SidebarTipGate";
+import type { SupportedCurrency } from "@/lib/constants";
 import {
   acquireSidebarLayout,
   fetchSidebarSectionPage,
@@ -48,6 +50,8 @@ interface SidebarPlaylistProps {
   /** Server-built layout (HomeExperience) + the viewer it was built for; skips the first fetch. */
   initialLayout?: SidebarLayout | null;
   initialLayoutViewerKey?: string;
+  /** Set only for an active Premium viewer while tips are on: shows the compact tip gate as the last section. */
+  onTipStart?: (amount: number, currency: SupportedCurrency) => void;
 }
 
 export function SidebarPlaylist({
@@ -58,6 +62,7 @@ export function SidebarPlaylist({
   onVideoSelect,
   initialLayout,
   initialLayoutViewerKey,
+  onTipStart,
 }: SidebarPlaylistProps) {
   const {
     isLoaded: authLoaded,
@@ -335,6 +340,7 @@ export function SidebarPlaylist({
     blue: "bg-[var(--chan-blue)] shadow-[0_0_0_3px_var(--cm-blue-16)]",
     amber: "bg-[var(--chan-amber)] shadow-[0_0_0_3px_var(--cm-amber-20)]",
     gray: "bg-slate-400 shadow-[0_0_0_3px_color-mix(in_srgb,#94a3b8_25%,transparent)]",
+    violet: "bg-[#7c5ce6] shadow-[0_0_0_3px_rgba(124,92,230,0.2)]",
   } as const;
   const renderSectionHeader = (title: string, icon?: React.ReactNode, dot: keyof typeof SECTION_DOT = "blue") => (
     <div className="mb-1.5 flex shrink-0 items-center gap-2 border-b border-[var(--cm-line-76-2)] pb-1.5">
@@ -356,6 +362,7 @@ export function SidebarPlaylist({
   const loggedInSectionTitle = tx("Dla zalogowanych", "For signed-in users");
   const premiumSectionTitle = tx("Premium", "Premium");
   const upcomingSectionTitle = tx("Już wkrótce", "Coming soon");
+  const tipGateSectionTitle = tx("Bramka napiwkowa", "Tip Gateway");
 
   if (loading) {
     const renderSkeletonSection = (title: string) => (
@@ -456,6 +463,13 @@ export function SidebarPlaylist({
         </div>
       )}
 
+      {onTipStart && (
+        <SidebarTipGate
+          language={language}
+          onStart={onTipStart}
+          header={renderSectionHeader(tipGateSectionTitle, undefined, "violet")}
+        />
+      )}
     </div>
   );
 }

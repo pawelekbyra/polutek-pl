@@ -1148,5 +1148,10 @@
  "Have a channel? It disappears at once, and the account, channel and videos are deleted for good after 30 days. Until then, signing in brings everything back (we will email you the details).": "Tem um canal? Ele desaparece de imediato, e a conta, o canal e os vídeos são eliminados definitivamente após 30 dias. Até lá, basta iniciar sessão para recuperar tudo (enviaremos os detalhes por e-mail).",
  "You own the main channel. Transfer the channel to someone else first.": "É o proprietário do canal principal. Transfira primeiro o canal para outra pessoa.",
  "Premium": "Premium",
- "Sign in to view": "Inicie sessão para assistir"
+ "Sign in to view": "Inicie sessão para assistir",
+  "Amount": "Valor",
+  "Currency": "Moeda",
+  "Send tip": "Enviar gorjeta",
+  "Check the tip amount.": "Confira o valor da gorjeta.",
+  "By sending a tip you accept the {0} and the {1}.": "Ao enviar uma gorjeta, você aceita os {0} e a {1}."
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import type { SupportedCurrency } from "@/lib/constants";
 import dynamic from "next/dynamic";
 import Hero from "./Hero";
 import { PublicVideoDTO } from "../types/video";
@@ -257,6 +258,12 @@ function ChannelHomeContent({
 
   // The tip checkout is mounted only while open, so Stripe.js is loaded only for eligible viewers who open it.
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  // An amount typed in the playlist's tip gate (only shown to an active Premium viewer while tips are on).
+  const [tipPreset, setTipPreset] = useState<{ amount: number; currency: SupportedCurrency } | undefined>(undefined);
+  const startTipFromGate = useCallback((amount: number, currency: SupportedCurrency) => {
+    setTipPreset({ amount, currency });
+    setIsSupportModalOpen(true);
+  }, []);
   const openSupport = useCallback(async () => {
     const status = await fetchPassStatus();
     if (status?.pass.state === "active") setIsSupportModalOpen(true);
@@ -364,6 +371,7 @@ function ChannelHomeContent({
     onVideoSelect: handleVideoSelect,
     initialLayout: initialSidebarLayout,
     initialLayoutViewerKey: initialSidebarViewerKey,
+    onTipStart: tipsEnabled && userProfile?.hasActivePremiumPass ? startTipFromGate : undefined,
   };
 
   const queueLayer = (autoAdvance: boolean) =>
@@ -471,7 +479,13 @@ function ChannelHomeContent({
         </div>
       </div>
       {isSupportModalOpen && (
-        <SupportModal onClose={() => setIsSupportModalOpen(false)} />
+        <SupportModal
+          onClose={() => {
+            setIsSupportModalOpen(false);
+            setTipPreset(undefined);
+          }}
+          preset={tipPreset}
+        />
       )}
     </div>
     </>
