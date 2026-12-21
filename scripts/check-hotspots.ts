@@ -35,9 +35,9 @@ const hotspotExceptions: Record<string, HotspotException> = {
       "Central icon barrel/component registry; tolerated as pre-existing generated-style UI asset debt after Next 15 recovery, but block further unbounded growth.",
   },
   "app/components/ChannelHome.tsx": {
-    maxLines: 480,
+    maxLines: 495,
     reason:
-      "Watch-page shell; grew by the playlist context (docs/architecture/playlists.md: queue state, shallow switch shared with the sidebar). The queue logic itself lives in app/components/playlists/.",
+      "Watch-page shell; grew by the playlist context (docs/architecture/playlists.md: queue state, shallow switch shared with the sidebar) and the playlist tip gate hand-off (preset state for SupportModal). The queue logic itself lives in app/components/playlists/.",
   },
   "app/components/Hero.tsx": {
     maxLines: 525,
@@ -75,8 +75,8 @@ const hotspotExceptions: Record<string, HotspotException> = {
       "Pre-existing large UI module tracked in #948, tolerated temporarily after Next 15 recovery; nudged up slightly for per-comment reaction-pending tracking (fixes a cross-comment race in the shared react-query mutation state) — should be split before raising product launch readiness.",
   },
   "app/components/channel/SidebarPlaylist.tsx": {
-    maxLines: 470,
-    reason: "Expanded with patron countdown timer and Frame-based button during style refinement; tracked for extraction of PatronBox into a standalone component.",
+    maxLines: 480,
+    reason: "Expanded with patron countdown timer and Frame-based button during style refinement (tracked for extraction of PatronBox into a standalone component) and the last-section tip gate hook-up (the gate itself is SidebarTipGate.tsx).",
   },
   "app/components/comments/components/CommentItem.tsx": {
     maxLines: 500,
