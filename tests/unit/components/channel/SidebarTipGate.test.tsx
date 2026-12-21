@@ -60,6 +60,18 @@ describe("SidebarPlaylist tip gate", () => {
     expect((screen.getByTestId("sidebar-tip-amount") as HTMLInputElement).value).toBe("10");
   });
 
+  it("with tips off, a click shows a calm note and starts nothing", () => {
+    const onTipStart = vi.fn();
+    render(<SidebarPlaylist {...baseProps} onTipStart={onTipStart} tipsOff />);
+    expect(screen.getByTestId("sidebar-tip-gate")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("sidebar-tip-submit"));
+    const note = screen.getByTestId("sidebar-tip-soon");
+    expect(note.textContent).toBe("Napiwki ruszą wraz ze startem sprzedaży.");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onTipStart).not.toHaveBeenCalled();
+  });
+
   it("starts the tip with the typed amount and currency", () => {
     const onTipStart = vi.fn();
     render(<SidebarPlaylist {...baseProps} onTipStart={onTipStart} />);

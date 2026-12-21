@@ -261,9 +261,10 @@ function ChannelHomeContent({
   // An amount typed in the playlist's tip gate (only shown to an active Premium viewer while tips are on).
   const [tipPreset, setTipPreset] = useState<{ amount: number; currency: SupportedCurrency } | undefined>(undefined);
   const startTipFromGate = useCallback((amount: number, currency: SupportedCurrency) => {
+    if (!tipsEnabled) return;
     setTipPreset({ amount, currency });
     setIsSupportModalOpen(true);
-  }, []);
+  }, [tipsEnabled]);
   const openSupport = useCallback(async () => {
     const status = await fetchPassStatus();
     if (status?.pass.state === "active") setIsSupportModalOpen(true);
@@ -371,7 +372,7 @@ function ChannelHomeContent({
     onVideoSelect: handleVideoSelect,
     initialLayout: initialSidebarLayout,
     initialLayoutViewerKey: initialSidebarViewerKey,
-    onTipStart: tipsEnabled && userProfile?.hasActivePremiumPass ? startTipFromGate : undefined,
+    onTipStart: userProfile?.hasActivePremiumPass ? startTipFromGate : undefined, tipsOff: !tipsEnabled,
   };
 
   const queueLayer = (autoAdvance: boolean) =>
