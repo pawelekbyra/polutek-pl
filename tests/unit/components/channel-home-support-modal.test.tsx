@@ -39,9 +39,11 @@ vi.mock('@/app/components/preload/AppPreloadProvider', () => ({
 vi.mock('@/app/components/preload/PreloadProgressBar', () => ({ PreloadProgressBar: () => null }));
 vi.mock('@/components/skeletons', () => ({ CommentLoadingSkeleton: () => null }));
 vi.mock('@/app/components/comments/EmbeddedComments', () => ({ default: () => null }));
-vi.mock('@/app/components/channel/SidebarPlaylist', () => ({
-  SidebarPlaylist: (props: { onTipStart?: (amount: number, currency: string) => void; tipsOff?: boolean }) =>
-    props.onTipStart ? <button data-tips-off={String(Boolean(props.tipsOff))} onClick={() => props.onTipStart?.(25, 'PLN')}>tip-gate-stub</button> : null,
+vi.mock('@/app/components/channel/SidebarPlaylist', () => ({ SidebarPlaylist: () => null }));
+vi.mock('@/app/components/channel/SidebarTipGate', () => ({
+  SidebarTipGate: (props: { onStart: (amount: number, currency: string) => void; tipsOff?: boolean }) => (
+    <button data-tips-off={String(Boolean(props.tipsOff))} onClick={() => props.onStart(25, 'PLN')}>tip-gate-stub</button>
+  ),
 }));
 vi.mock('@/app/components/Hero', () => ({ default: () => <div>hero-stub</div> }));
 vi.mock('@/app/components/LanguageContext', () => ({
@@ -122,6 +124,9 @@ describe('ChannelHome tip gate (SupportModal)', () => {
     const premium = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} tipsEnabled />);
     expect(screen.getAllByText('tip-gate-stub').length).toBeGreaterThan(0);
     expect(screen.getAllByText('tip-gate-stub')[0]).toHaveAttribute('data-tips-off', 'false');
+    // A card of its own under the playlist: one in the mobile playlist panel, one in the desktop column outside the playlist panel.
+    expect(screen.getByTestId('mobile-videos-panel')).toContainElement(screen.getAllByText('tip-gate-stub')[0]);
+    expect(document.querySelector('aside')).not.toContainElement(screen.getAllByText('tip-gate-stub')[1]);
     premium.unmount();
 
     const off = render(<ChannelHome mainVideo={video} allVideos={[video]} userProfile={signedIn} />);

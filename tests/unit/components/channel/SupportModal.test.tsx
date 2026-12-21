@@ -56,10 +56,10 @@ function mockFetch() {
   }));
 }
 
-function renderModal(onClose = vi.fn()) {
+function renderModal(onClose = vi.fn(), preset?: { amount: number; currency: 'PLN' | 'USD' }) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SupportModal onClose={onClose} />
+      <SupportModal onClose={onClose} preset={preset} />
     </QueryClientProvider>,
   );
   return onClose;
@@ -141,6 +141,24 @@ describe('SupportModal (tip gate)', () => {
     expect(screen.getByText(/Kwota jest za niska\. Minimum: 5\szł/)).toHaveAttribute('role', 'alert');
     expect(createIntentBody()).toBeNull();
     expect(screen.queryByText('Metoda napiwku')).not.toBeInTheDocument();
+  });
+
+  it('from the playlist gate asks for the Terms/Privacy consent first, then starts the payment with the typed amount (no payment without consent)', async () => {
+    renderModal(vi.fn(), { amount: 25, currency: 'PLN' });
+
+    // Opens on the consent step; nothing is created before the box is ticked.
+    expect(screen.getByText('Odbiorca napiwku')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    expect(await screen.findByText('Odbiorca napiwku')).toBeInTheDocument();
+    expect(createIntentBody()).toBeNull();
+
+    fireEvent.click(document.getElementById('tip-accept-terms-recipient')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Dalej' }));
+    await waitFor(() => expect(createIntentBody()).not.toBeNull());
+    expect(createIntentBody()).toMatchObject({ amountMinor: 2500, currency: 'PLN' });
+    expect(createIntentBody().acceptedTermsVersion).toBeTruthy();
+    // The disclaimer and amount steps are skipped: the next screen is the method choice.
+    expect(screen.queryByText('Kwota napiwku')).not.toBeInTheDocument();
   });
 
   it('builds the method tiles from the methods Stripe returns and pays with BLIK', async () => {

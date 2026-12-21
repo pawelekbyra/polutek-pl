@@ -1,14 +1,13 @@
 "use client";
-// The compact tip gate ("Bramka napiwkowa"): the last section of the video page's playlist, rendered for a viewer with an
-// active Premium pass. While the server does not accept tips (`tipsOff`, lib/payments/tips-availability.ts) a click only
-// shows a calm note and starts nothing; the server enforces tips-on and Premium again on /api/checkout/create-intent. The click hands the typed amount to the existing tip checkout
-// (SupportModal), which starts the payment in one step. Consent is the legal line under the button, there is no checkbox.
+// The tip gate ("Bramka napiwkowa"): a separate card under the playlist panel of the video page, rendered for a viewer with
+// an active Premium pass. While the server does not accept tips (`tipsOff`, lib/payments/tips-availability.ts) a click only
+// shows a calm note and starts nothing; the server enforces tips-on and Premium again on /api/checkout/create-intent.
+// The click hands the typed amount to the existing tip checkout (SupportModal), whose first step asks for the consent to
+// the Terms and Privacy Policy before anything is paid, so the card itself carries no legal text.
 import React, { useState } from "react";
 import { MAX_PAYMENT_BY_CURRENCY, MIN_PAYMENT_BY_CURRENCY, type SupportedCurrency } from "@/lib/constants";
 import { TIP_CURRENCIES } from "../support/tip-flow-config";
-import { LegalLink } from "../legal/legal-sheet-context";
 import { useOptionalTx } from "@/lib/i18n/language-context";
-import { txRich } from "@/lib/i18n/rich";
 import type { Locale } from "@/lib/i18n/routing";
 
 export interface SidebarTipGateProps {
@@ -17,13 +16,12 @@ export interface SidebarTipGateProps {
   onStart: (amount: number, currency: SupportedCurrency) => void;
   /** Tips are switched off on the server: the click starts nothing and shows a note instead. */
   tipsOff?: boolean;
-  /** The section heading, drawn by the playlist so it matches the other sections. */
-  header: React.ReactNode;
+  className?: string;
 }
 
 const DEFAULT_AMOUNT = "10";
 
-export function SidebarTipGate({ language, onStart, tipsOff = false, header }: SidebarTipGateProps) {
+export function SidebarTipGate({ language, onStart, tipsOff = false, className }: SidebarTipGateProps) {
   const tx = useOptionalTx(language);
   const [amount, setAmount] = useState(DEFAULT_AMOUNT);
   const [currency, setCurrency] = useState<SupportedCurrency>("PLN");
@@ -44,15 +42,18 @@ export function SidebarTipGate({ language, onStart, tipsOff = false, header }: S
     onStart(value, currency);
   };
 
-  const legal = (doc: "terms" | "privacy", label: string) => (
-    <LegalLink doc={doc} language={language} className="underline underline-offset-2">
-      {label}
-    </LegalLink>
-  );
-
   return (
-    <div className="mb-0.5 last:mb-0 lg:mb-0" data-testid="sidebar-tip-gate">
-      {header}
+    <section
+      data-testid="sidebar-tip-gate"
+      aria-label={tx("Bramka napiwkowa", "Tip Gateway")}
+      className={`rounded-[22px] border border-[#dee3f0] bg-white p-4 shadow-[0_1px_2px_rgba(23,23,23,0.03),0_10px_24px_-18px_rgba(23,23,23,0.12)] ${className ?? ""}`}
+    >
+      <div className="mb-2.5 flex items-center gap-2">
+        <span aria-hidden="true" className="inline-flex h-1.5 w-1.5 rounded-full bg-[#7c5ce6] shadow-[0_0_0_3px_rgba(124,92,230,0.2)]" />
+        <h3 className="font-brand text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--chan-muted-2)]">
+          {tx("Bramka napiwkowa", "Tip Gateway")}
+        </h3>
+      </div>
       <form
         className="flex items-center gap-2"
         onSubmit={(event) => {
@@ -102,24 +103,15 @@ export function SidebarTipGate({ language, onStart, tipsOff = false, header }: S
         </button>
       </form>
       {notice && (
-        <p role="status" data-testid="sidebar-tip-soon" className="mt-1 text-[11px] font-semibold text-[var(--chan-muted)]">
+        <p role="status" data-testid="sidebar-tip-soon" className="mt-2 text-[11px] font-semibold text-[var(--chan-muted)]">
           {tx("Napiwki ruszą wraz ze startem sprzedaży.", "Tips will open when sales start.")}
         </p>
       )}
       {invalid && (
-        <p role="alert" className="mt-1 text-[11px] font-semibold text-[var(--chan-amber-strong)]">
+        <p role="alert" className="mt-2 text-[11px] font-semibold text-[var(--chan-amber-strong)]">
           {tx("Sprawdź kwotę napiwku.", "Check the tip amount.")}
         </p>
       )}
-      <p className="mt-1 text-[10px] leading-[1.4] text-[var(--chan-muted)]">
-        {txRich(
-          tx,
-          "Wysyłając napiwek akceptujesz {0} i {1}.",
-          "By sending a tip you accept the {0} and the {1}.",
-          legal("terms", tx("Regulamin", "Terms")),
-          legal("privacy", tx("Politykę prywatności", "Privacy Policy")),
-        )}
-      </p>
-    </div>
+    </section>
   );
 }
