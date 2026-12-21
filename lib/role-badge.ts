@@ -17,12 +17,14 @@ export function isRoleBadgeKind(value: unknown): value is RoleBadgeKind {
 }
 
 /**
- * Ring colour per role (a decorative box-shadow ring; the role is also named in text). Blue = --chan-blue, amber =
- * --chan-amber-bright, grey = --chan-muted (5.9:1 on white). Whoever draws the ring adds the same width and offset:
- * "border-transparent ring-2 ring-offset-2 ring-offset-[var(--chan-card)]" (ROLE_RING_BASE), so no layout shift.
+ * Ring per role (a decorative box-shadow ring; the role is also named in text). VIP = --chan-amber-bright, BASE grey =
+ * --chan-muted (5.9:1 on white); both take the shared width and offset of ROLE_RING_SPACING, so no layout shift.
+ * AUTHOR is different: a 3 px diagonal blue gradient ring (navy #1e3aaa to light blue #60a5fa) after a 2 px gap in the card colour, plus a soft blue glow. It is
+ * the one class "role-ring-author" (app/globals.css: box-shadow for gap and glow, a ::before gradient band), so it carries its own width and
+ * must NOT be combined with the Tailwind ring-* utilities (they would fight over box-shadow).
  */
 export const ROLE_RING_COLOR: Record<RoleBadgeKind, string> = {
-  AUTHOR: "ring-[var(--chan-blue)]",
+  AUTHOR: "role-ring-author",
   VIP: "ring-[var(--chan-amber-bright)]",
   BASE: "ring-[var(--chan-muted)]",
 };
@@ -30,13 +32,14 @@ export const ROLE_RING_SPACING = "ring-2 ring-offset-2 ring-offset-[var(--chan-c
 export const ROLE_RING_BASE = `border-transparent ${ROLE_RING_SPACING}`;
 
 export function roleRingClass(kind: RoleBadgeKind): string {
+  if (kind === "AUTHOR") return `border-transparent ${ROLE_RING_COLOR.AUTHOR}`;
   return `${ROLE_RING_BASE} ${ROLE_RING_COLOR[kind]}`;
 }
 
 /**
- * Ring of a CHANNEL / CREATOR avatar (not a viewer's): always the Creator blue, same width and offset as the Creator
- * ring in comments and the top bar. Used where the avatar is the channel's (row under the player, channel header,
+ * Ring of a CHANNEL / CREATOR avatar (not a viewer's): always the Creator ring (gradient blue ring with a blue glow),
+ * identical to the Creator ring in comments and the top bar. Used where the avatar is the channel's (row under the player, channel header,
  * subscription list), so the creator looks the same everywhere. Keeps the element's own border (no border-transparent),
  * because those avatars already sit in a bordered frame; the ring is a box-shadow, so it never moves the layout.
  */
-export const CREATOR_AVATAR_RING = `${ROLE_RING_SPACING} ${ROLE_RING_COLOR.AUTHOR}`;
+export const CREATOR_AVATAR_RING = ROLE_RING_COLOR.AUTHOR;

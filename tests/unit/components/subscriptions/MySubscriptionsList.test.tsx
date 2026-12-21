@@ -44,8 +44,8 @@ describe('MySubscriptionsList', () => {
     for (const name of ['Channel One', 'Channel Two']) {
       const img = screen.getByAltText(name);
       const frame = img.parentElement as HTMLElement;
-      expect(frame.className).toContain('ring-2 ring-offset-2');
-      expect(frame.className).toContain('ring-[var(--chan-blue)]');
+      expect(frame.className).toContain('role-ring-author');
+      expect(frame.className).not.toContain('ring-2');
     }
   });
 

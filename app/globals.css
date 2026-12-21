@@ -1347,6 +1347,39 @@
   .polutek-vidstack-player .vds-captions { transition: none; }
 }
 
+/* Creator avatar ring (lib/role-badge.ts, ROLE_RING_COLOR.AUTHOR): from the avatar outwards a 2 px gap in the card colour,
+   a 3 px ring that is a diagonal gradient (135deg, #1e3aaa navy -> #60a5fa light blue), and a soft blue glow.
+   A gradient cannot be a box-shadow, so the ring is a ::before disc 5 px larger than the avatar, cut to a 3 px band by a
+   radial mask; the gap and the glow are the element's own box-shadow. Nothing here changes the box size (pseudo-element
+   is absolute, shadows take no space), so no layout shift. The avatar elements clip their image with overflow-hidden,
+   which would also clip the ring, so it is lifted here and the direct children (the image) round themselves instead.
+   Plain hex / rgba() and -webkit-mask: works on iOS 15 and older (no color-mix); without mask support the ring
+   degrades to a solid gradient disc behind the avatar. The glow is --chan-blue-ish (43 91 224) at 55%. */
+@layer utilities {
+  .role-ring-author {
+    position: relative;
+    isolation: isolate;
+    overflow: visible !important;
+    /* An absolute child is placed from the padding box; with no border the 5 px inset is measured from the avatar edge. */
+    border-width: 0 !important;
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), 0 0 10px 7px rgba(43, 91, 224, 0.55);
+  }
+  .role-ring-author > * {
+    border-radius: inherit;
+  }
+  .role-ring-author::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    z-index: -1;
+    border-radius: 9999px;
+    pointer-events: none;
+    background-image: linear-gradient(135deg, #1e3aaa, #60a5fa);
+    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  }
+}
+
 /* Colour classes with an opacity modifier (bg-[var(--chan-blue)]/20, bg-muted/50, ...).
    Tailwind 4 compiles them to color-mix() and, for a colour that is a var(), its fallback for Safari/iOS before 16.2
    (no color-mix) is the UNMIXED colour: a 10% hairline becomes a solid one. These rules restate each such class for
