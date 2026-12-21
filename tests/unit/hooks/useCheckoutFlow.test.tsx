@@ -41,7 +41,7 @@ beforeEach(() => {
   intentResponses = [];
   intentRequests.length = 0;
   window.sessionStorage.clear();
-  global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/payment-settings') {
       return { ok: true, json: async () => ({ limits: { PLN: { minAmount: 7 }, EUR: { minAmount: 3 } } }) } as Response;
     }
@@ -54,12 +54,13 @@ beforeEach(() => {
       return { ok: true, json: async () => ({ uiStatus: 'SUCCEEDED' }) } as Response;
     }
     throw new Error(`unexpected fetch ${url}`);
-  }) as unknown as typeof fetch;
+  }));
 });
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('useCheckoutFlow', () => {

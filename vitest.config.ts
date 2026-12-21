@@ -13,6 +13,13 @@ export default defineConfig({
     testTimeout: 300_000,
     hookTimeout: 300_000,
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx', 'tests/integration/**/*.test.ts'],
+    // Random test order inside every file, with a new seed on each run (printed at the start of the run), so a test
+    // that only passes on the state left by an earlier one fails instead of hiding. To replay a failing order:
+    // npx vitest run <file> --sequence.seed=<printed seed>. A scenario that really is a sequence of steps opts out
+    // with describe(name, { shuffle: false }, ...). Note: vi.clearAllMocks() keeps mockReturnValue/mockResolvedValue
+    // set by a test; reset them (vi.resetAllMocks() or mockReset()) in beforeEach. Global mockReset: true breaks ~40
+    // files that set defaults once at module level, so it is not enabled.
+    sequence: { shuffle: true },
     alias: {
       '@admin': path.resolve(__dirname, './apps/admin'),
       '@': path.resolve(__dirname, './'),

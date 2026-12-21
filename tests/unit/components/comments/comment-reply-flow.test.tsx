@@ -64,7 +64,7 @@ describe('replying to a comment', () => {
 
   beforeEach(() => {
     posts = [];
-    global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (init?.method === 'POST') {
         posts.push({ url, body: JSON.parse(String(init.body)) });
@@ -80,12 +80,13 @@ describe('replying to a comment', () => {
           viewer: { canComment: true },
         }),
       } as Response);
-    }) as unknown as typeof fetch;
+    }));
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   const renderFor = (videoId: string, client = new QueryClient()) => (

@@ -115,7 +115,9 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-describe("Better Auth upgrade contract: sign-up and session", () => {
+// One scenario in steps (sign-up -> verified session -> cookie checks -> sign-out) that share the user, the token and
+// the session row, so the steps must run in the written order even when the suite runs shuffled.
+describe("Better Auth upgrade contract: sign-up and session", { shuffle: false }, () => {
   let userId = "";
   const token = "contract-session-token-0123456789";
 
@@ -232,12 +234,14 @@ describe("Better Auth upgrade contract: Turnstile", () => {
     const fetchSpy = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchSpy);
     prisma.user.findUnique.mockClear();
+    // The sign-up scenario above may have left its session row; what matters is that this request adds none.
+    const sessionsBefore = db.session.length;
     const response = await instance.handler(
       authRequest("/sign-in/email", { method: "POST", origin: ORIGIN, body: { email: EMAIL, password: "a-long-test-password-42" } }),
     );
     expect(response.status).toBe(400);
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(db.session).toHaveLength(0);
+    expect(db.session).toHaveLength(sessionsBefore);
   });
 });
 

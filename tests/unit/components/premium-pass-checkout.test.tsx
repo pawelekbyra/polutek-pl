@@ -73,6 +73,12 @@ async function pickCurrency(dialog: Dialog, title: string) {
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(title) }));
 }
 
+// Call history of the module-level Stripe.js loader must not carry over from a test that loaded it (real Stripe
+// payments) into one that asserts it was never asked (demo mode): tests run in random order.
+beforeEach(() => {
+  vi.mocked(getStripeBrowser).mockClear();
+});
+
 describe('patron checkout, step 1 (currency and option)', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);

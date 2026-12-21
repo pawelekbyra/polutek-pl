@@ -14,7 +14,9 @@ import { describeDevice, revokeAdminSession, revokeOtherAdminSessions, verifyAdm
 import { exportAuditCsv, listAuditLog, listSiteAdmins } from "@/lib/modules/admin-security";
 import type { AppContext } from "@/lib/modules/shared/app-context";
 
-beforeEach(() => vi.clearAllMocks());
+// resetAllMocks, not clearAllMocks: a value set by one test (deleteMany resolving { count: 3 }) must not leak into the
+// next; mocks created as vi.fn(impl) go back to that impl.
+beforeEach(() => vi.resetAllMocks());
 
 function makeRows(n: number, tamper?: number) {
   const rows = [];
