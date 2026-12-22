@@ -245,7 +245,8 @@ describe('legal sheet in the patron checkout', () => {
   it('keeps the page scroll locked after the sheet closes (the checkout under it still owns the lock)', async () => {
     renderCheckout();
     await screen.findByRole('dialog', { name: 'Dostęp Premium' });
-    const locked = () => document.documentElement.style.overflow === 'hidden' || document.documentElement.style.overflowY === 'hidden';
+    // jsdom 31 puts the lock on the body (jsdom 25: on the root); either one keeps the page from scrolling.
+    const locked = () => [document.documentElement, document.body].some((el) => el.style.overflow === 'hidden' || el.style.overflowY === 'hidden' || /overflow(-y)?:\s*hidden/.test(el.getAttribute('style') ?? ''));
     expect(locked()).toBe(true);
     fireEvent.click(within(checkout()).getByRole('link', { name: 'Regulamin' }));
     const dialog = await sheet(TERMS);
@@ -267,7 +268,12 @@ describe('legal sheet in the patron checkout', () => {
         this.isPrimary = init.isPrimary ?? true;
       }
     }
-    beforeEach(() => vi.stubGlobal('PointerEvent', TestPointerEvent));
+    beforeEach(() => {
+      vi.stubGlobal('PointerEvent', TestPointerEvent);
+      // jsdom 31 validates pointer capture against real active pointers; these events are synthetic.
+      vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
+      vi.spyOn(HTMLElement.prototype, 'releasePointerCapture').mockImplementation(() => {});
+    });
 
     const swipe = (head: Element, from: number, to: number) => {
       fireEvent.pointerDown(head, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: from });
