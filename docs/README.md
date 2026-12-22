@@ -190,6 +190,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`RUNBOOK-AWARII.md`](operations/RUNBOOK-AWARII.md) | co robić, gdy coś nie działa |
 | [`LOCAL-CI.md`](operations/LOCAL-CI.md) | lokalne CI i scalanie (`mergedeploy.sh`) |
 | [`CI.md`](operations/CI.md) | GitHub Actions dla PR |
+| [`IOS15-COMPAT-CHECK.md`](operations/IOS15-COMPAT-CHECK.md) | statyczna kontrola zbudowanej strony pod Safari/iOS 15.4 (`npm run ops:ios15-check`) |
 | [`CRON-DRYRUN-TO-LIVE.md`](operations/CRON-DRYRUN-TO-LIVE.md) | przejście cronów kasujących z dryRun na żywo (wykonane 2026-12-02) i awaryjny powrót |
 | [`WAKE-UP.md`](operations/WAKE-UP.md), [`SNAPSHOT-RESTORE.md`](operations/SNAPSHOT-RESTORE.md) | odtworzenie od zera z kopii R2 / ze snapshotu |
 | [`RESTORE-VERIFICATION.md`](operations/RESTORE-VERIFICATION.md) | opcjonalna kontrola odtworzonej bazy (`scripts/verify-restored-database.ts`): obowiązkowe sprawdzenia i kody wyjścia |
