@@ -46,12 +46,12 @@ Playwright WebKit na Windowsie to nowoczesny silnik WebKit, nie Safari z iOS 15.
 
 | ryzyko w Safari/iOS 15 | co pilnuje |
 | --- | --- |
-| regex lookbehind `(?<=`, `(?<!` (Safari < 16.4 odrzuca CAŁY skrypt, strona się nie uruchamia) | reguła ESLint `no-restricted-syntax` w `eslint.config.mjs` (błąd w `app`, `lib`, `components`, `hooks`) |
-| `color-mix()` (Safari < 16.2) | testy `tests/unit/css-color-mix-fallbacks.test.ts`, `tests/unit/cm-static-fallbacks.test.ts`, `tests/unit/tailwind-opacity-fallbacks.test.ts` (każda deklaracja ma statyczny odpowiednik) |
-| składnia JS za nowa (np. bloki `static {}` w klasach) | `browserslist` w `package.json` (`safari >= 15.4`, `ios_saf >= 15.4`): SWC/Next transpiluje do tego celu. Brak osobnej reguły sprawdzającej, że w kodzie zależności nie ma nowszej składni |
-| jednostki kontenerów `cqi`/`cqw` | brak dedykowanej kontroli; `grep` po `app/globals.css` i komponentach przed zmianą, a potem prawdziwe urządzenie (lista niżej) |
+| wszystko naraz: lookbehind, bloki `static {}`, `color-mix()`, `cqi`, nowsza składnia JS/CSS w ZBUDOWANYM wyniku | `npm run ops:ios15-check` ([IOS15-COMPAT-CHECK.md](IOS15-COMPAT-CHECK.md)): skan `.next` po buildzie, to główna siatka bezpieczeństwa |
+| regex lookbehind `(?<=`, `(?<!` (Safari < 16.4 odrzuca CAŁY skrypt) | reguła ESLint `no-restricted-syntax` w `eslint.config.mjs` (błąd w `app`, `lib`, `components`, `hooks`) |
+| `color-mix()` (Safari < 16.2) | testy `tests/unit/css-color-mix-fallbacks.test.ts`, `tests/unit/cm-static-fallbacks.test.ts`, `tests/unit/tailwind-opacity-fallbacks.test.ts` |
+| cel transpilacji | `browserslist` w `package.json` (`safari >= 15.4`, `ios_saf >= 15.4`) |
 
-Czyli: lookbehind i `color-mix` są pilnowane automatycznie; `cqi` i nowa składnia w paczkach zewnętrznych tylko ręcznie na prawdziwym iPhonie.
+Skan buildu nie zastępuje prawdziwego urządzenia (nie widzi dotyku, czcionek ani zachowania w runtime), dlatego jest lista kontrolna niżej.
 
 ## Lokalne środowisko: jak działa
 
