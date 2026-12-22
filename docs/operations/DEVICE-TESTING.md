@@ -1,0 +1,89 @@
+# Testy na wielu urządzeniach i lokalne środowisko z użytkownikiem Premium
+
+Dwa narzędzia, żadne nie dotyka produkcji i żadne nie potrzebuje prawdziwych haseł ani kluczy:
+
+1. `npm run ops:device-shots`: zrzuty ekranu tych samych stron na macierzy urządzeń (Playwright: WebKit, Chromium, Firefox), z listą błędów konsoli, błędów strony i nieudanych żądań.
+2. `npm run dev:local-premium`: aplikacja na `http://localhost:3000` z własnym Postgresem, zasianymi kontami (twórca/admin, zwykły użytkownik, użytkownik z AKTYWNYM Premium) i fałszywymi kluczami Stripe. Dzięki temu widać widoki dla zalogowanych: kartę Bramki napiwkowej pod playlistą, filmy Premium, obwódkę awatara twórcy.
+
+## Szybki start (Windows, bez Dockera)
+
+```bash
+npm ci                                  # raz
+npm run ops:device-shots:install        # raz: przeglądarki Playwrighta (chromium, webkit, firefox, ok. 500 MB w cache użytkownika)
+npm run dev:local-premium               # terminal 1: baza + migracje + seed + next dev (Ctrl+C zatrzymuje też bazę)
+npm run ops:device-shots -- --auth premium --paths / /watch/local-hero /watch/jj     # terminal 2
+```
+
+Wynik: `.claude/device-shots/<data>/<strona>/<urządzenie>-<silnik>-{fold,full}.png` (fold = widoczna część, full = cała strona), `summary.json` oraz `contact-sheet-<strona>.png` (wszystkie urządzenia na jednym obrazie). Folder jest w `.gitignore`.
+
+W Git Bash ścieżka `/` jest przepisywana przez MSYS na `C:/Program Files/Git/`. Użyj PowerShella albo `MSYS_NO_PATHCONV=1`; skrypt wykrywa ten błąd i podpowiada.
+
+### Strony publiczne produkcji (bez logowania)
+
+```bash
+npm run ops:device-shots -- --base https://www.pawelperfect.com --paths / /regulamin
+```
+
+`--auth` działa wyłącznie z adresem lokalnym (skrypt odmawia innego): zasiane konta istnieją tylko w lokalnej bazie.
+
+## Macierz urządzeń (światły motyw wszędzie)
+
+| id | urządzenie | silnik |
+| --- | --- | --- |
+| `iphone-se` | iPhone SE 320x568 (najmniejszy ekran) | WebKit |
+| `iphone-7-ios15` | 375x667, user agent iOS 15 Safari | WebKit |
+| `iphone-15` | iPhone 15 | WebKit |
+| `ipad` | iPad (gen 7) | WebKit |
+| `pixel-7` | Pixel 7 | Chromium |
+| `desktop-1366` | 1366x768 | Chromium, Firefox, WebKit |
+| `desktop-1920` | 1920x1080 | Chromium |
+
+Opcje: `--devices id1,id2`, `--engines webkit,chromium,firefox`, `--out DIR`, `--settle MS`, `--strict` (błędy konsoli też kończą kodem 1), `--keep-gate` (nie pomijaj ekranu „Follow the white rabbit”; domyślnie jest pomijany przez `sessionStorage`), `--no-sheet`. Kod wyjścia jest różny od zera, gdy wystąpi nieobsłużony błąd strony (`pageerror`) albo urządzenie nie dało się załadować. Znaczek deweloperski Next jest na zrzutach ukryty.
+
+## Uczciwe ograniczenie: to NIE jest prawdziwy iOS 15
+
+Playwright WebKit na Windowsie to nowoczesny silnik WebKit, nie Safari z iOS 15. „iPhone 7 / iOS 15” to rozmiar 375x667 z nagłówkiem user agent iOS 15, bez prawdziwego silnika, dotyku, czcionek systemowych ani GPU. Zrzuty pokazują układ strony na tych rozmiarach i pomagają złapać błędy renderowania w WebKit; nie odtwarzają braków Safari 15. Dlatego te braki pilnują kontrole statyczne, które już istnieją w repo:
+
+| ryzyko w Safari/iOS 15 | co pilnuje |
+| --- | --- |
+| regex lookbehind `(?<=`, `(?<!` (Safari < 16.4 odrzuca CAŁY skrypt, strona się nie uruchamia) | reguła ESLint `no-restricted-syntax` w `eslint.config.mjs` (błąd w `app`, `lib`, `components`, `hooks`) |
+| `color-mix()` (Safari < 16.2) | testy `tests/unit/css-color-mix-fallbacks.test.ts`, `tests/unit/cm-static-fallbacks.test.ts`, `tests/unit/tailwind-opacity-fallbacks.test.ts` (każda deklaracja ma statyczny odpowiednik) |
+| składnia JS za nowa (np. bloki `static {}` w klasach) | `browserslist` w `package.json` (`safari >= 15.4`, `ios_saf >= 15.4`): SWC/Next transpiluje do tego celu. Brak osobnej reguły sprawdzającej, że w kodzie zależności nie ma nowszej składni |
+| jednostki kontenerów `cqi`/`cqw` | brak dedykowanej kontroli; `grep` po `app/globals.css` i komponentach przed zmianą, a potem prawdziwe urządzenie (lista niżej) |
+
+Czyli: lookbehind i `color-mix` są pilnowane automatycznie; `cqi` i nowa składnia w paczkach zewnętrznych tylko ręcznie na prawdziwym iPhonie.
+
+## Lokalne środowisko: jak działa
+
+- Baza: PostgreSQL 17 z paczki `embedded-postgres`, instalowanej przy pierwszym uruchomieniu do `.local-dev/tools` (poza `package.json` i lockfile: nie zmienia CI, obrazu produkcyjnego ani zależności produkcyjnych). Dane w `.local-dev/pgdata`, port 54329, tylko `127.0.0.1`.
+- Serwer Postgresa startuje przez `pg_ctl`, bo `postgres.exe` odmawia pracy bezpośrednio z konta administratora Windows (`pg_ctl` sam obniża uprawnienia).
+- Polecenie: tworzy `.env.local` z `.env.local.example` (jeśli brak), startuje bazę, `prisma migrate deploy`, seed (`scripts/dev/seed-local-premium.ts`), `next dev`. `--db-only` startuje tylko bazę, `--stop` zatrzymuje bazę po awarii. `LOCAL_NEXT_ARGS` w `.env.local` dodaje argumenty do `next dev` (np. `--webpack`, gdy `node_modules` jest dowiązaniem spoza repo, a Turbopack go nie rozpoznaje).
+- Bezpieczeństwo: polecenie odmawia, gdy `DATABASE_URL` nie wskazuje na localhost albo klucz Stripe wygląda na produkcyjny; seed ma tę samą blokadę. Procesy potomne dostają wartości z `.env.local`, więc zmienna wyeksportowana w powłoce nie trafi do aplikacji.
+- Brak wychodzącej poczty: `RESEND_API_KEY` celowo nie jest ustawiony (wysyłka kończy się błędem „missing”), `NEW_USER_NOTIFY_EMAIL=off`. Stripe: fałszywe klucze `sk_test_...`, a `PREMIUM_PASS_PAYMENTS=demo` to symulowana płatność bez pieniędzy. Brak Google i Turnstile.
+- Konta (hasło testowe `LOCAL_TEST_PASSWORD` jest wygenerowane i leży tylko w `.env.local.example`/`.env.local`): `admin@local.test` (ADMIN, właściciel kanału), `user@local.test` (zalogowany, bez Premium), `premium@local.test` (Premium aktywne 30 dni od startu seeda; każde uruchomienie odnawia). Premium to wiersz `xp.premium_pass:<id>` w `AppSetting` ([patron-zone](../architecture/patron-zone.md)); filmy Premium to slugi `jj` i `test-transkodowania`.
+- Karta Bramki napiwkowej jest pokazywana użytkownikowi Premium także przy wyłączonych napiwkach (`lib/payments/tips-availability.ts`), więc `TIPS_ENABLED` zostaje puste: to dokładnie stan produkcji.
+- Logowanie dla Playwrighta: `node scripts/dev/playwright-login.mjs --role premium|user|admin` loguje zasiane konto przez `POST /api/auth/sign-in/email` Better Auth i zapisuje stan w `.local-dev/auth-<rola>.json`. `device-shots.mjs --auth <rola>` robi to sam. Hasło nigdy nie jest wypisywane.
+
+### Znane ograniczenia środowiska lokalnego
+
+- Filmy w seedzie nie mają prawdziwego nośnika (brak HLS/R2): sprawdzasz układ strony, nie odtwarzanie.
+- Miniatury w seedzie wskazują na `/wuthering.jpg` przez `/api/videos/<id>/thumbnail` (przekierowanie 307). Optymalizator obrazów Next odpowiada na to błędem 500 („internal response is invalid”), więc miniatury w siatce mogą być puste, a zrzuty zgłaszają te żądania jako ostrzeżenia. To artefakt seeda, nie błąd strony.
+- W trybie deweloperskim Next zdarza się ostrzeżenie Reacta „state update on a component that hasn't mounted yet” w konsoli; jest to ostrzeżenie, nie błąd strony.
+- Na Linuksie/macOS polecenie powinno działać tak samo (paczka ma binaria na te systemy), ale było sprawdzone tylko na Windows 10. Przy problemach: własny Postgres 17 i `DATABASE_URL` w `.env.local`.
+
+## Lista kontrolna: prawdziwy iPhone 7 / BrowserStack
+
+Emulacja nie zastąpi prawdziwego urządzenia. Dla iPhone 7 (iOS 15) w BrowserStack albo na fizycznym telefonie, na stronie testowej lub publicznej (nie na koncie z prawdziwymi pieniędzmi):
+
+1. Strona główna ładuje się do końca (nie zostaje na ekranie wejścia „Follow the white rabbit” ani białym ekranie; to objaw odrzuconego skryptu), przycisk ENTER reaguje na dotyk.
+2. Brak poziomego przewijania; nagłówek i dolny pasek nie zasłaniają treści; pasek adresu Safari nie psuje wysokości ekranu.
+3. Kolory: tła kart, przyciski i plakietki nie są przezroczyste ani czarne (objaw braku `color-mix`), tekst czytelny.
+4. Obwódka awatara twórcy (komentarz twórcy, nagłówek kanału) jest okrągła i ma właściwy kolor, bez „ucięcia”.
+5. Playlista pod odtwarzaczem: przewija się, pozycje klikalne, miniatury widoczne, aktualny film wyróżniony.
+6. Karta Bramki napiwkowej (konto Premium): widoczna pod playlistą, pole kwoty przyjmuje cyfry, klawiatura nie zasłania przycisku, kliknięcie przy wyłączonych napiwkach pokazuje spokojną informację i nic nie startuje.
+7. Film Premium bez Premium: kłódka i oferta; z Premium: odtwarzacz.
+8. Logowanie i rejestracja: okno otwiera się, pola działają z autouzupełnianiem, zgoda na regulamin klikalna.
+9. Checkout Premium (wersja demo/testowa): okno płatności otwiera się, pola kwoty/metody i zgody są klikalne, przyciski nie wychodzą poza ekran; żadnej prawdziwej karty.
+10. Konsola (Web Inspector przez Maca albo BrowserStack DevTools): brak `SyntaxError` przy ładowaniu skryptów.
+
+Znalezioną usterkę zapisz z modelem urządzenia, wersją iOS i zrzutem; naprawę poprzedź testem statycznym, jeśli da się ją wykryć bez urządzenia.
