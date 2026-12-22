@@ -1,0 +1,14 @@
+{
+  "_doc": "Known-safe findings of scripts/ops/ios15-compat-check.mjs. Every entry needs rule + a real reason; optional file (path substring) and match (substring of the snippet/reason). Unused entries are listed by the script so stale ones get removed. See docs/operations/IOS15-COMPAT-CHECK.md.",
+  "entries": [
+    {
+      "rule": "css-at-property",
+      "match": "--tw-",
+      "reason": "Tailwind registers its internal --tw-* variables with @property; older Safari ignores the at-rule and Tailwind also sets the same variables as plain custom properties in @layer properties, so nothing is lost."
+    },
+    {
+      "rule": "api-startViewTransition",
+      "reason": "React DOM only reaches document.startViewTransition when the tree contains a <ViewTransition> fiber (flag iU is set from fiber tag 30); the app does not use <ViewTransition>, and the call sits inside try/catch."
+    }
+  ]
+}

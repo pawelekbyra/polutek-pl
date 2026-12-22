@@ -24,7 +24,7 @@ export function PreloadProgressBar() {
 
   return (
     <div
-      className="fixed top-0 left-0 h-0.5 bg-gradient-to-r from-[var(--chan-blue)] to-[var(--chan-amber-bright)] z-[9999] transition-all duration-300 ease-out"
+      className="fixed top-0 left-0 h-0.5 bg-[linear-gradient(to_right,var(--chan-blue),var(--chan-amber-bright))] z-[9999] transition-all duration-300 ease-out"
       style={{
         width: `${Math.min(progress, 99)}%`,
         opacity: progress > 0 && progress < 100 ? 1 : 0,
