@@ -27,6 +27,7 @@ Typowe zadania:
 | znaleźć klucze i sekrety (gdzie leży komplet, dostęp do serwera) | [`operations/START.md`](operations/START.md) (rozdz. 7 „Gdzie są klucze i sekrety”) |
 | uruchomić projekt lokalnie | [Uruchomienie lokalne](#uruchomienie-lokalne) niżej |
 | zrozumieć klucze Stripe (Premium testowe, napiwki live) i przetestować napiwek | [`architecture/payments-and-tips.md`](architecture/payments-and-tips.md) („Klucze Stripe: Premium a napiwek”) |
+| sprawdzić, czy zmiana działa na starych telefonach, telewizorach i lodówkach (poziomy wsparcia, weryfikacja, plan) | [`operations/DEVICE-SUPPORT-POLICY.md`](operations/DEVICE-SUPPORT-POLICY.md) |
 | przetestować zmianę przed PR | [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md), [`operations/CI.md`](operations/CI.md) |
 | wydać zmianę na produkcję (bez pytania o zgodę, z backupem i rollbackiem) | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) |
 | cofnąć wydanie | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) („Jak cofnąć”), tryb awaryjny: [`operations/SERWEREK.md`](operations/SERWEREK.md) §7 |
