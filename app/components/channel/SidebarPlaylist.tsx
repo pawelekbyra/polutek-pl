@@ -248,7 +248,7 @@ export function SidebarPlaylist({
             isCurrent
               ? "bg-[var(--chan-blue)]/20"
               : isPublicSection
-                ? "bg-gradient-to-br from-[var(--cm-blue-10-card)] to-[var(--cm-blue-18-card)] transition-[background-color,transform] duration-160 hover:brightness-[1.03]"
+                ? "bg-[linear-gradient(to_bottom_right,var(--cm-blue-10-card),var(--cm-blue-18-card))] transition-[background-color,transform] duration-160 hover:brightness-[1.03]"
                 : "transition-[background-color,box-shadow] duration-160 hover:bg-[var(--chan-surface)] hover:shadow-[0_2px_8px_rgba(23,23,23,0.06)]",
           )}
         >

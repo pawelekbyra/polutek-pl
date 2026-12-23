@@ -1,11 +1,22 @@
 # Wsparcie urządzeń i przeglądarek: polityka stała
 
-**Stan: 2026-12-22. Dokument decyzyjny i plan, nie opis wdrożenia.** Poza tym dokumentem ten PR niczego nie zmienia w kodzie ani na produkcji.
+**Stan: 2026-12-23 (decyzje właściciela przyjęte). Dokument decyzyjny i plan, nie opis wdrożenia.** Poza tym dokumentem ten PR niczego nie zmienia w kodzie ani na produkcji.
 Cel właściciela (decyzja 2026-12-22): *strona ma działać świetnie na wszystkim, co się da; AI ma móc to sprawdzić; widzowie z całego świata mają być
 zadowoleni nawet na lodówce zamiast telefonu; zaplanować to tak, żeby nigdy więcej o tym nie myśleć.* Drugi telefon właściciela to iPhone 7 (iOS 15.8).
 
-Dwa równoległe PR-y (zrzuty ekranu Playwright dla urządzeń oraz statyczna kontrola zgodności z iOS 15) dostarczają narzędzia, do których ten dokument
-się odwołuje. Gdy zostaną scalone, trzeba dopisać do tego pliku linki do ich dokumentów (DEVICE-TESTING.md, IOS15-COMPAT-CHECK.md); nie ma ich jeszcze na `main`, więc nie ma tu linków.
+Narzędzia, do których ten dokument się odwołuje, są już na `main`: zrzuty ekranu Playwright na macierzy urządzeń i lokalne środowisko z kontem Premium
+([DEVICE-TESTING.md](DEVICE-TESTING.md), `npm run ops:device-shots`) oraz statyczna kontrola zbudowanej strony pod Safari/iOS 15.4
+([IOS15-COMPAT-CHECK.md](IOS15-COMPAT-CHECK.md), `npm run ops:ios15-check`).
+
+## Decyzje właściciela (2026-12-23)
+
+Właściciel odpowiedział **TAK** na wszystkie pięć decyzji z propozycji z 2026-12-22. Plan w §5 jest do nich dopasowany.
+
+1. **Podłoga Poziomu 2** jak w tabeli z §1.2 (Safari/iOS 15.4, Chrome 100, Firefox 115; telewizory ≤ 2023 jako Poziom 3) oraz **przegląd co kwartał** (§3.5).
+2. **Prawdziwe urządzenia w chmurze:** start na darmowym planie LambdaTest, potem do ok. 250 USD za miesiąc „serii” raz na kwartał. Konto i klucz (sekret repozytorium) zakłada właściciel; Claude nie zakłada kont.
+3. **Minuty GitHub Actions:** filtr ścieżek na PR, ciężkie testy nocne tylko po zmianach na `main`; **limit wydatków GitHub Actions 10 USD ustawia właściciel** (Settings → Billing).
+4. **Rezerwowy plik MP4: TAK.** Właściciel zdecydował wbrew rekomendacji „nie teraz”. Wymaga zmiany §4.17 w `CLAUDE.md`; jest **ostatnim** PR w kolejce (R14), a **przed zmianą reguły agent pokazuje właścicielowi dokładne nowe brzmienie §4.17** i czeka na zgodę.
+5. **Telemetria silnika: TAK**, z warunkami: wpis w Polityce prywatności przed wdrożeniem i ostrożny projekt (tylko rodzina silnika + przedział wersji, **bez User-Agenta i bez identyfikatorów**; szczegóły przy R9).
 
 Źródła: linki w tekście, data dostępu **2026-12-22**, chyba że napisano inaczej. Liczby udziałów liczone lokalnie pochodzą z `caniuse-lite` 1.0.30001810 z
 repozytorium (`npx browserslist --coverage`, także `in PL`). Co jest wnioskiem, a co zmierzonym faktem, jest zaznaczone; czego nie udało się sprawdzić, jest w §7.
@@ -44,7 +55,7 @@ caniuse, **nie nasza publiczność** (nasza telemetria nie zapisuje silnika, pat
 
 **Podłogę Poziomu 2 wyznaczają trzy rzeczy:** (a) iPhone 7 właściciela (iOS 15.8) wymusza Safari ≥ 15.4 (nie podnosimy, dopóki ten telefon jest w użyciu), (b) `@layer` w Tailwindzie wymaga Chrome 99/Safari 15.4,
 (c) poniżej Chrome 100 mamy 0,7 % ruchu globalnie i 0,2 % w Polsce, więc obniżanie podłogi niżej kosztuje dużo (spłaszczanie warstw CSS), a daje mało. Pomiar, czy iOS 15 naprawdę działa mimo celu 16.4 w Tailwindzie, robi osobna
-statyczna kontrola zgodności z iOS 15 (równoległy PR); jeśli pokaże twardy błąd, wchodzi R4 (§5).
+statyczna kontrola zgodności z iOS 15 ([IOS15-COMPAT-CHECK.md](IOS15-COMPAT-CHECK.md)); jeśli pokaże twardy błąd, wchodzi R4 (§5).
 
 ### 1.3 Klasy urządzeń
 
@@ -59,7 +70,7 @@ statyczna kontrola zgodności z iOS 15 (równoległy PR); jeśli pokaże twardy 
 | Komputery: Chrome ≥ 100, Firefox ≥ 115, Safari 15.4–16.3 | 2 | | |
 | Samsung Smart TV 2025–2026 (Tizen 9–10) | 1 silnik, układ: 2 | Chromium M120 / M130 ([Samsung, tabela silników](https://developer.samsung.com/smarttv/develop/specifications/web-engine-specifications.html)) | sterowanie pilotem, nie dotykiem: układ „10 stóp” nie jest testowany automatem |
 | Samsung 2024 (Tizen 8) | 2 | M108 | |
-| Samsung 2023 i starsze (Tizen ≤ 7: M94, M85, M76, M69, M63…) | **3** | M94 i niżej, poniżej `@layer` 99 | duża baza zainstalowana; patrz decyzja 1 |
+| Samsung 2023 i starsze (Tizen ≤ 7: M94, M85, M76, M69, M63…) | **3** | M94 i niżej, poniżej `@layer` 99 | duża baza zainstalowana; decyzja 1 (TAK) |
 | LG webOS 25–26 | 1 silnik, układ: 2 | Chromium 120 / 132 ([LG, silniki webOS](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine)) | |
 | LG webOS 24 | 2 | 108 | |
 | LG webOS 23 i starsze (94, 87, 79, 68, 53) | **3** | | LG zastrzega, że parowanie rok-wersja nie jest ścisłe ([forum LG](https://forum.webostv.developer.lge.com/t/are-the-documented-model-year-web-os-version-couplings-reliable/8552)) |
@@ -101,7 +112,7 @@ warunkowa, dopóki R11 (prawdziwe urządzenia) nie przejdzie ścieżki do ekranu
 | 1. HLS natywny | Safari/iOS/iPadOS odtwarza `.m3u8` bez JS. **Jedyna droga na iPhone przed iOS 17.1** | jest: Vidstack wybiera natywny HLS, gdy przeglądarka go zna (`canPlayType`); komentarz w `app/components/VideoPlayer.tsx` opisuje, że Chrome też mówi „maybe”, więc element startuje bez `preload` |
 | 2. hls.js / MSE | Chrome, Edge, Firefox, Android, telewizory z MSE; iOS ≥ 17.1 przez `ManagedMediaSource` | jest: `hls.js` 1.7.3, wariant `light`, własny chunk, przypięty w lockfile (`app/components/player/self-hls.ts`) |
 | 3. Niższa rendycja | wolne łącze lub słaby procesor schodzi na mniejszy poziom | jest: drabina 1080p/720p/540p/360p/234p (`scripts/hls/encode-hls.mjs`, najniższa ok. 0,35 Mb/s wideo), szacunek startowy z Network Information API i podłoga 600 kb/s, ABR z hls.js |
-| 4. Bezpośredni MP4 | plik progresywny dla silników bez MSE i bez natywnego HLS | **brak**, i to świadomie: `CLAUDE.md` §4.17 mówi, że jedynym źródłem jest własny HLS, a „surowe pliki” nigdy nie są odtwarzane. Wymaga decyzji właściciela (decyzja 4) i dodatkowego pliku w encoderze |
+| 4. Bezpośredni MP4 | plik progresywny dla silników bez MSE i bez natywnego HLS | **brak**, i to świadomie: `CLAUDE.md` §4.17 mówi, że jedynym źródłem jest własny HLS, a „surowe pliki” nigdy nie są odtwarzane. Właściciel zdecydował TAK (2026-12-23); wymaga zmiany §4.17 i dodatkowego pliku w encoderze, plan: R14 (ostatni w kolejce) |
 | 5. Plakat + komunikat | wideo nie ruszy, ale strona mówi dlaczego i nie jest pusta | częściowo: `PlayerErrorOverlay` (`NO_PLAYBACK_PLAN`, `NO_PLAYBACK_URL`, `UNSUPPORTED_SOURCE`, `MEDIA_LOAD_FAILED`), po błędzie krytycznym jedno przeładowanie ze świeżym tokenem, okładka zostaje po 15 s, błędy lecą do telemetrii (`errorCode` w beaconie) |
 
 **Luki:** (a) brak rozróżnienia „ta przeglądarka nie umie” od „sieć padła” w komunikacie; (b) brak szczebla 4; (c) telemetria nie zapisuje silnika/klasy urządzenia, więc nie wiemy, ile osób trafia na szczebel 5;
@@ -217,32 +228,28 @@ Kolejność = priorytet. Szacunki w dniach pracy agenta (z przeglądem i czekani
 
 | # | PR (tytuł) | Wysiłek | Pliki | Zależności / uwagi |
 |---|---|---|---|---|
-| R1 | `chore(browserslist): align targets with support tiers` | 0,5 d | `package.json`, `tests/unit/docs/` | zmierzyć rozmiar bundla przed/po; **dopiero po decyzji 1**; patrz §1.4 |
+| R1 | `chore(browserslist): align targets with support tiers` | 0,5 d | `package.json`, `tests/unit/docs/` | zmierzyć rozmiar bundla przed/po; decyzja 1 podjęta (TAK); patrz §1.4 |
 | R2 | `fix(a11y): allow pinch zoom` | 0,5 d | `app/layout.tsx` | wygląd: szybka ścieżka; usuwa blokadę dla axe i WCAG 1.4.4 |
 | R3 | `test(compat): browserslist and tier table stay in sync, eslint-plugin-compat` | 1 d | `eslint.config.mjs`, `package.json`, test nowy `tests/unit/docs/device-tiers.test.ts` <!-- docs-check:ignore --> | +10–40 s na PR; ewentualnie podpiąć kontrolę iOS 15 jako bramkę `compat` w `local-ci.mjs` i `ci.yml` (pilnuje `ci-parity`) |
-| R4 | `fix(css): iOS 15 findings` (jeśli kontrola iOS 15 pokaże błędy) | 1–2 d | CSS komponentów, ew. dodatkowy przebieg Lightning CSS po Tailwindzie z celem iOS 15 | zależy od wyników równoległego PR kontroli iOS 15 |
-| R5 | `test(e2e): device matrix smoke` | 1,5 d | `playwright.config.ts`, `tests/e2e/device/*.spec.ts` <!-- docs-check:ignore -->, `package.json` | projekty: Chromium desktop, WebKit „iPhone 13”, Chromium „Pixel 7”, Firefox desktop; **uzgodnić z narzędziem zrzutów urządzeń** (osobny PR), nie dublować |
+| R4 | `fix(css): iOS 15 findings` (jeśli kontrola iOS 15 pokaże błędy) | 1–2 d | CSS komponentów, ew. dodatkowy przebieg Lightning CSS po Tailwindzie z celem iOS 15 | zależy od wyników `npm run ops:ios15-check` ([IOS15-COMPAT-CHECK.md](IOS15-COMPAT-CHECK.md)); wymaga zbudowanej strony |
+| R5 | `test(e2e): device matrix smoke` | 1,5 d | `playwright.config.ts`, `tests/e2e/device/*.spec.ts` <!-- docs-check:ignore -->, `package.json` | projekty: Chromium desktop, WebKit „iPhone 13”, Chromium „Pixel 7”, Firefox desktop; **wykorzystać i nie dublować** macierzy z `scripts/ops/device-shots.mjs` ([DEVICE-TESTING.md](DEVICE-TESTING.md)) |
 | R6 | `ci: ui-smoke job and axe-core` | 1,5 d | `.github/workflows/ci.yml`, `scripts/ops/local-ci.mjs`, `package.json` (`@axe-core/playwright`) | po R2 i R5; zielony axe może wymagać poprawek treści (osobne PR-y); filtr ścieżek; parytet lokalny |
 | R7 | `feat(player): capability message and legacy shield` | 2 d | `app/components/PlayerErrorOverlay.tsx`, `app/components/VideoPlayer.tsx`, `app/layout.tsx`, `lib/i18n/catalog/*.json` | wykrycie `CSSLayerBlockRule`/`Promise`/`fetch`, baner „za stara przeglądarka”, `<noscript>`, komunikat „ta przeglądarka nie odtwarza” zamiast ogólnego błędu |
 | R8 | `ci: nightly device workflow (matrix, throttling, Lighthouse CI, visual regression)` | 2–3 d | `.github/workflows/device-nightly.yml` <!-- docs-check:ignore -->, `lighthouserc.json` <!-- docs-check:ignore -->, `tests/e2e/__screenshots__/` <!-- docs-check:ignore --> | po R5/R6; progi z §3.2; zgłoszenie GitHub przy porażce; pomijanie, gdy `main` bez zmian |
-| R9 | `feat(telemetry): coarse engine bucket` | 1 d | `lib/telemetry/beacon-contract.ts`, `services/pp-collector/`, `docs/architecture/admin-telemetry.md` | **decyzja 5 (prywatność)**: tylko rodzina silnika + przedział wersji, bez User-Agenta |
+| R9 | `feat(telemetry): coarse engine bucket` | 1 d | `lib/telemetry/beacon-contract.ts`, `services/pp-collector/`, `docs/architecture/admin-telemetry.md` | decyzja 5 (TAK, z warunkami): tylko rodzina silnika + przedział wersji, bez User-Agenta i bez identyfikatorów; **najpierw wpis w Polityce prywatności** (`app/components/legal/PrivacyPl.tsx`, `app/components/legal/PrivacyEn.tsx`, szkic `docs/legal/DRAFT-polityka-prywatnosci-uzupelnienia.md`) i zgodność z `docs/legal/STORAGE-INVENTORY.md`; projekt: wartość z małego zamkniętego zbioru (np. `blink-111+`, `webkit-15`, `gecko-128+`, `other`) wyliczana w przeglądarce, kolektor odrzuca inne wartości |
 | R10 | `ops(briefing): device status line` | 0,5 d | `scripts/ops/briefing.mjs`, `docs/operations/DAILY-BRIEFING.md` | po R8 |
 | R11 | `ci: real-device cloud workflow` | 1,5 d | `.github/workflows/device-cloud.yml` <!-- docs-check:ignore -->, `scripts/ops/device-cloud.mjs` <!-- docs-check:ignore -->, `browserstack.yml` <!-- docs-check:ignore --> | **właściciel zakłada konto i sekret** (3.4); najpierw darmowy plan LambdaTest |
 | R12 | `ops(device): quarterly review script` | 0,5 d | `scripts/ops/device-review.mjs` <!-- docs-check:ignore -->, ten dokument | drukuje tabelę zasięgu i listę kontrolną z §3.5 |
-| R13 | (opcjonalnie) `feat(video): progressive MP4 rendition` | 3–5 d | `scripts/hls/encode-hls.mjs`, `lib/modules/video-pipeline/`, `lib/modules/playback/`, `CLAUDE.md` §4.17 | **tylko po decyzji 4**; dodatkowy plik na film (jedna rendycja 540p ok. 11 MB/min, szacunek) i zmiana niezmiennika |
-| R14 | (opcjonalnie) `feat(css): flatten cascade layers for Chromium < 99` | 3–5 d | `postcss.config.mjs` | tylko jeśli telemetria (R9) pokaże sensowny udział telewizorów 2021–2023; ryzyko regresji kolejności CSS |
+| R13 | (opcjonalnie) `feat(css): flatten cascade layers for Chromium < 99` | 3–5 d | `postcss.config.mjs` | tylko jeśli telemetria (R9) pokaże sensowny udział telewizorów 2021–2023; ryzyko regresji kolejności CSS |
+| R14 | `feat(video): progressive MP4 rendition` (OSTATNI w kolejce) | 3–5 d | `scripts/hls/encode-hls.mjs`, `lib/modules/video-pipeline/`, `lib/modules/playback/`, `CLAUDE.md` §4.17 | decyzja 4 (TAK). Dodatkowy plik na film (jedna rendycja 540p ok. 11 MB/min, szacunek) i zmiana niezmiennika; **przed zmianą §4.17 pokazać właścicielowi dokładne nowe brzmienie i uzyskać zgodę**; po R9, żeby telemetria mierzyła skutek |
 
-Łączny koszt R1–R12: ok. **13–18 dni agenta**, w tym ok. 8–9 dni do pełnego automatu PR + nocnego (R1–R8).
+Łączny koszt R1–R12: ok. **13–18 dni agenta** (R13–R14 poza sumą: 6–10 dni), w tym ok. 8–9 dni do pełnego automatu PR + nocnego (R1–R8).
 
 ## 6. Decyzje właściciela
 
-Zestaw pięciu decyzji (z rekomendacją) jest w opisie PR i w raporcie końcowym; tu skrót, żeby dokument był samowystarczalny:
-
-1. **Podłoga Poziomu 2:** iOS/Safari 15.4 (iPhone 7 zostaje), Chrome 100, Firefox 115; wszystkie telewizory ≤ 2023 (Chromium ≤ 94) jako Poziom 3. Rekomendacja: tak; przeglądać co kwartał.
-2. **Prawdziwe urządzenia:** budżet do ok. 250 USD za miesiąc „serii” raz na kwartał; start na darmowym planie LambdaTest. Rekomendacja: tak; konto i sekret zakłada właściciel.
-3. **Minuty GitHub Actions:** +300–600 min/mies. Rekomendacja: filtr ścieżek, nocny przebieg tylko po zmianach, limit wydatków 10 USD; przy przekroczeniu nocny przebieg lokalnie.
-4. **Rezerwowy plik MP4** (zmiana §4.17). Rekomendacja: **nie teraz**; wrócić, gdy telemetria (R9) pokaże ≥ 0,5 % nieudanych startów z powodu braku MSE.
-5. **Telemetria silnika** (rodzina + przedział wersji, bez User-Agenta). Rekomendacja: tak; bez niej „lodówka” i telewizory pozostają zgadywaniem.
+Wszystkie pięć decyzji zapadło 2026-12-23 (TAK), treść na górze dokumentu. Co z nich wynika dla kolejności prac:
+R1 (podłoga) i R11 (konto w chmurze: czeka na właściciela) są odblokowane; R6/R8 pilnują limitu 10 USD; R9 (telemetria) wymaga najpierw wpisu w Polityce prywatności;
+R14 (MP4) idzie na koniec i wymaga pokazania nowego brzmienia §4.17 przed zmianą.
 
 ## 7. Uczciwe granice: czego nie da się zagwarantować
 

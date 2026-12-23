@@ -25,9 +25,10 @@ Typowe zadania:
 |---|---|
 | szybko ogarnąć produkcję (dostęp, wydanie, rollback, kopie, awaria) | [`operations/START.md`](operations/START.md) |
 | znaleźć klucze i sekrety (gdzie leży komplet, dostęp do serwera) | [`operations/START.md`](operations/START.md) (rozdz. 7 „Gdzie są klucze i sekrety”) |
+| testy na wielu urządzeniach, lokalne środowisko z kontem Premium | [`operations/DEVICE-TESTING.md`](operations/DEVICE-TESTING.md) |
+| sprawdzić, czy zmiana działa na starych telefonach, telewizorach i lodówkach (poziomy wsparcia, weryfikacja, plan) | [`operations/DEVICE-SUPPORT-POLICY.md`](operations/DEVICE-SUPPORT-POLICY.md) |
 | uruchomić projekt lokalnie | [Uruchomienie lokalne](#uruchomienie-lokalne) niżej |
 | zrozumieć klucze Stripe (Premium testowe, napiwki live) i przetestować napiwek | [`architecture/payments-and-tips.md`](architecture/payments-and-tips.md) („Klucze Stripe: Premium a napiwek”) |
-| sprawdzić, czy zmiana działa na starych telefonach, telewizorach i lodówkach (poziomy wsparcia, weryfikacja, plan) | [`operations/DEVICE-SUPPORT-POLICY.md`](operations/DEVICE-SUPPORT-POLICY.md) |
 | przetestować zmianę przed PR | [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md), [`operations/CI.md`](operations/CI.md) |
 | wydać zmianę na produkcję (bez pytania o zgodę, z backupem i rollbackiem) | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) |
 | cofnąć wydanie | [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md) („Jak cofnąć”), tryb awaryjny: [`operations/SERWEREK.md`](operations/SERWEREK.md) §7 |
@@ -191,6 +192,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`RUNBOOK-AWARII.md`](operations/RUNBOOK-AWARII.md) | co robić, gdy coś nie działa |
 | [`LOCAL-CI.md`](operations/LOCAL-CI.md) | lokalne CI i scalanie (`mergedeploy.sh`) |
 | [`CI.md`](operations/CI.md) | GitHub Actions dla PR |
+| [`IOS15-COMPAT-CHECK.md`](operations/IOS15-COMPAT-CHECK.md) | statyczna kontrola zbudowanej strony pod Safari/iOS 15.4 (`npm run ops:ios15-check`) |
 | [`CRON-DRYRUN-TO-LIVE.md`](operations/CRON-DRYRUN-TO-LIVE.md) | przejście cronów kasujących z dryRun na żywo (wykonane 2026-12-02) i awaryjny powrót |
 | [`WAKE-UP.md`](operations/WAKE-UP.md), [`SNAPSHOT-RESTORE.md`](operations/SNAPSHOT-RESTORE.md) | odtworzenie od zera z kopii R2 / ze snapshotu |
 | [`RESTORE-VERIFICATION.md`](operations/RESTORE-VERIFICATION.md) | opcjonalna kontrola odtworzonej bazy (`scripts/verify-restored-database.ts`): obowiązkowe sprawdzenia i kody wyjścia |
