@@ -46,3 +46,8 @@ docs/audit/2026-11-01-platform-research/program-audytu/evidence/architecture-gra
 /*.jpg
 /*.jpeg
 /*.png
+
+# local test environment (scripts/dev/local-premium.mjs, scripts/ops/device-shots.mjs)
+!.env.local.example
+/.local-dev/
+/.claude/device-shots/
