@@ -21,7 +21,7 @@ Poniżej pełny opis wariantów i reguł (przeniesiony z dawnego `CLAUDE.md` §0
 
 ## Zoom i przycisk logo
 
-**Zoom i logo (2026-10-10).** Strona zachowuje się jak aplikacja: bez powiększania palcami (`viewport` z `maximumScale: 1`, `userScalable: false` w `app/layout.tsx` oraz `ZoomLock` dla iOS Safari; świadoma decyzja właściciela kosztem dostępności). Logo w pasku (`BrandHomeLink`) prowadzi do strony głównej z filmem hero: poza stroną główną to zwykły link, na stronie głównej wysyła `polutek:go-home`, a `ChannelHome` płytko przełącza na film hero (bez przeładowania, adres wraca do `/`) i przewija na górę.
+**Zoom i logo (2026-10-10).** Powiększanie palcami jest dozwolone (WCAG 1.4.4; `viewport` w `app/layout.tsx` bez `maximumScale`/`userScalable`, bez `ZoomLock`). Żeby iOS nie powiększał strony po fokusie pola, na ekranach dotykowych każde pole tekstowe ma min. 16px (reguła `@media (pointer: coarse)` na końcu `app/globals.css`; większe pola oznaczone `data-field-large`). Logo w pasku (`BrandHomeLink`) prowadzi do strony głównej z filmem hero: poza stroną główną to zwykły link, na stronie głównej wysyła `polutek:go-home`, a `ChannelHome` płytko przełącza na film hero (bez przeładowania, adres wraca do `/`) i przewija na górę.
 
 ## Przyciski zamykania
 

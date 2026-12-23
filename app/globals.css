@@ -780,7 +780,9 @@
    Grid: 4/8px. Motion: one standard curve (--mc-ease) for state changes, one decelerating curve
    (--mc-ease-out) for things that appear. Icons: 20px boxes, 1.5px strokes (controls/ControlButtons.tsx). */
 @layer components {
-  .mc-gesture { position:absolute; inset:0; z-index:1; }
+  /* manipulation: keeps pinch zoom but drops the double-tap zoom and the 300ms delay, so the double-tap
+     fullscreen gesture (dblpointerup) and the instant tap toggle work the same as before. */
+  .mc-gesture { position:absolute; inset:0; z-index:1; touch-action:manipulation; }
 
   .mc-controls {
     --mc-ease: cubic-bezier(.2, 0, 0, 1);
@@ -1437,5 +1439,17 @@
   }
   .mc-vol-slider {
     overflow: hidden;
+  }
+}
+
+/* iOS Safari zooms the page when a field with a font size under 16px gets focus. Pinch zoom is allowed on
+   this site (WCAG 1.4.4), so on touch screens every text field is at least 16px. Unlayered and !important on
+   purpose: it must beat Tailwind utilities, CSS modules and inline sizes. Fields that are already larger opt
+   out with data-field-large; desktop (fine pointer) keeps its own sizes. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]):not([data-field-large]),
+  textarea:not([data-field-large]),
+  select:not([data-field-large]) {
+    font-size: 16px !important;
   }
 }

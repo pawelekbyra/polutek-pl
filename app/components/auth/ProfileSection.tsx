@@ -176,6 +176,7 @@ export function ProfileSection({ tx }: { tx: Tx }) {
               {tx("Pseudonim", "Nickname")}
             </span>
             <input
+              data-field-large
               type="text"
               value={nickname}
               autoComplete="nickname"

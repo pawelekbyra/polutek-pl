@@ -72,6 +72,7 @@ export function TipAmountStep({
         <span className="block text-[13px] leading-[1.55] text-[var(--chan-body)]">{tx("Wybierz kwotę napiwku", "Choose tip amount")}</span>
         <div className="mt-1 flex h-[var(--pass-input-h,56px)] items-center rounded-[14px] border-2 border-[var(--pass-field-edge,var(--pass-edge))] bg-white px-4 transition-[border-color,box-shadow] focus-within:border-[var(--pass-accent)] focus-within:shadow-[0_0_0_4px_var(--pass-field-ring)]">
           <input
+            data-field-large
             type="number"
             inputMode="decimal"
             min={minAmount}
