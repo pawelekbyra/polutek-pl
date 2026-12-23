@@ -10,12 +10,12 @@ Narzędzia, do których ten dokument się odwołuje, są już na `main`: zrzuty 
 
 ## Decyzje właściciela (2026-12-23)
 
-Właściciel odpowiedział **TAK** na wszystkie pięć decyzji z propozycji z 2026-12-22. Plan w §5 jest do nich dopasowany.
+Właściciel odpowiedział **TAK** na decyzje 1, 2, 3 i 5 oraz **NIE TERAZ** na decyzję 4 (propozycje z 2026-12-22). Plan w §5 jest do nich dopasowany.
 
 1. **Podłoga Poziomu 2** jak w tabeli z §1.2 (Safari/iOS 15.4, Chrome 100, Firefox 115; telewizory ≤ 2023 jako Poziom 3) oraz **przegląd co kwartał** (§3.5).
 2. **Prawdziwe urządzenia w chmurze:** start na darmowym planie LambdaTest, potem do ok. 250 USD za miesiąc „serii” raz na kwartał. Konto i klucz (sekret repozytorium) zakłada właściciel; Claude nie zakłada kont.
 3. **Minuty GitHub Actions:** filtr ścieżek na PR, ciężkie testy nocne tylko po zmianach na `main`; **limit wydatków GitHub Actions 10 USD ustawia właściciel** (Settings → Billing).
-4. **Rezerwowy plik MP4: TAK.** Właściciel zdecydował wbrew rekomendacji „nie teraz”. Wymaga zmiany §4.17 w `CLAUDE.md`; jest **ostatnim** PR w kolejce (R14), a **przed zmianą reguły agent pokazuje właścicielowi dokładne nowe brzmienie §4.17** i czeka na zgodę.
+4. **Rezerwowy plik MP4: NIE TERAZ** (zgodnie z rekomendacją). Wrócić do tematu, gdy telemetria silnika (R9) pokaże **≥ 0,5 % nieudanych startów odtwarzania**. Do tego czasu §4.17 w `CLAUDE.md` bez zmian, a R13 jest odłożone i wyjęte z kolejki.
 5. **Telemetria silnika: TAK**, z warunkami: wpis w Polityce prywatności przed wdrożeniem i ostrożny projekt (tylko rodzina silnika + przedział wersji, **bez User-Agenta i bez identyfikatorów**; szczegóły przy R9).
 
 Źródła: linki w tekście, data dostępu **2026-12-22**, chyba że napisano inaczej. Liczby udziałów liczone lokalnie pochodzą z `caniuse-lite` 1.0.30001810 z
@@ -112,7 +112,7 @@ warunkowa, dopóki R11 (prawdziwe urządzenia) nie przejdzie ścieżki do ekranu
 | 1. HLS natywny | Safari/iOS/iPadOS odtwarza `.m3u8` bez JS. **Jedyna droga na iPhone przed iOS 17.1** | jest: Vidstack wybiera natywny HLS, gdy przeglądarka go zna (`canPlayType`); komentarz w `app/components/VideoPlayer.tsx` opisuje, że Chrome też mówi „maybe”, więc element startuje bez `preload` |
 | 2. hls.js / MSE | Chrome, Edge, Firefox, Android, telewizory z MSE; iOS ≥ 17.1 przez `ManagedMediaSource` | jest: `hls.js` 1.7.3, wariant `light`, własny chunk, przypięty w lockfile (`app/components/player/self-hls.ts`) |
 | 3. Niższa rendycja | wolne łącze lub słaby procesor schodzi na mniejszy poziom | jest: drabina 1080p/720p/540p/360p/234p (`scripts/hls/encode-hls.mjs`, najniższa ok. 0,35 Mb/s wideo), szacunek startowy z Network Information API i podłoga 600 kb/s, ABR z hls.js |
-| 4. Bezpośredni MP4 | plik progresywny dla silników bez MSE i bez natywnego HLS | **brak**, i to świadomie: `CLAUDE.md` §4.17 mówi, że jedynym źródłem jest własny HLS, a „surowe pliki” nigdy nie są odtwarzane. Właściciel zdecydował TAK (2026-12-23); wymaga zmiany §4.17 i dodatkowego pliku w encoderze, plan: R14 (ostatni w kolejce) |
+| 4. Bezpośredni MP4 | plik progresywny dla silników bez MSE i bez natywnego HLS | **brak**, i to świadomie: `CLAUDE.md` §4.17 mówi, że jedynym źródłem jest własny HLS, a „surowe pliki” nigdy nie są odtwarzane. Odłożone (decyzja 4: NIE TERAZ, 2026-12-23); wróć, gdy telemetria pokaże ≥ 0,5 % nieudanych startów (R13, warunkowe) |
 | 5. Plakat + komunikat | wideo nie ruszy, ale strona mówi dlaczego i nie jest pusta | częściowo: `PlayerErrorOverlay` (`NO_PLAYBACK_PLAN`, `NO_PLAYBACK_URL`, `UNSUPPORTED_SOURCE`, `MEDIA_LOAD_FAILED`), po błędzie krytycznym jedno przeładowanie ze świeżym tokenem, okładka zostaje po 15 s, błędy lecą do telemetrii (`errorCode` w beaconie) |
 
 **Luki:** (a) brak rozróżnienia „ta przeglądarka nie umie” od „sieć padła” w komunikacie; (b) brak szczebla 4; (c) telemetria nie zapisuje silnika/klasy urządzenia, więc nie wiemy, ile osób trafia na szczebel 5;
@@ -240,16 +240,16 @@ Kolejność = priorytet. Szacunki w dniach pracy agenta (z przeglądem i czekani
 | R10 | `ops(briefing): device status line` | 0,5 d | `scripts/ops/briefing.mjs`, `docs/operations/DAILY-BRIEFING.md` | po R8 |
 | R11 | `ci: real-device cloud workflow` | 1,5 d | `.github/workflows/device-cloud.yml` <!-- docs-check:ignore -->, `scripts/ops/device-cloud.mjs` <!-- docs-check:ignore -->, `browserstack.yml` <!-- docs-check:ignore --> | **właściciel zakłada konto i sekret** (3.4); najpierw darmowy plan LambdaTest |
 | R12 | `ops(device): quarterly review script` | 0,5 d | `scripts/ops/device-review.mjs` <!-- docs-check:ignore -->, ten dokument | drukuje tabelę zasięgu i listę kontrolną z §3.5 |
-| R13 | (opcjonalnie) `feat(css): flatten cascade layers for Chromium < 99` | 3–5 d | `postcss.config.mjs` | tylko jeśli telemetria (R9) pokaże sensowny udział telewizorów 2021–2023; ryzyko regresji kolejności CSS |
-| R14 | `feat(video): progressive MP4 rendition` (OSTATNI w kolejce) | 3–5 d | `scripts/hls/encode-hls.mjs`, `lib/modules/video-pipeline/`, `lib/modules/playback/`, `CLAUDE.md` §4.17 | decyzja 4 (TAK). Dodatkowy plik na film (jedna rendycja 540p ok. 11 MB/min, szacunek) i zmiana niezmiennika; **przed zmianą §4.17 pokazać właścicielowi dokładne nowe brzmienie i uzyskać zgodę**; po R9, żeby telemetria mierzyła skutek |
+| R13 | `feat(video): progressive MP4 rendition` (**odłożone, warunkowe, poza kolejką**) | 3–5 d | `scripts/hls/encode-hls.mjs`, `lib/modules/video-pipeline/`, `lib/modules/playback/`, `CLAUDE.md` §4.17 | decyzja 4: NIE TERAZ. Wraca tylko, gdy telemetria (R9) pokaże ≥ 0,5 % nieudanych startów z powodu braku MSE; wtedy zmiana §4.17 wymaga najpierw pokazania właścicielowi dokładnego nowego brzmienia. Dodatkowy plik na film (jedna rendycja 540p ok. 11 MB/min, szacunek) |
+| R14 | (opcjonalnie, warunkowe) `feat(css): flatten cascade layers for Chromium < 99` | 3–5 d | `postcss.config.mjs` | tylko jeśli telemetria (R9) pokaże sensowny udział telewizorów 2021–2023; ryzyko regresji kolejności CSS |
 
-Łączny koszt R1–R12: ok. **13–18 dni agenta** (R13–R14 poza sumą: 6–10 dni), w tym ok. 8–9 dni do pełnego automatu PR + nocnego (R1–R8).
+Łączny koszt R1–R12: ok. **13–18 dni agenta** (R13–R14 warunkowe, poza kolejką i sumą: 6–10 dni), w tym ok. 8–9 dni do pełnego automatu PR + nocnego (R1–R8).
 
 ## 6. Decyzje właściciela
 
-Wszystkie pięć decyzji zapadło 2026-12-23 (TAK), treść na górze dokumentu. Co z nich wynika dla kolejności prac:
+Decyzje zapadły 2026-12-23 (1, 2, 3, 5: TAK; 4: NIE TERAZ), treść na górze dokumentu. Co z nich wynika dla kolejności prac:
 R1 (podłoga) i R11 (konto w chmurze: czeka na właściciela) są odblokowane; R6/R8 pilnują limitu 10 USD; R9 (telemetria) wymaga najpierw wpisu w Polityce prywatności;
-R14 (MP4) idzie na koniec i wymaga pokazania nowego brzmienia §4.17 przed zmianą.
+R13 (MP4) jest odłożone do czasu, aż telemetria pokaże ≥ 0,5 % nieudanych startów.
 
 ## 7. Uczciwe granice: czego nie da się zagwarantować
 
