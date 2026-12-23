@@ -159,6 +159,7 @@ function BlikForm(props: TipPayStepProps) {
           {tx("Kod BLIK z aplikacji banku", "BLIK code from your banking app")}
         </span>
         <input
+          data-field-large
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
           inputMode="numeric"
