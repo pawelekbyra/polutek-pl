@@ -62,6 +62,7 @@ function emitSplashProgress(progress: number, ready: boolean) {
 
 function scheduleIdle(callback: () => void) {
   if (typeof window === "undefined") return;
+  // eslint-disable-next-line compat/compat -- falls back to setTimeout when requestIdleCallback is missing (Safari)
   const requestIdle = window.requestIdleCallback || ((cb: IdleRequestCallback) => window.setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 0 }), 250));
   requestIdle(() => callback(), { timeout: 1800 });
 }
