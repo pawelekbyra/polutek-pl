@@ -32,6 +32,7 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
       timer.current = setTimeout(() => {
         timer.current = null;
         fired.current = true;
+        // eslint-disable-next-line compat/compat -- optional haptics: called with ?. so Safari/iOS (no Vibration API) simply skips it
         navigator.vibrate?.(10);
         onLongPress();
       }, LONG_PRESS_MS);

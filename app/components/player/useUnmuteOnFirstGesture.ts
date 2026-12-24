@@ -21,6 +21,7 @@ function isSoundControl(target: EventTarget | null): boolean {
 
 /** False only when the browser can tell this event did not activate the page (e.g. a touch press, Escape). */
 function eventActivatedPage(): boolean {
+  // eslint-disable-next-line compat/compat -- feature-detected (undefined means "cannot tell", handled below), no polyfill needed
   const activation = (typeof navigator === "undefined" ? undefined : navigator.userActivation) as
     | { isActive?: boolean }
     | undefined;

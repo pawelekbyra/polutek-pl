@@ -355,6 +355,7 @@ export function PageRevealGate({ children, waitFor = [] }: PageRevealGateProps) 
   const handleEnterClick = useCallback(() => {
     // Best-effort orientation lock needs the click's own user activation (works in PWA
     // standalone; silently fails in regular browser tabs).
+    // eslint-disable-next-line compat/compat -- best-effort lock, optional-chained and wrapped in try/catch
     try { (screen.orientation as unknown as { lock?: (orientation: string) => Promise<void> })?.lock?.("portrait").catch(() => {}); } catch { /* unsupported */ }
     if (phase === "gate") enter();
   }, [phase, enter]);
