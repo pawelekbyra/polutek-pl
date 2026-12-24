@@ -77,6 +77,9 @@ async function pickCurrency(dialog: Dialog, title: string) {
 // payments) into one that asserts it was never asked (demo mode): tests run in random order.
 beforeEach(() => {
   vi.mocked(getStripeBrowser).mockClear();
+  // The last-used method (localStorage 'tip-last-method') decides the preselected method and the highlighted option of the dropdown, and jsdom's storage lives as long as the file: a test that paid with card would otherwise leak into whichever test the random order runs next (last = card makes ArrowDown wrap to BLIK).
+  window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe('patron checkout, step 1 (currency and option)', () => {
