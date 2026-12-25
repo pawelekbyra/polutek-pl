@@ -10,6 +10,8 @@ const webServerCommand = process.env.E2E_WEB_SERVER_COMMAND || "npm run dev";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // The device matrix has its own config (playwright.device.config.ts, npm run test:e2e:device): it needs the local seeded app.
+  testIgnore: "**/device/**",
   timeout: 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
