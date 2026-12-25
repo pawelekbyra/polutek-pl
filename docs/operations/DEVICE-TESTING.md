@@ -40,6 +40,34 @@ npm run ops:device-shots -- --base https://www.pawelperfect.com --paths / /regul
 
 Opcje: `--devices id1,id2`, `--engines webkit,chromium,firefox`, `--out DIR`, `--settle MS`, `--strict` (błędy konsoli też kończą kodem 1), `--keep-gate` (nie pomijaj ekranu „Follow the white rabbit”; domyślnie jest pomijany przez `sessionStorage`), `--no-sheet`. Kod wyjścia jest różny od zera, gdy wystąpi nieobsłużony błąd strony (`pageerror`) albo urządzenie nie dało się załadować. Znaczek deweloperski Next jest na zrzutach ukryty.
 
+## Test dymny na macierzy urządzeń (Playwright, lokalnie)
+
+`npm run test:e2e:device` uruchamia krótką ścieżkę dymną (`tests/e2e/device/*.spec.ts`, konfiguracja `playwright.device.config.ts`) na przeglądarkach, które instaluje `npm run ops:device-shots:install`. To pozycja R5 z [DEVICE-SUPPORT-POLICY.md](DEVICE-SUPPORT-POLICY.md); **nie** należy do `npm test` (vitest) ani do domyślnego `npm run e2e`, i **nie** działa jeszcze w CI (to będzie R6).
+
+```bash
+npm run dev:local-premium        # terminal 1: baza + seed + next dev na http://localhost:3000 (zostaw działające)
+npm run test:e2e:device          # terminal 2: cała macierz
+npm run test:e2e:device -- --project=webkit-iphone-7-ios15      # jedno urządzenie
+npm run test:e2e:device -- -g "tip gate"                        # jeden scenariusz
+```
+
+Test niczego nie uruchamia sam: oczekuje działającej aplikacji lokalnej (inny adres loopback: `E2E_DEVICE_BASE_URL`; inny host jest odrzucany, bo zasiane konta istnieją tylko lokalnie). Przed testami `global-setup.ts` loguje zasiane konta `premium` i `user` przez ten sam pomocnik co `device-shots` (`scripts/dev/playwright-login.mjs`; stan w `.local-dev/e2e-device-auth-*.json`) i rozgrzewa trasy, żeby zimna kompilacja `next dev` nie wpadła w środek testu. `E2E_DEVICE_WORKERS` zmienia liczbę równoległych procesów (domyślnie 2).
+
+| projekt | silnik i rozmiar |
+| --- | --- |
+| `chromium-desktop` | Desktop Chrome |
+| `firefox-desktop` | Desktop Firefox |
+| `webkit-iphone-13` | WebKit, iPhone 13 |
+| `webkit-iphone-7-ios15` | WebKit 375x667 z user agentem iOS 15 (to NIE prawdziwy iOS 15, patrz niżej) |
+| `chromium-pixel-7` | Chromium, Pixel 7 |
+| `firefox-desktop` | tylko z `E2E_DEVICE_FIREFOX=1` (na części maszyn, np. Windows z kontem administratora, Firefox się nie uruchamia: `spawn UNKNOWN`) |
+
+Scenariusze na każdym projekcie: strona główna ładuje się bez błędów strony i błędów konsoli, jest playlista; strona filmu `/watch/local-hero`; karta Bramki napiwkowej jest widoczna dla zasianego użytkownika Premium (pole kwoty, przycisk, kliknięcie przy wyłączonych napiwkach pokazuje spokojną informację i nic nie startuje), a nie istnieje dla gościa i dla zwykłego użytkownika; okno logowania otwiera się z polami e-mail i hasło; checkout Premium na `/premium` przechodzi z kroku planu do kroku metody płatności, a jego przyciski mieszczą się w ekranie; brak poziomego przewijania dokumentu przy 320 i 375 px na stronie głównej, filmie, ofercie Premium (oraz na filmie z kartą napiwkową). Poniżej `lg` playlista i karta są w zakładce „Filmy”: test ją otwiera.
+
+Znane artefakty seeda (miniatury: błąd 500 optymalizatora obrazów, brak nośnika wideo, ostrzeżenie Reacta w dev) są na liście ignorowanych w `tests/e2e/device/support/fixtures.ts`; każdy inny błąd konsoli albo `pageerror` kończy test porażką. Przy porażce ślad i zrzut trafiają do `.local-dev/e2e-device-results/` (poza gitem); `npx playwright show-trace <trace.zip>`.
+
+Czas zależy głównie od `next dev` (kompilacja w trakcie pracy): na serwerze produkcyjnym (`next build` + `next start` na lokalnej bazie, `E2E_DEVICE_BASE_URL`) macierz jest wielokrotnie szybsza.
+
 ## Uczciwe ograniczenie: to NIE jest prawdziwy iOS 15
 
 Playwright WebKit na Windowsie to nowoczesny silnik WebKit, nie Safari z iOS 15. „iPhone 7 / iOS 15” to rozmiar 375x667 z nagłówkiem user agent iOS 15, bez prawdziwego silnika, dotyku, czcionek systemowych ani GPU. Zrzuty pokazują układ strony na tych rozmiarach i pomagają złapać błędy renderowania w WebKit; nie odtwarzają braków Safari 15. Dlatego te braki pilnują kontrole statyczne, które już istnieją w repo:
