@@ -9,7 +9,7 @@ import "./globals.css";
 
 import { APP_NAME, SITE_TITLE } from '@/lib/constants';
 import { getBetaSiteText, getStageRobots } from "@/lib/site-stage-metadata";
-import { ServiceWorkerCleanup } from "@/app/components/ServiceWorkerCleanup";
+import { ServiceWorkerSetup } from "@/app/components/ServiceWorkerSetup";
 import { UrlMask } from "@/app/components/UrlMask";
 import { resolveDocumentLanguage } from "@/lib/i18n/server-language";
 import { loadCatalog } from "@/lib/i18n/catalog";
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
-      title: SITE_TITLE,
+      title: "POLUTEK.COM", // the name under the home-screen icon, same as in public/manifest.json
     },
     // The site's icon is the owner's sunglasses logo (public/icon-glasses*.svg|png|ico, from logo-glasses.svg): a vector
     // for browsers that take SVG (light on dark tabs), PNG and ICO fallbacks, and the 180 px
@@ -87,7 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: COMMENT_DEEP_LINK_CAPTURE_SCRIPT }} />
       </head>
       <body className="font-sans bg-background text-foreground min-h-[100dvh] relative" suppressHydrationWarning>
-        <ServiceWorkerCleanup />
+        <ServiceWorkerSetup />
         <UrlMask />
         <Suspense fallback={<div className="min-h-[100dvh] bg-background" />}>
           <Providers initialLanguage={initialLanguage} initialCatalog={initialCatalog}>
