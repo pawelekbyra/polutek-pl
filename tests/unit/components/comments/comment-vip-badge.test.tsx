@@ -128,15 +128,15 @@ describe('comment badges under the avatar', () => {
     }
   });
 
-  it('replies use the narrow pill (24 px avatar) and keep the same labels', () => {
+  it('replies use the same pill and labels as comments', () => {
     renderItem(commentBy(['VIP']), 'pl', true);
-    expect(screen.getByText('VIP').className).toContain('text-[9px]');
+    expect(screen.getByText('VIP').className).toContain('text-[10.5px]');
     cleanup();
     renderItem(commentBy(['AUTHOR']), 'pl', true);
-    expect(screen.getByText('Twórca').className).toContain('text-[9px]');
+    expect(screen.getByText('Twórca').className).toContain('text-[10.5px]');
   });
 
-  it('one and two lines of text keep the actions on the badge line; replies keep the plain gap', () => {
+  it('one and two lines of text keep the actions on the badge line, in comments and in replies', () => {
     const parts = () => {
       const text = document.querySelector('p.whitespace-pre-wrap') as HTMLElement;
       const actions = [...text.parentElement!.children].find((el) => el.className.includes('-ml-2')) as HTMLElement;
@@ -147,8 +147,17 @@ describe('comment badges under the avatar', () => {
     expect(parts().actions).toContain('-mt-[4.6px]');
     cleanup();
     renderItem(commentBy(['VIP']), 'pl', true);
-    expect(parts().text).not.toContain('min-h-10');
-    expect(parts().actions).toContain('mt-1');
+    expect(parts().text).toContain('min-h-10');
+    expect(parts().actions).toContain('-mt-[4.6px]');
+  });
+
+  it('a reply shows the short age, so the name keeps its room', () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+    renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo }, 'pl', true);
+    expect(document.querySelector('time')!.textContent).toBe('2 godz. temu');
+    cleanup();
+    renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo });
+    expect(document.querySelector('time')!.textContent).toContain('2 godziny temu');
   });
 
   it('the pill reserves its own height in the avatar column and never widens it', () => {
@@ -198,7 +207,7 @@ describe('comment badges under the avatar', () => {
     expect(screen.getByText('Base')).toBeInTheDocument();
     cleanup();
     renderItem(commentBy(['BASE']), 'pl', true);
-    expect(screen.getByText('Normik').className).toContain('text-[9px]');
+    expect(screen.getByText('Normik').className).toContain('text-[10.5px]');
     cleanup();
     renderItem(commentBy(['VIP', 'BASE']));
     expect(document.querySelectorAll('[data-badge]')).toHaveLength(1);
