@@ -1413,6 +1413,27 @@
     width: calc(100% + 4px) !important;
     height: calc(100% + 4px) !important;
   }
+  /* VIP and Normik: the Tailwind ring starts 2 px outside the avatar; the photo grows over that gap up to the ring (a
+     quarter pixel under it, so no light hairline shows between them). The outer size stays the same. */
+  .role-ring-fill {
+    position: relative;
+    overflow: visible !important;
+    border-width: 0 !important;
+  }
+  .role-ring-fill > div {
+    overflow: visible !important;
+  }
+  .role-ring-fill img {
+    position: absolute !important;
+    inset: auto !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: calc(100% + 4.5px) !important;
+    height: calc(100% + 4.5px) !important;
+    max-width: none;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%);
+  }
   .role-ring-author::before {
     content: "";
     position: absolute;
