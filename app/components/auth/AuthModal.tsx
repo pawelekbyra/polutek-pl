@@ -9,7 +9,6 @@ import type { AuthNotice, AuthView } from "./AuthModalProvider";
 import { TwoFactorView } from "./TwoFactorView";
 import { LinkExpiredView } from "./LinkExpiredView";
 import { Divider, EmailTakenActions, Field, OAuthButtons, PasskeySignIn, PrimaryButton, SignInLinks } from "./AuthFormParts";
-import { InAppBrowserNotice } from "./InAppBrowserNotice";
 import { PasskeySignupView } from "./PasskeySignupView";
 import CheckInboxView from "./CheckInboxView";
 import SignUpFooter from "./SignUpFooter";
@@ -287,7 +286,6 @@ export default function AuthModal({ open, initialView, notice = null, onOpenChan
 
             {view === "sign-in" && (
               <form onSubmit={handlePasswordSignIn} className="mt-5 space-y-3.5">
-                <InAppBrowserNotice tx={tx} />
                 <OAuthButtons onSelect={handleOAuth} tx={tx} />
                 <PasskeySignIn active={open && view === "sign-in"} tx={tx} onSignedIn={finishSignedIn} onError={setError} onNeedAccount={() => switchView("passkey-signup")} />
                 <Divider tx={tx} />
@@ -315,7 +313,6 @@ export default function AuthModal({ open, initialView, notice = null, onOpenChan
 
             {view === "sign-up" && (
               <form onSubmit={handleSignUp} className="mt-5 space-y-3.5">
-                <InAppBrowserNotice tx={tx} />
                 <OAuthButtons onSelect={handleOAuth} tx={tx} />
                 <Divider tx={tx} />
                 <Field label="E-mail" type="email" value={email} onChange={setEmail} autoComplete="email" required />
