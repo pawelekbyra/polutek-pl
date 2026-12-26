@@ -339,11 +339,11 @@ export const MobileCommentComposer = React.forwardRef<MobileComposerHandle, Prop
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <SafeAvatar
           src={userAvatarUrl}
           alt={userProfile?.name || "Avatar"}
-          size={44}
+          size={38}
           className="border border-[var(--chan-line)]"
         />
         <button
