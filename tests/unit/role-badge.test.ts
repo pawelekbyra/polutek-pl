@@ -33,6 +33,8 @@ describe("shared role rule (comments and top bar)", () => {
     }
     expect(roleRingClass("AUTHOR")).toBe("border-transparent role-ring-author");
     expect(roleRingClass("AUTHOR")).not.toContain("ring-2");
+    // the photo reaches the ring for everyone; the Creator has its own rule for it
+    for (const kind of ["VIP", "BASE"] as const) expect(roleRingClass(kind)).toContain("role-ring-fill");
   });
 
   it("the role-ring-author class keeps the card-colour gap, the Subscribe-blue glow and the 135deg near-black gradient ring (plain hex/rgba)", () => {

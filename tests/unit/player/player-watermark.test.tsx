@@ -145,6 +145,17 @@ describe("PlayerWatermark in PolutekControls", () => {
       return css.slice(at, css.indexOf("}", at));
     };
 
+    it("Safari older than 16 (iPhone 7) gets the same corner and size without cq units", () => {
+      const start = css.indexOf("@supports not (width: 1cqh) {");
+      expect(start).toBeGreaterThan(css.indexOf("@container (min-width: 600px)"));
+      const old = css.slice(start, css.indexOf("/* Fullscreen on a phone", start));
+      expect(old).toContain("--pp-wm-font: clamp(11px, 1.4vw, 30px);");
+      expect(old).toContain("--pp-wm-inset-top: max(6.5px, .9vw);");
+      expect(old).toContain("--pp-wm-inset-right: max(9.5px, 1.3vw);");
+      expect(old.slice(old.indexOf("{"))).not.toMatch(/\dcq/);
+      expect(css).toMatch(/bottom: 12px;[^\n]*\r?\n\s*bottom: max\(12px, 3cqmin\);/);
+    });
+
     it("is inert: no pointer events, not selectable, never wraps", () => {
       const r = rule("  .pp-wm");
       expect(r).toContain("pointer-events:none;");

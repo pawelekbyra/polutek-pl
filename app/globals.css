@@ -893,6 +893,24 @@
       --pp-wm-inset-right: max(13px, 3.25cqmin);
     }
   }
+  /* Safari older than 16 (iPhone 7: iOS 15) has no cq units and no @container. An unknown unit inside a custom property
+     makes the whole property invalid, so the mark lost both its size and its place (16px, top LEFT, seen on a real
+     iPhone 7 on 2026-12-26). Same values there from the viewport width: the player is 16:9 and about as wide as it. */
+  @supports not (width: 1cqh) {
+    .pp-wm {
+      --pp-wm-font: clamp(11px, 1.4vw, 30px);
+      --pp-wm-inset-top: max(6.5px, .9vw);
+      --pp-wm-inset-right: max(9.5px, 1.3vw);
+    }
+    @media (min-width: 600px) and (orientation: landscape) and (pointer: coarse) {
+      .pp-wm {
+        --pp-wm-font: clamp(13px, 1.85vw, 31px);
+        --pp-wm-track: .24em;
+        --pp-wm-inset-top: max(9px, 1.25vw);
+        --pp-wm-inset-right: max(13px, 1.8vw);
+      }
+    }
+  }
   /* Fullscreen on a phone: keep clear of the notch / rounded screen corners (the insets are 0 elsewhere). */
   .polutek-vidstack-player[data-fullscreen] .pp-wm {
     top: calc(var(--pp-wm-inset-top) + env(safe-area-inset-top, 0px) - var(--pp-wm-font) * .15);
@@ -1332,6 +1350,7 @@
   --media-user-font-family: var(--font-geist-sans, ui-sans-serif), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
   --cue-text-shadow: 0 1px 2px rgba(0,0,0,.85);
   /* controls hidden: the same air over the bottom edge as the address keeps from the top edge */
+  bottom: 12px; /* Safari older than 16: no cq units */
   bottom: max(12px, 3cqmin);
   font-weight: 500;
   transition: bottom .36s cubic-bezier(.2, 0, 0, 1);
@@ -1393,6 +1412,27 @@
   .role-ring-author-lg img {
     width: calc(100% + 4px) !important;
     height: calc(100% + 4px) !important;
+  }
+  /* VIP and Normik: the Tailwind ring starts 2 px outside the avatar; the photo grows over that gap up to the ring (a
+     quarter pixel under it, so no light hairline shows between them). The outer size stays the same. */
+  .role-ring-fill {
+    position: relative;
+    overflow: visible !important;
+    border-width: 0 !important;
+  }
+  .role-ring-fill > div {
+    overflow: visible !important;
+  }
+  .role-ring-fill img {
+    position: absolute !important;
+    inset: auto !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: calc(100% + 4.5px) !important;
+    height: calc(100% + 4.5px) !important;
+    max-width: none;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%);
   }
   .role-ring-author::before {
     content: "";
