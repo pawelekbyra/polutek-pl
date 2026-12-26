@@ -7,17 +7,17 @@ import { useLanguage } from "./LanguageContext";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 
 // The whole wall is one drawing, so it scales with the tile. Units are the pixels of the 145x82 desktop tile. The rows
-// sit 8 units below the middle.
+// sit 13 units below the middle, so no mortar line runs along the bottom or the sides of the padlock (owner, 2026-12-26).
 const WIDTH = 145;
 const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
-const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 + 8 };
+const MIDDLE = { x: (WIDTH - BRICK.w) / 2, y: (HEIGHT - BRICK.h) / 2 + 13 };
 const MORTAR = "#454545";
 
 /** Horizontal joints, then the vertical joints of every row (every other row is shifted by half a brick). */
 function mortarPath(): string {
   const parts: string[] = [];
-  for (let row = -3; row <= 3; row++) {
+  for (let row = -4; row <= 3; row++) {
     const y = MIDDLE.y + row * BRICK.h;
     parts.push(`M0 ${y}H${WIDTH}`, `M0 ${y + BRICK.h}H${WIDTH}`);
     const shift = row % 2 === 0 ? BRICK.w / 2 : 0;
