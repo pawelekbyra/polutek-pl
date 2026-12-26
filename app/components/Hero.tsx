@@ -338,7 +338,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
                   <Link
                     href={video.creator?.slug ? getLocalizedHref(language, "channel", { slug: video.creator.slug }) : "#"}
                     prefetch={false}
-                    className="font-brand font-bold text-[var(--chan-ink)] text-[15px] leading-[1.2] tracking-[-0.01em] truncate block transition-colors hover:text-[var(--chan-blue)]"
+                    className="font-brand font-semibold text-[var(--chan-ink)] text-[15.5px] leading-[1.2] truncate block transition-colors hover:text-[var(--chan-blue)]"
                   >
                     {video.creator?.name || MAIN_CREATOR_NAME}
                   </Link>
