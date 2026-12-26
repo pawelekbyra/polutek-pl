@@ -226,6 +226,7 @@ export default function UserMenu({ isAdmin, role = null }: UserMenuProps) {
           className={cn(
             "flex h-[28px] w-[28px] items-center justify-center overflow-hidden rounded-full border md:h-[34px] md:w-[34px] transition-shadow motion-reduce:transition-none",
             role ? roleRingClass(role) : "border-[var(--chan-line)]",
+            role === "AUTHOR" && "role-ring-author-sm",
           )}
         >
           {avatarImage(34)}

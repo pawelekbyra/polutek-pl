@@ -92,8 +92,8 @@ function CommentItemComponent({
   const isDeletedForPublic = comment.status === 'DELETED';
 
   const authorBadge = getAuthorBadge(comment.author);
-  // Decorative ring (a box-shadow, nothing for assistive tech): blue for the creator, amber for VIP. getAuthorBadge lets the
-  // creator win over VIP, so a creator who is also VIP keeps the blue ring. Same width and offset for both, so no layout shift.
+  // Decorative ring (a box-shadow, nothing for assistive tech): black with a blue glow for the creator, amber for VIP. getAuthorBadge lets the
+  // creator win over VIP, so a creator who is also VIP keeps the creator ring. Same width and offset for both, so no layout shift.
   // Width, offset and colours are shared with the top bar (lib/role-badge.ts).
   const avatarRing = authorBadge ? roleRingClass(authorBadge) : undefined;
   const [isEditing, setIsEditing] = useState(false);
@@ -244,7 +244,7 @@ function CommentItemComponent({
               src={avatarSrc}
               alt={comment.author?.displayName || "Avatar"}
               size={avatarSize}
-              className={cn("border border-[var(--chan-line)]", avatarRing)}
+              className={cn("border border-[var(--chan-line)]", avatarRing, authorBadge === "AUTHOR" && "role-ring-author-sm")}
             />
           </button>
         ) : (
@@ -252,7 +252,7 @@ function CommentItemComponent({
             src={avatarSrc}
             alt={comment.author?.displayName || "Avatar"}
             size={avatarSize}
-            className={cn("border border-[var(--chan-line)]", avatarRing)}
+            className={cn("border border-[var(--chan-line)]", avatarRing, authorBadge === "AUTHOR" && "role-ring-author-sm")}
           />
         )}
         </div>
