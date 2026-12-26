@@ -22,7 +22,7 @@ import {
   type SidebarLayout,
 } from '@/app/components/channel/sidebar-layout-request';
 import { resolvePlaybackViewerKey } from '@/app/components/preload/playback-viewer-key';
-import { getHomeViewerActor, loadHeroPlaybackPlan, loadInitialComments } from './home-viewer-data';
+import { getHomeViewerActor, guestHomeCache, loadHeroPlaybackPlan, loadInitialComments } from './home-viewer-data';
 import { getServerTx } from '@/lib/i18n/server-tx';
 import { getVideoProgressSeconds, listContinueWatching } from '@/lib/modules/watch-progress';
 import { isVideoFavorited } from '@/lib/modules/favorites';
@@ -112,7 +112,8 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
   // strings). On failure the client falls back to fetching it itself.
   const loadSidebarLayout = async (isStaff: boolean): Promise<SidebarLayout | null> => {
     try {
-      const layout = await ChannelLayoutService.getSidebarLayout(userId ?? null, undefined, { isStaff });
+      const load = () => ChannelLayoutService.getSidebarLayout(userId ?? null, undefined, { isStaff });
+      const layout = await (userId ? load() : guestHomeCache("sidebar", load, (l) => l.sections.length > 0));
       return JSON.parse(JSON.stringify(layout)) as SidebarLayout;
     } catch (e) {
       logger.error("[HOME_SIDEBAR_LAYOUT_ERROR]", e);
@@ -139,7 +140,7 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
   // The home list carries no descriptions (W03); the open video's one is read here, in parallel with the viewer's data,
   // and put back into the list so the first HTML shows it. Other videos fetch theirs on selection (useVideoDescription).
   const detailPromise = selectedVideo && selectedVideo.description === undefined
-    ? VideoContentService.getPublicVideoDetail(selectedVideo.id).catch((e) => {
+    ? guestHomeCache(`detail:${selectedVideo.id}`, () => VideoContentService.getPublicVideoDetail(selectedVideo.id), Boolean).catch((e) => {
         logger.error('[HOME_VIDEO_DETAIL_ERROR]', e);
         return null;
       })

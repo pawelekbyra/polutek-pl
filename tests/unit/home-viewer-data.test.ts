@@ -136,6 +136,17 @@ describe("first page of comments in the server render", () => {
   it("is null (the browser loads them) without an actor or on an error", async () => {
     expect(await loadInitialComments("v1", null)).toBeNull();
     mocks.listComments.mockResolvedValue({ ok: false, error: { type: "FORBIDDEN" } });
-    expect(await loadInitialComments("v1", guest)).toBeNull();
+    expect(await loadInitialComments("v-error", guest)).toBeNull();
+  });
+
+  it("shares one read between guests for a moment, never with a signed-in viewer", async () => {
+    mocks.listComments.mockClear();
+    mocks.listComments.mockResolvedValue({ ok: true, data: { comments: [], totalCount: 0, nextCursor: null } });
+    await loadInitialComments("v-shared", guest);
+    await loadInitialComments("v-shared", guest);
+    expect(mocks.listComments).toHaveBeenCalledTimes(1);
+    await loadInitialComments("v-shared", user);
+    await loadInitialComments("v-shared", user);
+    expect(mocks.listComments).toHaveBeenCalledTimes(3);
   });
 });

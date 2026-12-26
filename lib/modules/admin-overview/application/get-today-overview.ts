@@ -42,7 +42,7 @@ function unconvertedNote(rows: RevenueRow[]): string | undefined {
 
 export function buildTriage(i: {
   now: Date;
-  moderation: { pendingReports: number; oldestPendingReportAt: Date | null; heldComments: number };
+  moderation: { pendingReports: number; oldestPendingReportAt: Date | null; heldComments: number; contentReports: number };
   jobs: EncodeJobRow[];
   latestSuccess: Map<string, Date>;
   payments: { disputed: number; stalePending: number };
@@ -84,6 +84,16 @@ export function buildTriage(i: {
       icon: "zap",
       title: i.stripe.failed ? `${i.stripe.failed} nieudanych webhooków Stripe (7 dni)` : `${i.stripe.stuck} webhooków Stripe utknęło`,
       detail: "wpłata mogła nie zostać zaksięgowana; rekonsylacja co 15 min to dopina",
+    });
+  }
+  if (i.moderation.contentReports) {
+    items.push({
+      id: "content-reports",
+      kind: "warn",
+      icon: "flag",
+      title: `Zgłoszenia filmów i kanałów: ${i.moderation.contentReports}`,
+      detail: "czekają na decyzję",
+      link: { label: "Rozpatrz", href: "/kanaly?tab=zgloszenia", external: false },
     });
   }
   const toModerate = i.moderation.pendingReports + i.moderation.heldComments;

@@ -17,6 +17,7 @@ export { getNotificationPreferences, updateNotificationPreferences } from './app
 export * from './domain/user-notifications';
 export * from './domain/notification-render';
 export * from './domain/notification-preferences';
+export { runModerationDigest } from './application/moderation-digest.use-case';
 export { notifyDuePremieres } from './application/premiere-notifications.use-case';
 export type { PremiereNotificationsResult } from './application/premiere-notifications.use-case';
 export * from "./domain/notification-video";

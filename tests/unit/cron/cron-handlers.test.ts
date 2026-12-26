@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   notifyDuePremieres: vi.fn(),
   runNewVideoFanOutJobs: vi.fn(),
   runStorageCleanupJobs: vi.fn(),
+  runModerationDigest: vi.fn(),
   purgeExpiredDeletions: vi.fn(),
   abandonStaleOriginalUploads: vi.fn(),
   sweepRoutelessReadyAssets: vi.fn(),
@@ -19,7 +20,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/logger', () => ({ logger: m.logger }));
 vi.mock('@/lib/modules/shared/app-context', () => ({ createAppContext: m.createAppContext }));
 vi.mock('@/lib/modules/email', () => ({ runBroadcastQueue: m.runBroadcastQueue }));
-vi.mock('@/lib/modules/notifications', () => ({ notifyDuePremieres: m.notifyDuePremieres, runNewVideoFanOutJobs: m.runNewVideoFanOutJobs }));
+vi.mock('@/lib/modules/notifications', () => ({ notifyDuePremieres: m.notifyDuePremieres, runNewVideoFanOutJobs: m.runNewVideoFanOutJobs, runModerationDigest: m.runModerationDigest }));
 vi.mock('@/lib/modules/admin-content', () => ({ runStorageCleanupJobs: m.runStorageCleanupJobs }));
 vi.mock('@/lib/modules/account-lifecycle', () => ({ purgeExpiredDeletions: m.purgeExpiredDeletions }));
 vi.mock('@/lib/modules/video-pipeline', () => ({ abandonStaleOriginalUploads: m.abandonStaleOriginalUploads, sweepRoutelessReadyAssets: m.sweepRoutelessReadyAssets }));
@@ -70,16 +71,18 @@ describe('GET /api/cron/premiere-notifications', () => {
   describeCronAuth({
     path,
     handler: premiereNotifications,
-    sideEffects: () => [m.notifyDuePremieres, m.runNewVideoFanOutJobs, m.runStorageCleanupJobs],
+    sideEffects: () => [m.notifyDuePremieres, m.runNewVideoFanOutJobs, m.runStorageCleanupJobs, m.runModerationDigest],
   });
 
   it('queues due premieres, then runs the fan-out and storage cleanup jobs, and merges the three results', async () => {
     m.notifyDuePremieres.mockResolvedValueOnce({ queued: 2 });
     m.runNewVideoFanOutJobs.mockResolvedValueOnce({ processed: 1 });
     m.runStorageCleanupJobs.mockResolvedValueOnce({ cleaned: 4 });
+    // The owner's mail is an extra: when it fails, the rest of the tick still counts.
+    m.runModerationDigest.mockRejectedValueOnce(new Error('mail down'));
     const res = await premiereNotifications(cronRequest(path, bearer()));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ queued: 2, fanOut: { processed: 1 }, cleanup: { cleaned: 4 } });
+    expect(await res.json()).toEqual({ queued: 2, fanOut: { processed: 1 }, cleanup: { cleaned: 4 }, moderation: null });
     expect(m.notifyDuePremieres).toHaveBeenCalledWith({ batchSize: 50 });
   });
 

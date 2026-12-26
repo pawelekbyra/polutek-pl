@@ -12,6 +12,7 @@ import { isUpcomingPremiere } from "@/lib/premiere";
 import { buildMediaRateLimitKey, mediaRateLimit, MEDIA_RATE_WINDOW_MS } from "@/lib/media/rate-limit";
 import { rateLimit } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { createMicroCache } from "@/lib/utils/micro-cache";
 import type { PublicVideoDTO } from "@/app/types/video";
 import type { InitialCommentsPage } from "@/app/components/comments/initial-comments";
 import type { InitialPlaybackPlan } from "@/app/components/preload/initial-playback-plan";
@@ -19,8 +20,8 @@ import type { InitialPlaybackPlan } from "@/app/components/preload/initial-playb
 /**
  * Per-viewer data the home page renders on the server, so the first HTML is complete: the first
  * page of comments and the hero's playback plan. Everything here is for the viewer of THIS
- * request; the page is `force-dynamic` and answered `private, no-store`, and nothing here is put
- * in a shared cache (CLAUDE.md 4.3). Every loader fails soft: on any problem it returns null and
+ * request; the page is `force-dynamic` and answered `private, no-store`. The playback plan is never put in a
+ * shared cache (CLAUDE.md 4.3); only what every guest sees alike (sidebar, comments) is shared for a few seconds. Every loader fails soft: on any problem it returns null and
  * the browser loads that piece itself, exactly as before.
  */
 
@@ -34,14 +35,15 @@ export const getHomeViewerActor = cache(async (): Promise<Actor | null> => {
   }
 });
 
+/** Guests only: a signed-in viewer's sidebar and comments carry their own locks, reactions and rights. */
+export const guestHomeCache = createMicroCache({ ttlMs: 5_000 });
+
 /** First page of comments, the same JSON `GET /api/comments?videoId=…&sortBy=newest` returns. */
 export async function loadInitialComments(videoId: string, actor: Actor | null): Promise<InitialCommentsPage | null> {
   if (!actor) return null;
   try {
-    const result = await listVideoComments(
-      { videoId, sortBy: "newest", limit: 20 },
-      createAppContext({ actor }),
-    );
+    const load = () => listVideoComments({ videoId, sortBy: "newest", limit: 20 }, createAppContext({ actor }));
+    const result = await (actor.type === "guest" ? guestHomeCache(`comments:${videoId}`, load, (r) => r.ok) : load());
     if (!result.ok) return null;
     // Exactly the API's JSON (dates as strings), so the client cache holds one shape.
     const page = JSON.parse(JSON.stringify({ success: true, ...result.data }));

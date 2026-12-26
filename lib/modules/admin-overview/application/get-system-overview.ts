@@ -24,7 +24,7 @@ export function buildJobs(read: HostStatusRead): { measuredAt: string | null; so
   };
 }
 
-export function buildQueues(i: HealthInputs, moderation: { pendingReports: number; heldComments: number }): QueueDto[] {
+export function buildQueues(i: HealthInputs, moderation: { pendingReports: number; heldComments: number; contentReports: number }): QueueDto[] {
   const queued = i.jobs.filter((j) => j.status === "QUEUED").length;
   const running = i.jobs.filter((j) => j.status === "RUNNING").length;
   return [
@@ -51,6 +51,14 @@ export function buildQueues(i: HealthInputs, moderation: { pendingReports: numbe
       pending: moderation.pendingReports + moderation.heldComments,
       detail: `${moderation.pendingReports} zgłoszeń, ${moderation.heldComments} wstrzymanych`,
       link: { label: "Zgłoszenia", href: "/spolecznosc", external: false },
+    },
+    {
+      id: "content-reports",
+      label: "Zgłoszenia filmów i kanałów",
+      kind: moderation.contentReports ? "warn" : "ok",
+      pending: moderation.contentReports,
+      detail: moderation.contentReports ? "czekają na decyzję" : "brak",
+      link: { label: "Zgłoszenia", href: "/kanaly?tab=zgloszenia", external: false },
     },
     {
       id: "payments",
@@ -123,6 +131,7 @@ export async function getShellStatus(deps: OverviewDeps): Promise<{ nav: NavCoun
   return {
     nav: {
       moderation: moderation.pendingReports + moderation.heldComments,
+      contentReports: moderation.contentReports,
       contentErrors: unresolvedFailedVideos(inputs.jobs, latest).length,
       systemAlerts: health.counts.warn + health.counts.crit,
       systemKind: health.kind,

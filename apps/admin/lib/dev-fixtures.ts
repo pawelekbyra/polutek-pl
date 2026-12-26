@@ -51,7 +51,7 @@ function fixtureRepo(now: Date): OverviewRepository {
       return spread(Math.round(days * perDay * past(w)), w.from, w.to, rng(model.length * 31 + Math.round(w.from.getTime() / DAY)));
     },
     async moderation() {
-      return { pendingReports: 3, oldestPendingReportAt: ago(2 * 3600_000), heldComments: 1 };
+      return { pendingReports: 3, oldestPendingReportAt: ago(2 * 3600_000), heldComments: 1, contentReports: 1 };
     },
     async encodeJobs() {
       return jobs;

@@ -6,6 +6,7 @@ import {
 } from "@/lib/modules/channel/infrastructure/creator-content.service";
 import { VideoContentService } from "@/lib/modules/video/infrastructure/video-content.service";
 import { logger } from "@/lib/logger";
+import { createMicroCache } from "@/lib/utils/micro-cache";
 import { needsExtraVideoLookup, pickHomeVideo } from "@/lib/home-video-selection";
 
 export interface HomeContent {
@@ -95,13 +96,15 @@ export async function loadHomeContent(): Promise<HomeContent> {
   }
 }
 
+/** Public data only: the same channel, list and hero for everybody. Access and playback are decided per request. */
+export const HOME_SHARED_TTL_MS = 5_000;
+const sharedHomeContent = createMicroCache({ ttlMs: HOME_SHARED_TTL_MS, maxEntries: 1 });
+
 /**
  * The home content of the current request. `generateMetadata`, the page and HomeExperience all
- * call this; React `cache` makes it one load per request (it is request-scoped, so nothing is
- * shared between viewers or requests: the page stays per-request, as the premiere and tier
- * logic need).
+ * call this; React `cache` makes it one read per request, and requests within HOME_SHARED_TTL_MS share one load.
  */
-export const getHomeContentCached = cache(loadHomeContent);
+export const getHomeContentCached = cache(() => sharedHomeContent("home", loadHomeContent, (content) => content.status === "ready"));
 
 export interface HomeSelection {
   /** The video the page plays for `?v=` (list video, extra video or hero), or null when there is nothing to play. */
