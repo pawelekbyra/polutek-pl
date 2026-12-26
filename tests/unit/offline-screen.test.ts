@@ -37,6 +37,7 @@ describe("no internet screen (public/sw.js)", () => {
       const html = await response!.text();
       expect(response!.status).toBe(503);
       expect(html).toContain(`<html lang="${locale}">`);
+      expect(html).toContain('aria-label="POLUTEK.COM"');
       titles.add(/<h1>(.*?)<\/h1>/.exec(html)![1]);
     }
     expect(titles.size).toBe(locales.length);
