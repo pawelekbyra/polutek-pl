@@ -325,20 +325,23 @@ function main() {
         try { report = JSON.parse(raw.toString('utf8')); } catch { /* reported by localCiFacts */ }
         let facts; let errors; const fast = report && typeof report === 'object' && report.source !== undefined;
         if (fast) {
-          // Fast path (frontend-only releases): the green GitHub Actions run of the merged commit. Any other `source` is refused.
+          // The normal way: the green GitHub Actions run of exactly this content. Any other `source` is refused.
           if (report.source !== GITHUB_CI_SOURCE) { facts = null; errors = [`unknown CI report source '${String(report.source).slice(0, 40)}'`]; }
           else {
             // The server computes base..release itself from its own copy of the repo; the report's claim must match it.
             const repo = a.repo; const base = String(report.diff?.base || '');
             const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-            let diffFiles = null; let baseIsAncestor = false;
+            let diffFiles = null; let baseIsAncestor = false; let runHeadTree = null;
+            // A pull request run counts only when its head commit has the released tree (refs/pull/* are in the mirror).
+            const runHead = String(report.run?.head_sha || '');
+            if (/^[0-9a-f]{40}$/.test(runHead) && repo) { try { runHeadTree = git('rev-parse', '--verify', `${runHead}^{tree}`).trim(); } catch { runHeadTree = null; } }
             try {
               if (/^[0-9a-f]{40}$/.test(base) && repo && a.sha) {
                 try { git('merge-base', '--is-ancestor', base, a.sha); baseIsAncestor = true; } catch { baseIsAncestor = false; }
                 if (baseIsAncestor) diffFiles = git('diff', '--name-only', '--no-renames', '-z', base, a.sha).split('\0').filter(Boolean);
               }
             } catch { diffFiles = null; }
-            ({ facts, errors } = githubCiFacts(report, { sha: a.sha, tree: a.tree, reportSha256: sha256(raw), diffFiles, baseIsAncestor }));
+            ({ facts, errors } = githubCiFacts(report, { sha: a.sha, tree: a.tree, reportSha256: sha256(raw), diffFiles, baseIsAncestor, runHeadTree }));
           }
         } else ({ facts, errors } = localCiFacts(report, { tree: a.tree, reportSha256: sha256(raw), strict }));
         if (!errors.length) {

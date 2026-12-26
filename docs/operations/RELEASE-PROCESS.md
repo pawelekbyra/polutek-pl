@@ -46,6 +46,8 @@ jednorazowy klucz SSH. Token Hetzner zostaje na serwerze (`/root/.ai-secrets/sec
 
 ## Jak wydać, krok po kroku
 
+> Normalnie wszystko robi `scripts/ops/ship.sh <PR>` („Jedna droga wydania” niżej). Kroki ręczne są zapasem.
+
 Wszystko na serwerze, jako root, z katalogu z repo (np. `/opt/serwerek/releases/tools`, kopia `deploy/release/`).
 
 1. PR scalony do `main`: `LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks> --no-deploy` (komputer właściciela; scala przy PASS i wysyła raport CI na serwer). **Zawsze `--no-deploy`:** bez tej flagi skrypt po scaleniu uruchamia awaryjny `deploy.sh`, który buduje obrazy na produkcji z pominięciem manifestu, ledgera i raportu CI; wdrożenie robią kroki 2-5. Zapisz SHA: `git ls-remote origin main`.
@@ -118,6 +120,8 @@ Po zmianie zainstaluj narzędzia: `deploy/release/release-install.sh` z aktualne
 
 ### Obowiązkowy raport lokalnego CI (K06-P7)
 
+> Od 2026-12-26 raport daje zielone CI z GitHuba („Jedna droga wydania” niżej). Reguły poniżej dotyczą zapasowego raportu lokalnego.
+
 Pełna budowa (`release-build.sh <sha>`, nie `--probe`) **odmawia startu bez ważnego raportu lokalnego CI**. Sprawdzenie
 jest przed utworzeniem maszyny i przed jakimkolwiek wywołaniem API Hetzner (nic nie kosztuje). Raport:
 
@@ -178,51 +182,43 @@ tools/deploy/release/release-ledger.sh adopt <manifest> "po rotacji <data>"   # 
 Kotwice starej epoki zostają w R2 (blokada 14 dni) i już nie obowiązują; `--check` pisze o nich przy braku kotwicy
 nowej epoki. Powrót do starego pliku przy nowszej epoce w R2 daje `MISMATCH`.
 
-### Szybka ścieżka: zielone CI z GitHuba zamiast lokalnego (tylko wydania bez ryzyka)
-
-Lokalne CI trwa ok. 15 minut i powtarza to, co robi `ci.yml` na GitHubie. Dla wydań, które **nie mogą** dotknąć pieniędzy,
-dostępu, danych ani encodera, bramką może być zielony bieg `CI` z GitHuba dla scalonego commita. Reszta procesu jest ta sama:
-budowa na maszynie, `--check`, backup + zrzut bazy, wdrożenie, health, ledger i kotwica. Wydania z migracją, płatnościami,
-dostępem, encoderem, infrastrukturą albo zmianą zależności bez zgody właściciela idą **pełną ścieżką** (lokalne CI).
-
-**Jedno polecenie** (od 2026-12-13): `scripts/ops/ship.sh <numer PR>` scala PR, czeka na CI na `main` (jedyny przebieg
-testów; czerwony = nic nie wdrożone), robi raport, buduje i wdraża.
-
-**Pliki czysto wyglądowe** przechodzą szybką ścieżką mimo słów z listy zakazanych w nazwie: CSS w `app/components/**`,
-`PremiumWallTile.tsx`, `premium-pass/PremiumBadge.tsx` i `tests/unit/components/**` (decyzja właściciela; dostęp
-egzekwuje serwer, te pliki tylko rysują).
-
-**Wydanie „web-only”:** gdy cała różnica mieści się w `app/components/**`, `app/globals.css`, `public/**`, `tests/**`,
-`docs/**` i `*.md`, maszyna buduje tylko obraz aplikacji. Manifest ma `mode: "web"` i jeden obraz; `release-deploy.sh` nie
-uruchamia migracji i nie rusza encodera, kolektora ani panelu. Rollback z takiego wydania też ich nie cofa. `RB_WEB_ONLY=0`
-wymusza pełną budowę.
-
-Raport nie jest podróbką lokalnego CI: ma `source: "github-actions"`, id i adres biegu, joby z wynikami, commit bazowy
-(to, co działa na produkcji) i pełną listę zmienionych plików. Robi go skrypt, który **odmawia**, gdy cokolwiek się nie zgadza:
+### Jedna droga wydania: `ship.sh` i testy na GitHubie (decyzja właściciela 2026-12-26)
 
 ```bash
-# komputer wydającego, z klonem zawierającym oba commity; gh zalogowany
-git fetch origin
-BASE=$(ssh serwerek 'docker inspect polutek-app-1 --format "{{.Config.Image}}"' | sed 's/.*://; s/-b.*//')   # np. 981db014
-node scripts/ops/ci-report-from-github.mjs --sha <pełny sha wydawanego commita> --base "$BASE"
-scp .claude/ci-github-<drzewo>.json serwerek:/opt/serwerek/releases/ci-reports/<drzewo>.json   # ścieżka jest w wyjściu skryptu
-# dalej jak zwykle: release-build.sh <sha>, --check, release-deploy.sh
+scripts/ops/ship.sh <numer PR>          # od otwartego PR-a do produkcji
 ```
 
-Skrypt (`scripts/ops/ci-report-from-github.mjs`) i serwer (`release-build.sh` → `manifest.mjs ci-gate`, jedna implementacja reguł:
-`deploy/release/lib/ci-github.mjs`) wymagają, żeby:
+**Cel: do 10 minut od „wrzucaj”** przy zmianie samej strony. Dłużej = od razu powiedz właścicielowi dlaczego. Testy idą **raz, na
+GitHubie, na PR-ze** (zwykle kończą się, gdy właściciel ogląda podgląd). Lokalnego CI nie uruchamia się do wydania (serwer
+nadal przyjmie taki raport, np. przy awarii GitHuba).
+
+Skrypt po kolei: dociąga gałąź do `main`, sprawdza **przed scaleniem**, czego wymaga różnica względem produkcji, czeka na zielone CI,
+scala, sprawdza, że `main` ma dokładnie przetestowane drzewo (jak nie: czeka na CI na `main`), wysyła raport, buduje, wdraża (z kopią
+i zrzutem bazy) i sprawdza health. Zmiana samych testów, dokumentacji i narzędzi jest tylko scalana (`--redeploy` wymusza wydanie).
+
+| Co zmienione | Co trzeba |
+|---|---|
+| wygląd, teksty, strony, testy, dokumentacja, narzędzia, skrypty w `package.json` | nic |
+| płatności, logowanie, dostęp, baza, wideo, infrastruktura (`isSensitive()`) | świadomy przegląd i `--sensitive-reviewed`; migracja niszcząca: osobna zgoda (CLAUDE.md §4.0) |
+| `package-lock.json` | zgoda właściciela i `--owner-approved-deps` |
+
+**Budowa tylko tego, co się zmieniło:** gdy różnica (poza testami, dokumentacją i narzędziami) mieści się w `app/` i `public/`, powstaje
+tylko obraz strony (`mode: "web"`); migracje, encoder, kolektor i panel zostają nietknięte, także przy rollbacku. Inaczej pełna
+budowa. `RB_WEB_ONLY=0` wymusza pełną.
+
+Raport (`source: "github-actions"`) robi `scripts/ops/ci-report-from-github.mjs`. Reguły są w jednym miejscu,
+`deploy/release/lib/ci-github.mjs`, a serwer sprawdza je drugi raz (`manifest.mjs ci-gate`):
 
 | Reguła | Odmowa, gdy |
 |---|---|
-| Bieg | to nie jest bieg `CI` typu **push na main** dla dokładnie wydawanego commita (PR-owy bieg się nie liczy), nie zakończył się `success` |
-| Joby | któryś z `static`, `unit`, `postgres`, `actionlint` nie jest `success` (brak, anulowany, pominięty, powtórzony). `heavy` i `audit` nie są wymagane |
-| Baza | commit bazowy (to, co działa na produkcji) nie jest przodkiem wydawanego commita |
-| Zmiany | różnica `baza..wydanie` dotyka czegokolwiek spoza listy dozwolonej: `app/components/**` (tsx, ts, css), `app/globals.css`, `public/**`, `docs/**`, `*.md`, `tests/**`, `lib/i18n/catalog/**`. Zawsze odmowa dla ścieżek z `prisma`, `migration`, `payment`, `stripe`, `checkout`, `auth`, `access`, `premium-pass`, `webhook`, `encoder`, `hls`, `video-pipeline`, `deploy/`, `.github/`, `scripts/`, `workers/`, `apps/`, `lib/` (poza katalogiem tłumaczeń), `middleware`, `next.config`, Dockerfile, compose |
-| Zależności | `package.json` / `package-lock.json` w różnicy, chyba że `--owner-approved-deps` (zgoda właściciela, zapisana w raporcie) |
+| Bieg | nie jest zielonym biegiem `CI` dla wydawanej treści: push na `main` dla tego commita albo bieg PR-a, którego czubek ma **identyczne drzewo git** (serwer liczy je sam z `refs/pull/*`) |
+| Joby | któryś z `static`, `unit`, `postgres`, `actionlint` nie jest `success`. `heavy` i `audit` nie są wymagane |
+| Baza | commit działający na produkcji nie jest przodkiem wydawanego |
+| Zmiany | brak flagi z tabeli wyżej; flagi zapisują się w raporcie i manifeście |
 
 Serwer **nie ufa raportowi**: sam liczy `git diff baza..wydanie` w swoim repo i porównuje z listą w raporcie, sprawdza drzewo,
 commit, bieg i joby jeszcze raz, a obcy `source` odrzuca. `release-deploy.sh` odmawia, jeśli baza z raportu nie jest tym,
-co działa na produkcji w chwili wdrożenia (reguła „nic z płatności/dostępu/danych” była sprawdzona względem bazy).
+co działa na produkcji w chwili wdrożenia (zakres zmian był sprawdzony względem bazy).
 Ślad w ledgerze: pola `ci_source`, `ci_run` (adres biegu), `ci_base`. `--check` pokazuje „local CI ok=true (4 gates) via github-actions <adres>”.
 
 Granica zaufania jest taka sama jak przy lokalnym CI: raport przychodzi z komputera wydającego (tam działa `gh`). Serwer nie ma

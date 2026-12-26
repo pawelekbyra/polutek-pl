@@ -56,7 +56,7 @@ zewnętrzne: Stripe (płatności Premium, napiwki), Amazon SES (poczta, awaryjni
 - **Tożsamość:** Better Auth na własnym Postgresie (strona); panel ma osobną instancję i Cloudflare Access. Role zawsze z bazy.
 - **Wideo:** upload oryginału prosto do prywatnego R2 → kolejka w Postgresie → `encoder` robi HLS → token HMAC tylko po kontroli dostępu → Worker dostarcza segmenty. Bez zewnętrznych dostawców wideo.
 - **Pieniądze:** Stripe; każdy sukces przez `fulfillPayment()`; Premium to karnet czasowy, napiwek tylko dla posiadaczy Premium; sprzedaż cudzych treści i wypłaty wyłączone.
-- **Wydania:** obrazy budowane na tymczasowej maszynie Hetzner, manifest z sumami, ledger hashy z kotwicą w R2, wymagany raport lokalnego CI; serwer tylko ładuje gotowe obrazy.
+- **Wydania:** obrazy budowane na tymczasowej maszynie Hetzner, manifest z sumami, ledger hashy z kotwicą w R2, wymagane zielone CI z GitHuba; serwer tylko ładuje gotowe obrazy.
 - Szczegóły: [`../CLAUDE.md`](../CLAUDE.md) §2–§4, [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md).
 
 ## Mapa katalogów
@@ -107,7 +107,7 @@ npm run dev                 # strona: http://localhost:3000 ; panel: npm run adm
 
 ## Testowanie
 
-- `node scripts/ops/local-ci.mjs` (zmiany względem `origin/main`) albo `--full` (wszystko, jak przed wydaniem): [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md). Raport z tego przebiegu jest **wymagany** do zbudowania wydania.
+- `node scripts/ops/local-ci.mjs` (zmiany względem `origin/main`) albo `--full` (wszystko, jak przed wydaniem): [`operations/LOCAL-CI.md`](operations/LOCAL-CI.md). Do wydania niepotrzebne (testy robi GitHub).
 - GitHub Actions `ci.yml` sprawdza każdy PR do `main` (bez sekretów, bez wydań): [`operations/CI.md`](operations/CI.md). PR zmieniający tylko `docs/**` i `*.md` nie uruchamia CI.
 - Bramki stałe: typecheck aplikacji i całego repo (`typecheck-all`, z testami) są zielone od 2026-12-01 i mają takie zostać. `audit` (zależności produkcyjne) jest zielony od #2165 (`ws` podniesiony do ^8.23); nowe ostrzeżenia pojawiają się same z czasem: naprawiaj je osobnym PR z zależnościami.
 - Dokumentacja: `npm run quality:docs` (ten sam test jest w `npm test`).
@@ -122,7 +122,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 
 ## Wydanie, rollback, kopie
 
-- **Wydanie** (bez pytania o zgodę; backup przed, rollback w gotowości): PR scalony do `main` z raportem lokalnego CI → `release-build.sh <sha>` → `release-deploy.sh <manifest> --check` → `release-deploy.sh <manifest>`: [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md).
+- **Wydanie** (bez pytania o zgodę; backup przed, rollback w gotowości): `scripts/ops/ship.sh <PR>` (testy na GitHubie, scalenie, budowa, kopia, wdrożenie, health): [`operations/RELEASE-PROCESS.md`](operations/RELEASE-PROCESS.md).
 - **Rollback:** `release-deploy.sh --rollback` (zawsze dozwolony, cofa kod, nie schemat bazy); tryb awaryjny `./deploy.sh x --rollback`. Agent cofa **własne** wydanie bez pytania, gdy weryfikacja po wydaniu się nie powiodła. Po migracji niszczącej cofnięcie to przywrócenie zrzutu `pre-deploy-*` (to już decyzja właściciela).
 - **Kopie:** baza produkcyjna co godzinę (RPO do 1 h, 48 h lokalnie, 30 dni w R2), pełna kopia nocna 02:30 (bazy, konfiguracja, sekrety szyfrowane `age`), zrzut przed każdym wydaniem, cotygodniowy test odtworzenia i `restore-drill.sh` na żądanie: [`operations/SERWEREK.md`](operations/SERWEREK.md) §9. Oryginały wideo i HLS w R2 **nie mają kopii**.
 
