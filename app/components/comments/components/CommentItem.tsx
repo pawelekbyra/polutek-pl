@@ -54,7 +54,7 @@ interface CommentItemProps {
 
 
 /** Avatar sizes: replies are visibly subordinate to their parent. */
-const AVATAR_SIZE = 40;
+const AVATAR_SIZE = 44;
 const REPLY_AVATAR_SIZE = 24;
 /**
  * The avatar column starts lower than the row: the visible top of the avatar (its 2 px ring + 2 px offset reach 4 px above
@@ -213,8 +213,11 @@ function CommentItemComponent({
   const avatarSize = isReply ? REPLY_AVATAR_SIZE : AVATAR_SIZE;
 
   // Layout (one source of spacing, no vertical padding on the item itself; the list's gap owns
-  // the space between comments): avatar 40 px (replies 24 px) + 12 px gap, name line 18 px,
-  // 2 px to the text (14/20), 4 px to the actions, whose like icon lines up with the text edge.
+  // the space between comments): avatar 44 px (replies 24 px) + 12 px gap, name line 18 px,
+  // 2 px to the text (14/20), then the actions, whose like icon lines up with the text edge.
+  // Actions of a top-level comment sit on the badge's line for one AND two lines of text (owner decision 2026-12-26):
+  // the text always reserves two lines, and the 32 px row is pulled up 4.6 px so its middle (71.4 px) is the badge's
+  // middle. From the third line on, the actions simply follow the text. Replies (24 px avatar) keep the 4 px gap.
   return (
     <div
       id={`comment-${comment.id}`}
@@ -414,7 +417,10 @@ function CommentItemComponent({
         ) : (
           <p
             {...longPress}
-            className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+            className={cn(
+              "mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]",
+              !isReply && "min-h-10",
+            )}
           >
             {comment.text}
           </p>
@@ -446,7 +452,7 @@ function CommentItemComponent({
         />
 
         {/* -ml-2 cancels the buttons' own padding so the like icon lines up with the text. */}
-        <div className="-ml-2 mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isReply || isEditing ? "mt-1" : "-mt-[4.6px]")}>
           <CommentReactions
             commentId={comment.id}
             likesCount={comment.likesCount}

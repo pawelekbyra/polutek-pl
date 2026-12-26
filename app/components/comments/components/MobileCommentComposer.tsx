@@ -343,7 +343,7 @@ export const MobileCommentComposer = React.forwardRef<MobileComposerHandle, Prop
         <SafeAvatar
           src={userAvatarUrl}
           alt={userProfile?.name || "Avatar"}
-          size={40}
+          size={44}
           className="border border-[var(--chan-line)]"
         />
         <button

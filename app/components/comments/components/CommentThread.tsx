@@ -46,7 +46,7 @@ const noop = () => {};
  * or Reddit); the open state lives only in this component. A thread opens by itself when the address points at one of
  * its replies (notification link) and when the viewer has just posted a reply to it. The list response embeds the
  * first replies; "show more" pages through the rest via `/api/comments/[id]/replies`, so no reply is ever cut off.
- * Replies sit in the parent's text column (52 px = 40 px avatar + 12 px gap).
+ * Replies sit in the parent's text column (56 px = 44 px avatar + 12 px gap).
  */
 function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, onPin, openRequest = 0, ...shared }: CommentThreadProps) {
   const tx = useOptionalTx(shared.language);
@@ -115,7 +115,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
       />
 
       {hasReplies && (
-        <div className="mt-0.5 pl-[52px]">
+        <div className="mt-0.5 pl-[56px]">
           <button
             type="button"
             onClick={() => (open ? setOpen(false) : openThread())}
@@ -140,7 +140,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
         {/* -mx-2/px-2: room for the highlight of a linked reply, which reaches 8 px past the column. */}
         <div className="-mx-2 px-2">
           {mounted && (replies.length > 0 || canShowMore) && (
-            <div className="flex flex-col gap-3 pb-0.5 pl-[52px] pt-2">
+            <div className="flex flex-col gap-3 pb-0.5 pl-[56px] pt-2">
               {replies.map((reply) => (
                 <CommentItem
                   key={reply.id}

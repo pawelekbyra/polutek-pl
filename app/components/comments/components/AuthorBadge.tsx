@@ -19,7 +19,7 @@ const TONE: Record<CommentBadgeKind, string> = {
 
 export function AuthorBadge({ kind, language, size = "md" }: { kind: CommentBadgeKind; language: Locale; size?: "md" | "sm" }) {
   const tx = useOptionalTx(language);
-  // Sentence case on purpose: the pill hangs under a 40 px (replies: 24 px) avatar and must stay narrower than the avatar
+  // Sentence case on purpose: the pill hangs under a 44 px (replies: 24 px) avatar and must stay narrower than the avatar
   // plus the 12 px gap to the text, also for "Créateur" / "Creatore"; capitals would be about 20% wider.
   const className = cn(
     "inline-flex shrink-0 items-center justify-center whitespace-nowrap font-bold leading-none",
