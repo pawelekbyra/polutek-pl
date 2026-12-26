@@ -39,6 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
     // for browsers that take SVG (light on dark tabs), PNG and ICO fallbacks, and the 180 px
     // home-screen icon iOS asks for (solid background: iOS paints transparency black). The rabbit
     // is only the entry gate's picture, not an icon.
+    // The app icons (180 here, 192/512 in public/manifest.json) are the glasses at 90% of the width on a light tile, so they
+    // never sit bare on a dark taskbar; `?v=` goes up when the drawing changes, so installed apps fetch the new one.
     icons: {
       icon: [
         { url: '/icon-glasses.svg', type: 'image/svg+xml', sizes: 'any' },
@@ -47,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       shortcut: ['/icon-glasses-32.png'],
       apple: [
-        { url: '/icon-glasses-180.png', type: 'image/png', sizes: '180x180' },
+        { url: '/icon-glasses-180.png?v=2', type: 'image/png', sizes: '180x180' },
       ],
     },
   };
