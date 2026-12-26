@@ -38,21 +38,28 @@ export function parseArgs(argv) {
   return out;
 }
 
-/** exec(cmd, args) -> stdout; injectable so the refusal rules can be tested without git, gh or a network. */
-export function generate({ sha, base, prHead, plan = false, ownerApprovedDeps = false, sensitiveReviewed = false }, exec = run) {
+/** What the release changes, from git alone. */
+function releaseDiff({ sha, base }, exec) {
   const git = (...a) => exec('git', a).trim();
   const fullSha = git('rev-parse', '--verify', `${sha}^{commit}`);
   const fullBase = git('rev-parse', '--verify', `${base}^{commit}`);
-  const tree = git('rev-parse', '--verify', `${fullSha}^{tree}`);
   let baseIsAncestor = false;
   try { exec('git', ['merge-base', '--is-ancestor', fullBase, fullSha]); baseIsAncestor = true; } catch { baseIsAncestor = false; }
   const files = baseIsAncestor ? exec('git', ['diff', '--name-only', '--no-renames', '-z', fullBase, fullSha]).split('\0').filter(Boolean) : null;
+  return { git, fullSha, fullBase, baseIsAncestor, files };
+}
 
-  if (plan) {
-    const errors = files ? classifyPaths(files, { ownerApprovedDeps, sensitiveReviewed }).map((r) => `${r.file}: ${r.reason}`) : ['the revision in production is not an ancestor of this commit'];
-    return { ok: !errors.length, errors, files, nothing: isToolingOnly(files), web: isWebOnly(files) };
-  }
+/** --plan: which decisions the diff needs and what gets built; no CI lookup. */
+export function planRelease({ sha, base, ownerApprovedDeps = false, sensitiveReviewed = false }, exec = run) {
+  const { files } = releaseDiff({ sha, base }, exec);
+  const errors = files ? classifyPaths(files, { ownerApprovedDeps, sensitiveReviewed }).map((r) => `${r.file}: ${r.reason}`) : ['the revision in production is not an ancestor of this commit'];
+  return { ok: !errors.length, errors, files: files ?? [], nothing: files !== null && isToolingOnly(files), web: isWebOnly(files) };
+}
 
+/** exec(cmd, args) -> stdout; injectable so the refusal rules can be tested without git, gh or a network. */
+export function generate({ sha, base, prHead = '', ownerApprovedDeps = false, sensitiveReviewed = false }, exec = run) {
+  const { git, fullSha, fullBase, baseIsAncestor, files } = releaseDiff({ sha, base }, exec);
+  const tree = git('rev-parse', '--verify', `${fullSha}^{tree}`);
   const runCommit = prHead ? git('rev-parse', '--verify', `${prHead}^{commit}`) : fullSha;
   const runHeadTree = git('rev-parse', '--verify', `${runCommit}^{tree}`);
   const query = prHead ? 'event=pull_request' : 'event=push&branch=main';
@@ -69,13 +76,15 @@ export function generate({ sha, base, prHead, plan = false, ownerApprovedDeps = 
 function main() {
   let args;
   try { args = parseArgs(process.argv.slice(2)); } catch (e) { process.stderr.write(`${e.message}\n`); process.exit(2); }
+  if (args.plan) {
+    let plan;
+    try { plan = planRelease(args); } catch (e) { process.stderr.write(`ci-report-from-github: ${e.message}\n`); process.exit(1); }
+    if (!plan.ok) { process.stderr.write(`NEEDS A DECISION:\n${plan.errors.map((e) => `  - ${e}`).join('\n')}\n`); process.exit(1); }
+    process.stdout.write(plan.nothing ? 'nothing that runs in production changed\n' : `${plan.files.length} changed file(s), builds ${plan.web ? 'the web app only' : 'all images'}\n`);
+    process.exit(plan.nothing ? 3 : 0);
+  }
   let res;
   try { res = generate(args); } catch (e) { process.stderr.write(`ci-report-from-github: ${e.message}\n`); process.exit(1); }
-  if (args.plan) {
-    if (!res.ok) { process.stderr.write(`NEEDS A DECISION:\n${res.errors.map((e) => `  - ${e}`).join('\n')}\n`); process.exit(1); }
-    process.stdout.write(res.nothing ? 'nothing that runs in production changed\n' : `${res.files.length} changed file(s), builds ${res.web ? 'the web app only' : 'all images'}\n`);
-    process.exit(res.nothing ? 3 : 0);
-  }
   if (!res.ok) {
     process.stderr.write(`REFUSED: no CI report written, nothing released.\n${res.errors.map((e) => `  - ${e}`).join('\n')}\n`);
     process.exit(1);

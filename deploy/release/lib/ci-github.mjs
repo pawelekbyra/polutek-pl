@@ -87,7 +87,7 @@ function checkRun(run, { sha, tree, runHeadTree }) {
  * Builds the report from facts fetched with gh/git. { ok, errors, report }: report only when errors is empty.
  * sha/tree: the released commit; base: the revision running in production now; files: `git diff --name-only --no-renames base sha`.
  */
-export function buildGithubCiReport({ sha, tree, base, baseIsAncestor, run, runHeadTree, jobs, files, ownerApprovedDeps = false, sensitiveReviewed = false, now = new Date().toISOString() }) {
+export function buildGithubCiReport({ sha, tree, base, baseIsAncestor, run, runHeadTree = '', jobs, files, ownerApprovedDeps = false, sensitiveReviewed = false, now = new Date().toISOString() }) {
   const errors = [...checkRun(run, { sha, tree, runHeadTree }), ...checkJobs(jobs)];
   if (!/^[0-9a-f]{40}$/.test(sha || '')) errors.push('sha must be the full 40-character commit id');
   if (!/^[0-9a-f]{40}$/.test(tree || '')) errors.push('tree must be a 40-character git tree id');
@@ -112,7 +112,7 @@ export function buildGithubCiReport({ sha, tree, base, baseIsAncestor, run, runH
  * Server side re-check of a report (manifest.mjs ci-gate): same rules, plus the base/diff recomputed from the repo by the
  * caller (`diffFiles`, `baseIsAncestor`, `runHeadTree`). Returns { facts, errors } in the shape localCiFacts uses (results, skipped, ...).
  */
-export function githubCiFacts(report, { sha, tree, reportSha256, diffFiles, baseIsAncestor, runHeadTree }) {
+export function githubCiFacts(report, { sha, tree, reportSha256, diffFiles, baseIsAncestor, runHeadTree = '' }) {
   const errors = [];
   if (!report || typeof report !== 'object') return { facts: null, errors: ['GitHub CI report is not JSON'] };
   if (report.source !== SOURCE || report.schema !== SCHEMA) errors.push('not a github-actions CI report');

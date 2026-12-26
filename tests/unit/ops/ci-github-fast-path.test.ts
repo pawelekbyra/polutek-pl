@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildGithubCiReport, checkJobs, classifyPaths, githubCiFacts, isToolingOnly, isWebOnly, REQUIRED_JOBS } from '@/deploy/release/lib/ci-github.mjs';
-import { generate, parseArgs } from '@/scripts/ops/ci-report-from-github.mjs';
+import { generate, parseArgs, planRelease } from '@/scripts/ops/ci-report-from-github.mjs';
 
 // The CI gate of a release is a green GitHub Actions run of exactly the released content; money, access, data, video and infra
 // need a deliberate yes. Nothing here uses the network, gh or the production server.
@@ -163,6 +163,15 @@ describe('the CLI logic (git and gh replaced by fakes)', () => {
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ jobs: jobs.map((j) => (j.name.startsWith('postgres') ? { ...j, conclusion: 'failure' } : j)) })).ok).toBe(false);
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ files: ['prisma/migrations/1/migration.sql'] })).ok).toBe(false);
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ ancestor: false })).ok).toBe(false);
+  });
+
+  it('plans before the merge: asks only about sensitive files and knows when nothing needs a release', () => {
+    const plan = (files: string[], over = {}) => planRelease({ sha: 'HEAD', base: BASE.slice(0, 7), ...over }, fake({ files }));
+    expect(plan(['app/components/preload/gate-void.ts', 'playwright.config.ts', 'package.json'])).toMatchObject({ ok: true, web: false, nothing: false });
+    expect(plan(['app/components/preload/gate-void.ts', 'playwright.config.ts'])).toMatchObject({ ok: true, web: true });
+    expect(plan(['playwright.config.ts'])).toMatchObject({ ok: true, nothing: true });
+    expect(plan(['prisma/schema.prisma']).ok).toBe(false);
+    expect(plan(['prisma/schema.prisma'], { sensitiveReviewed: true }).ok).toBe(true);
   });
 
   it('requires --sha and --base and rejects unknown arguments', () => {
