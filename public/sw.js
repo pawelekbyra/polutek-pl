@@ -60,8 +60,8 @@ function offlinePage(pathname) {
   const [title, text, retry] = TEXTS[language];
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#f7f9fc"><title>${title}</title><style>
 html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:#f7f9fc;color:#111827;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
-main{max-width:340px}svg{width:240px;max-width:100%;overflow:visible;display:block;margin:0 auto 30px}h1{margin:0 0 10px;font-size:26px;font-weight:700}p{margin:0 0 26px;color:#5d6679;font-size:16px;line-height:1.5}
-a{display:inline-block;padding:13px 26px;border-radius:12px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;text-decoration:none}a:focus-visible{outline:3px solid #93b4f8;outline-offset:3px}
+main{max-width:340px}svg{width:240px;max-width:100%;overflow:visible;display:block;margin:0 auto 30px}h1{margin:0 0 10px;font-size:26px;font-weight:700}p{margin:0 0 14px;color:#5d6679;font-size:16px;line-height:1.5}
+a{display:inline-block;padding:12px 16px;border-radius:8px;color:#5d6679;font-size:15px;font-weight:500;text-decoration:underline;text-decoration-color:#c3cad6;text-decoration-thickness:1px;text-underline-offset:5px}a:hover{color:#111827}a:focus-visible{outline:2px solid #93b4f8}
 </style></head><body><main><svg viewBox="0 0 1019.18 104.06" role="img" aria-label="POLUTEK.COM">${LOGO}</svg><h1>${title}</h1><p>${text}</p><a href="" onclick="location.reload();return false">${retry}</a></main><script>addEventListener("online",function(){location.reload()})</script></body></html>`;
 }
 
