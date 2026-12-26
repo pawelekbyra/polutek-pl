@@ -7,6 +7,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import {
   buildMediaRateLimitKey,
   getMediaClientIp,
+  mediaRateLimit,
+  MEDIA_RATE_WINDOW_MS,
 } from "@/lib/media/rate-limit";
 import { recordAlert } from "@/lib/observability";
 import { handleApiError } from "@/lib/errors";
@@ -35,8 +37,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ videoId: 
     const actor = await getActorFromAuth({ allowDegraded: true });
     const rateLimitResult = await rateLimit({
       key: `media-source:${buildMediaRateLimitKey({ userId: actor.type === "user" ? actor.userId : null, ip: getMediaClientIp(req), mediaId: videoId })}`,
-      limit: 60,
-      windowMs: 60 * 1000,
+      limit: mediaRateLimit(actor.type === "user" ? actor.userId : null),
+      windowMs: MEDIA_RATE_WINDOW_MS,
     });
 
     if (!rateLimitResult.success) {

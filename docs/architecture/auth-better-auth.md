@@ -126,7 +126,7 @@ step on top. A wrong password shows a hint at Google / "Forgot password" for old
   false` with `resolveUser` that accepts only our own signed token, and the account is created in
   `registration.afterVerification` (the docs' advice: "create or load the user in afterVerification"), so nothing is
   stored unless the WebAuthn ceremony succeeded and the device verified the user. The token comes from
-  `/passkey-signup/start` (Turnstile, 10/h per IP like the e-mail sign-up): HMAC-SHA256 with a key derived from
+  `/passkey-signup/start` (Turnstile, 60/h per IP like the e-mail sign-up): HMAC-SHA256 with a key derived from
   `BETTER_AUTH_SECRET`, carries the e-mail, language, return path and a 10-minute expiry; it is stateless, and reusing it
   fails because the address is taken by then. A taken address answers `EMAIL_TAKEN` / `EMAIL_TAKEN_GOOGLE`, the same
   owner decision (and the same enumeration trade-off, behind Turnstile and the rate limit) as the e-mail sign-up.

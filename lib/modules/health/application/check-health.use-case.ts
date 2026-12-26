@@ -19,6 +19,43 @@ export interface HealthCheckResult {
   };
 }
 
+const DB_PING_TIMEOUT_MS = 3_000;
+/** The public endpoint may be called by anybody, so one database answer serves everyone for this long. */
+const DB_PING_REUSE_MS = 5_000;
+let lastPing: { at: number; result: Promise<boolean> } | null = null;
+
+async function pingDatabase(ctx: AppContext): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      (ctx.prisma as any).$queryRaw`SELECT 1`,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("database ping timed out")), DB_PING_TIMEOUT_MS);
+      }),
+    ]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pingDatabaseShared(ctx: AppContext): Promise<boolean> {
+  const at = Date.now();
+  if (!lastPing || at - lastPing.at >= DB_PING_REUSE_MS) lastPing = { at, result: pingDatabase(ctx) };
+  return lastPing.result;
+}
+
+/** For tests only. */
+export function resetHealthPing() {
+  lastPing = null;
+}
+
+/**
+ * Without the token the answer is only `ok`, but it is false when the database does not answer: the server alarm
+ * (health.sh) and the watchdog Worker look at the HTTP status alone (the route turns `ok: false` into 503).
+ */
 export async function checkHealth(
   ctx: AppContext,
   tokenProvided: string | null | undefined
@@ -26,14 +63,10 @@ export async function checkHealth(
   const isAuthorized = isHealthTokenValue(tokenProvided);
 
   if (!isAuthorized) {
-    return { ok: true };
+    return { ok: await pingDatabaseShared(ctx) };
   }
 
-  try {
-    await (ctx.prisma as any).$queryRaw`SELECT 1`;
-  } catch (e) {
-      return { ok: false, database: "failed" };
-  }
+  if (!(await pingDatabase(ctx))) return { ok: false, database: "failed" };
 
   const publicCreatorExists = await ctx.prisma.creator.findFirst({
     where: publiclyVisibleChannelWhere(),

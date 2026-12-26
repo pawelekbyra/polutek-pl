@@ -139,9 +139,13 @@ export const auth = betterAuth({
     customRules: {
       "/get-session": false,
       "/sign-in/email": { window: 60, max: SIGN_IN_IP_RATE_PER_MINUTE },
-      "/sign-up/email": { window: 3600, max: 10 },
-      "/request-password-reset": { window: 3600, max: 5 },
-      "/send-verification-email": { window: 3600, max: 5 },
+      // Per IP. Mobile networks and schools share one address between many people, so these are roomy: Turnstile and the
+      // per-address mail limit (MAIL_TO_ADDRESS_LIMIT) are what stops a bot.
+      "/sign-up/email": { window: 3600, max: 60 },
+      "/request-password-reset": { window: 3600, max: 20 },
+      "/send-verification-email": { window: 3600, max: 20 },
+      // Without a rule here the library allows only 3 Google sign-ins per 10 s from one address.
+      "/sign-in/social": { window: 60, max: 60 },
       "/change-password": { window: 3600, max: 10 },
       // Each request mails an address the caller typed (also limited per user, see guardChangeEmail).
       "/change-email": { window: 3600, max: 10 },
@@ -149,11 +153,11 @@ export const auth = betterAuth({
       // call stores a one-time challenge, so it gets its own per-IP budget.
       [PASSKEY_PATHS.signInOptions]: { window: 60, max: 20 },
       [PASSKEY_PATHS.signIn]: { window: 60, max: SIGN_IN_IP_RATE_PER_MINUTE },
-      [PASSKEY_PATHS.registerOptions]: { window: 3600, max: 20 },
-      [PASSKEY_PATHS.register]: { window: 3600, max: 20 },
+      [PASSKEY_PATHS.registerOptions]: { window: 3600, max: 60 },
+      [PASSKEY_PATHS.register]: { window: 3600, max: 60 },
       [PASSKEY_PATHS.remove]: { window: 3600, max: 20 },
       // Passkey-first sign-up: same budget as the e-mail sign-up (each answer can say "address taken").
-      [PASSKEY_SIGNUP_PATH]: { window: 3600, max: 10 },
+      [PASSKEY_SIGNUP_PATH]: { window: 3600, max: 60 },
     },
   },
 

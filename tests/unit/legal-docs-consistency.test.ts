@@ -35,7 +35,7 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
       expect(rendered, name).toContain('PAWEŁ PERFECT INC.');
@@ -163,7 +163,7 @@ describe('legal documents consistency', () => {
       expect(rendered, name).toMatch(/NIP (\(tax ID\) )?0000000000/);
       expect(rendered, name).not.toMatch(/REGON/);
       expect(rendered, name).toContain('WWW.POLUTEK.COM');
-      expect(rendered, name).not.toMatch(/pawelperfect\.(com|pl)|polutek\.pl/i);
+      expect(rendered.replaceAll(LEGAL_CONTACT_EMAIL, ''), name).not.toMatch(/pawelperfect\.(com|pl)|polutek\.pl/i);
       expect(rendered, name).not.toMatch(/Twórc|the Creator/);
     }
   });
@@ -174,7 +174,7 @@ describe('legal documents consistency', () => {
       const isTerms = /Regulamin|Terms/.test(name);
       expect(markup.includes('e-mail: <a'), name).toBe(!isTerms);
       // The Terms still print the address once, in point 3 (contact).
-      expect((markup.match(/support@polutek\.com/g) ?? []).length >= 1, name).toBe(true);
+      expect((markup.match(/support@pawelperfect\.com/g) ?? []).length >= 1, name).toBe(true);
     }
   });
 
@@ -201,8 +201,8 @@ describe('legal documents consistency', () => {
       expect(count(markup, 'h2'), Doc.name).toBe(6);
       expect(count(markup, 'h3'), Doc.name).toBe(20);
     }
-    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 20 grudnia 2026 r.');
-    expect(text(TermsContentEn)).toContain('These Terms are effective as of 20 December 2026.');
+    expect(text(RegulaminContent)).toContain('Regulamin obowiązuje od 26 grudnia 2026 r.');
+    expect(text(TermsContentEn)).toContain('These Terms are effective as of 26 December 2026.');
   });
 
   it('the privacy policy has the eleven sections, the backup period and the supervisory authority address', () => {

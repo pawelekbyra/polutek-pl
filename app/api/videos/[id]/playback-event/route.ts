@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
     const rl = await rateLimit({
       key: `playback-event:${userId || ipHash}`,
-      limit: 150, // Slightly higher limit to accommodate heartbeats
+      limit: userId ? 150 : 1500, // Heartbeats included; a guest is counted by IP, which many people on a mobile network share
       windowMs: 60 * 1000,
     });
 

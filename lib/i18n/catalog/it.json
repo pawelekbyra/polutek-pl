@@ -1153,5 +1153,7 @@
   "Currency": "Valuta",
   "Send tip": "Invia mancia",
   "Check the tip amount.": "Controlla l’importo della mancia.",
-  "Tips will open when sales start.": "Le mance si apriranno con l’avvio delle vendite."
+  "Tips will open when sales start.": "Le mance si apriranno con l’avvio delle vendite.",
+  "Open this page in Safari or Chrome": "Apri la pagina in Safari o Chrome",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "L'accesso con Google potrebbe non funzionare nel browser di questa app. Copia il link e aprilo in un browser normale, oppure usa il tuo indirizzo e-mail."
 }
