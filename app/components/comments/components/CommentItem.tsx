@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { formatDistance } from "date-fns";
+import { formatDistance, intlFormatDistance } from "date-fns";
 import { dateFnsLocale } from "@/lib/i18n/date-locale";
 import type { Locale } from "@/lib/i18n/routing";
 import { useOptionalTx } from "@/lib/i18n/language-context";
@@ -57,8 +57,8 @@ interface CommentItemProps {
 const AVATAR_SIZE = 44;
 /**
  * The avatar column starts lower than the row: the visible top of the avatar (its 2 px ring + 2 px offset reach 4 px above
- * the image) lines up with the top of the nick's capital letters. The 18 px name line puts the cap height 4.5 px below
- * its top (13 px bold, 9 px caps), so the column moves down by 7.5 (cap offset 4.5 + ring 4, less the 1 px the avatar box already sits below the row top). The badge under the avatar goes with it.
+ * the image) lines up with the top of the nick's capital letters. The 18 px name line puts the cap height about 4 px below
+ * its top (15 px bold, 10.5 px caps), so the column moves down by 7.5 (cap offset 4 + ring 4, rounded with the 1 px the avatar box already sits below the row top). The badge under the avatar goes with it.
  */
 const AVATAR_COLUMN_NUDGE = 7.5;
 
@@ -69,6 +69,11 @@ function formatCommentAge(date: Date, language: Locale, now: Date) {
   });
 
   return language === "pl" ? formatted.replace("około", "ok.") : formatted;
+}
+
+/** Replies are narrow on phones (two avatars deep): the short form ("2 mies. temu") leaves the room to the name. */
+function formatReplyAge(date: Date, language: Locale, now: Date) {
+  return intlFormatDistance(date, now, { locale: language, style: "short", numeric: "always" });
 }
 
 function CommentItemComponent({
@@ -202,7 +207,7 @@ function CommentItemComponent({
       : null;
   const relativeCreatedAt = now
     ? validCreatedAt
-      ? formatCommentAge(validCreatedAt, language, now)
+      ? (isReply ? formatReplyAge : formatCommentAge)(validCreatedAt, language, now)
       : isReply
         ? t.justNow
         : tx("niedawno", "recently")
@@ -212,7 +217,7 @@ function CommentItemComponent({
 
   // Layout (one source of spacing, no vertical padding on the item itself; the list's gap owns
   // the space between comments): avatar 44 px + 12 px gap, name line 18 px,
-  // 2 px to the text (14/20), then the actions, whose like icon lines up with the text edge.
+  // 2 px to the text (14/20; name 15, date 12: owner, 2026-12-26), then the actions, whose like icon lines up with the text edge.
   // The actions sit on the badge's line for one AND two lines of text (owner decision 2026-12-26):
   // the text always reserves two lines, and the 32 px row is pulled up 4.6 px so its middle (71.4 px) is the badge's
   // middle. From the third line on, the actions simply follow the text.
@@ -274,14 +279,14 @@ function CommentItemComponent({
                 onClick={() => setIsProfileOpen(true)}
                 aria-haspopup="dialog"
                 className={cn(
-                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[13px] font-bold leading-[18px] text-[var(--chan-ink)] hover:underline",
+                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[15px] font-bold leading-[18px] text-[var(--chan-ink)] hover:underline",
                   profileTriggerRing,
                 )}
               >
                 {profileName}
               </button>
             ) : (
-              <span className="truncate text-[13px] font-bold leading-[18px] text-[var(--chan-ink)]">
+              <span className="truncate text-[15px] font-bold leading-[18px] text-[var(--chan-ink)]">
                 {profileName}
               </span>
             )}

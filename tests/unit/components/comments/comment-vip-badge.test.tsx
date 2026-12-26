@@ -151,6 +151,15 @@ describe('comment badges under the avatar', () => {
     expect(parts().actions).toContain('-mt-[4.6px]');
   });
 
+  it('a reply shows the short age, so the name keeps its room', () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+    renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo }, 'pl', true);
+    expect(document.querySelector('time')!.textContent).toBe('2 godz. temu');
+    cleanup();
+    renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo });
+    expect(document.querySelector('time')!.textContent).toContain('2 godziny temu');
+  });
+
   it('the pill reserves its own height in the avatar column and never widens it', () => {
     renderItem(commentBy(['VIP']));
     const pill = screen.getByText('VIP');

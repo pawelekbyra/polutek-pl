@@ -513,6 +513,16 @@
    one line in every language (owner decision 2026-12-26). A flex row, not the grid: should a label and a huge like count
    ever be too wide together, the last button wraps instead of anything being clipped. */
 @media (max-width: 359px) {
+  /* The channel name keeps its distance from Subscribe in every language: no icon in the button here (owner, same day). */
+  .creatorStrip .subscribeAction {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .creatorStrip .subscribeAction > svg {
+    display: none;
+  }
+
   .actionRail {
     display: flex;
     flex-wrap: wrap;

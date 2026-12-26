@@ -140,7 +140,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
         {/* -mx-2/px-2: room for the highlight of a linked reply, which reaches 8 px past the column. */}
         <div className="-mx-2 px-2">
           {mounted && (replies.length > 0 || canShowMore) && (
-            <div className="flex flex-col gap-3 pb-0.5 pl-[56px] pt-2">
+            <div className="flex flex-col gap-3 pb-0.5 pl-[56px] pt-2 max-[399px]:pl-10">
               {replies.map((reply) => (
                 <CommentItem
                   key={reply.id}

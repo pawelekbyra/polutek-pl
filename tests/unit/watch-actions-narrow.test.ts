@@ -11,6 +11,7 @@ it("under 360px Premium, likes and Share keep one row: Share is an icon, nothing
   expect(narrow).toMatch(/\.actionRail > :last-child \{\s*flex: 0 0 36px;/);
   expect(narrow).toMatch(/\.secondaryAction > span \{\s*display: none;/);
   expect(css).not.toContain("@media (max-width: 340px)");
+  expect(narrow).toMatch(/\.subscribeAction > svg \{\s*display: none;/);
 });
 
 it("the Share button keeps its name when only the icon shows", () => {
