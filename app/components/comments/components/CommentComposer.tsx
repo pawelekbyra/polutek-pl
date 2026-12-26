@@ -125,7 +125,7 @@ export function CommentComposer({
 
   return (
     <div
-      // Avatar 40 px + 12 px gap: the field's text starts in the same column as comment text.
+      // Avatar 44 px + 12 px gap: the field's text starts in the same column as comment text.
       // No outer margin: the comments column's gap owns the spacing around the composer.
       className={cn("flex items-start", userProfile ? "gap-3" : "gap-0")}
     >
@@ -133,7 +133,7 @@ export function CommentComposer({
         <SafeAvatar
           src={userAvatarUrl}
           alt={userProfile.name || "Avatar"}
-          size={40}
+          size={44}
           className="mt-0.5 border border-[var(--chan-line)]"
         />
       )}

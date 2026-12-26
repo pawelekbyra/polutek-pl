@@ -136,11 +136,26 @@ describe('comment badges under the avatar', () => {
     expect(screen.getByText('Twórca').className).toContain('text-[9px]');
   });
 
+  it('one and two lines of text keep the actions on the badge line; replies keep the plain gap', () => {
+    const parts = () => {
+      const text = document.querySelector('p.whitespace-pre-wrap') as HTMLElement;
+      const actions = [...text.parentElement!.children].find((el) => el.className.includes('-ml-2')) as HTMLElement;
+      return { text: text.className, actions: actions.className };
+    };
+    renderItem(commentBy(['VIP']));
+    expect(parts().text).toContain('min-h-10');
+    expect(parts().actions).toContain('-mt-[4.6px]');
+    cleanup();
+    renderItem(commentBy(['VIP']), 'pl', true);
+    expect(parts().text).not.toContain('min-h-10');
+    expect(parts().actions).toContain('mt-1');
+  });
+
   it('the pill reserves its own height in the avatar column and never widens it', () => {
     renderItem(commentBy(['VIP']));
     const pill = screen.getByText('VIP');
     const slot = pill.parentElement!.parentElement as HTMLElement;
-    expect(slot.style.width).toBe('40px');
+    expect(slot.style.width).toBe('44px');
     expect(slot.style.height).toBe('17px');
     expect(pill.parentElement!.className).toContain('absolute');
   });
