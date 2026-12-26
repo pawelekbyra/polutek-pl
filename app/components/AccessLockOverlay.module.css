@@ -107,10 +107,10 @@
   pointer-events: none;
 }
 
+/* The same bricks as the Premium tile (PremiumWallTile.tsx) with joints half as thick, so the lettering stays readable: one drawing sized by the tile like the lettering, so the
+   thumbnail looks the same in the playlist and on the channel page. */
 .compact.login {
-  background:
-    linear-gradient(rgba(255,255,255,0.28), rgba(255,255,255,0.28)),
-    #f5f0e8 url('/brick-wall-compact.jpg') center/auto repeat;
+  background: #fff url('/brick-wall-tile.svg') center/cover no-repeat;
   isolation: isolate;
 }
 

@@ -1395,29 +1395,6 @@
       z-index: 1;
     }
   }
-  /* The owner's sunglasses photo only (matched by its version, so a new photo is shown as it is): enlarged until the
-     glasses end 0.7 px before the ring. They reach 46.56% of the picture's width from its centre, hence the width; the clip
-     ends under the ring. The replacement file is the same glasses as a vector, sharp at every size. */
-  .role-ring-author img[src$="?v=1797801611154"] {
-    position: absolute !important;
-    inset: auto !important;
-    left: 50% !important;
-    top: 50% !important;
-    width: calc(107.39% + 2.8px) !important;
-    height: calc(107.39% + 2.8px) !important;
-    max-width: none;
-    transform: translate(-50%, -50%);
-    border-radius: 0;
-    clip-path: circle(calc(46.56% + 1.7px));
-    content: url("/creator-avatar-glasses.svg");
-  }
-  /* On an ordinary screen the white line in the glasses is thinner than a pixel on a small avatar and turns into grey
-     noise, so there the glasses are drawn without it. */
-  @media (-webkit-max-device-pixel-ratio: 1.49), (max-resolution: 1.49dppx) {
-    .role-ring-author:not(.role-ring-author-lg) img[src$="?v=1797801611154"] {
-      content: url("/creator-avatar-glasses-small.svg");
-    }
-  }
 }
 
 /* Colour classes with an opacity modifier (bg-[var(--chan-blue)]/20, bg-muted/50, ...).
