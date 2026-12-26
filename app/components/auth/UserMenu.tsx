@@ -218,7 +218,7 @@ export default function UserMenu({ isAdmin, role = null }: UserMenuProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
-        className="ml-1.5 flex h-10 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color,box-shadow] duration-160 md:ml-0 md:w-10 hover:-translate-y-px hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transform-none motion-reduce:transition-none"
+        className="ml-1.5 max-[339px]:ml-0 flex h-10 w-9 max-[339px]:w-[34px] shrink-0 items-center justify-center rounded-full transition-[transform,background-color,box-shadow] duration-160 md:ml-0 md:w-10 hover:-translate-y-px hover:bg-[var(--chan-surface)] hover:shadow-[0_4px_12px_rgba(23,23,23,0.08)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transform-none motion-reduce:transition-none"
       >
         {/* Role ring: the same 2 px ring and 2 px gap as the comment avatars (lib/role-badge.ts), a box-shadow, so no
             layout shift. The avatar is 34 px so the ring (outer 42 px) stays inside the 47 px bar. */}

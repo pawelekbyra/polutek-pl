@@ -99,6 +99,28 @@ Skan buildu nie zastępuje prawdziwego urządzenia (nie widzi dotyku, czcionek a
 - W trybie deweloperskim Next zdarza się ostrzeżenie Reacta „state update on a component that hasn't mounted yet” w konsoli; jest to ostrzeżenie, nie błąd strony.
 - Na Linuksie/macOS polecenie powinno działać tak samo (paczka ma binaria na te systemy), ale było sprawdzone tylko na Windows 10. Przy problemach: własny Postgres 17 i `DATABASE_URL` w `.env.local`.
 
+## Skaner przepełnień tekstu na wąskich ekranach
+
+`scripts/ops/overflow-scan.mjs` ładuje strony lokalnej aplikacji na szerokościach telefonów (domyślnie 280, 320, 360, 375, 390 px) w WebKit i Chromium, w 8 językach (prefiks adresu `/en`, `/de`, ...; polski bez prefiksu), jako gość, użytkownik Premium i admin. Zgłasza:
+
+- `page`: dokument jest szerszy niż ekran (poziome przewijanie),
+- `bleed`: widoczny element wystaje poza ekran, a żaden rodzic go nie przycina,
+- `clip`: tekst jest obcięty (element wystaje poza rodzica z `overflow: hidden` albo tekst przycisku jest szerszy niż jego pudełko),
+- `small`: kontrolka z `white-space: nowrap` jest węższa niż jej tekst.
+
+Po załadowaniu strony skaner klika też menu, okna i przyciski Premium/wsparcia (do `--max-probes` na stronę) i skanuje ponownie. Wynik jest pogrupowany po defektach (rodzaj, selektor, tekst), więc zestawienia przed/po da się porównać.
+
+```
+npm run dev:local-premium                       # w drugim terminalu
+node scripts/ops/overflow-scan.mjs              # pełna macierz (długo: 5 szerokości x 2 silniki x 8 języków x 3 sesje x ścieżki)
+node scripts/ops/overflow-scan.mjs --widths 280,375 --langs pl,de --auth none --engines chromium --paths / /watch/jj
+node scripts/ops/overflow-scan.mjs --shots      # małe JPEG-i przypadków z błędem w .claude/overflow-scan/<czas>
+```
+
+Opcje: `--base` (tylko localhost), `--widths`, `--engines`, `--langs`, `--auth none,premium,admin`, `--paths`, `--no-probe`, `--max-probes`, `--settle`, `--out`, `--json PLIK`. Kod wyjścia 1, gdy coś znaleziono. W Git Bashu użyj `MSYS_NO_PATHCONV=1`. Pełna macierz w trybie deweloperskim jest wolna i pamięciożerna (jeden proces naraz, ok. 8 GB RAM wystarcza); zimny `next dev` kompiluje każdą trasę przy pierwszym wejściu, dlatego skaner najpierw „rozgrzewa" wszystkie adresy.
+
+Uczciwe ograniczenie jak wyżej: WebKit z Playwrighta na Windows to nie prawdziwy iOS Safari (układ tak, braki funkcji Safari 15 nie). Skaner nie widzi tekstu przyciętego przez `text-overflow: ellipsis` (to zamierzone skracanie), elementów w przewijanych kontenerach ani stanów, których nie da się otworzyć kliknięciem bez danych (np. prawdziwa płatność).
+
 ## Lista kontrolna: prawdziwy iPhone 7 / BrowserStack
 
 Emulacja nie zastąpi prawdziwego urządzenia. Dla iPhone 7 (iOS 15) w BrowserStack albo na fizycznym telefonie, na stronie testowej lub publicznej (nie na koncie z prawdziwymi pieniędzmi):

@@ -522,3 +522,24 @@
     transition: none;
   }
 }
+
+/* Very narrow phones (280-340px): three auto columns cannot hold "Get Premium", the like/dislike pair and "Share" in other
+   languages, so the cluster lost width and clipped the dislike button. The rail wraps instead: each control keeps the width its
+   content needs and a long label moves to the next line. */
+@media (max-width: 340px) {
+  .actionRail {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .actionRail .actionCluster {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .actionRail .secondaryAction,
+  .actionRail .supportAction {
+    width: auto;
+    flex: 1 1 auto;
+  }
+}

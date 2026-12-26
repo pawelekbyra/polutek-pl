@@ -32,7 +32,7 @@ const Footer = () => {
           {FOOTER_MARK_TEXT}
         </span>
 
-        <div className="order-3 flex shrink-0 items-baseline justify-center gap-5 text-center lg:gap-[26px] leading-none md:order-none md:flex-1 md:justify-end">
+        <div className="order-3 flex max-w-full shrink-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-center lg:gap-[26px] leading-none md:order-none md:flex-1 md:justify-end">
           <Link href={getLocalizedHref(language, "terms")} className={linkClass}>
             {tx("Regulamin", "Terms")}
           </Link>
