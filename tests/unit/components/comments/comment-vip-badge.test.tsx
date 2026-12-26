@@ -64,7 +64,7 @@ describe('comment badges under the avatar', () => {
   it('the creator pill sits in the avatar column, not next to the name', () => {
     renderItem(commentBy(['ADMIN', 'AUTHOR']));
     const pill = screen.getByText('Twórca');
-    const avatarColumn = pill.closest('[style*="height: 15px"]')!.parentElement as HTMLElement;
+    const avatarColumn = pill.closest('[style*="height: 16px"]')!.parentElement as HTMLElement;
     expect(avatarColumn).toContainElement(screen.getByAltText('Jurek'));
     const nameLine = screen.getByText('Jurek').parentElement as HTMLElement;
     expect(avatarColumn).toContainElement(pill);
@@ -108,7 +108,7 @@ describe('comment badges under the avatar', () => {
   it('VIP is under the avatar', () => {
     renderItem(commentBy(['VIP']));
     const avatar = screen.getByAltText('Jurek');
-    const column = screen.getByText('VIP').closest('[style*="height: 15px"]')!.parentElement as HTMLElement;
+    const column = screen.getByText('VIP').closest('[style*="height: 16px"]')!.parentElement as HTMLElement;
     expect(column).toContainElement(avatar);
   });
 
@@ -130,10 +130,10 @@ describe('comment badges under the avatar', () => {
 
   it('replies use the same pill and labels as comments', () => {
     renderItem(commentBy(['VIP']), 'pl', true);
-    expect(screen.getByText('VIP').className).toContain('text-[9px]');
+    expect(screen.getByText('VIP').className).toContain('text-[9.75px]');
     cleanup();
     renderItem(commentBy(['AUTHOR']), 'pl', true);
-    expect(screen.getByText('Twórca').className).toContain('text-[9px]');
+    expect(screen.getByText('Twórca').className).toContain('text-[9.75px]');
   });
 
   it('one and two lines of text keep the actions on the badge line, in comments and in replies', () => {
@@ -143,12 +143,12 @@ describe('comment badges under the avatar', () => {
       return { text: text.className, actions: actions.className };
     };
     renderItem(commentBy(['VIP']));
-    expect(parts().text).toContain('min-h-[34px]');
-    expect(parts().actions).toContain('-mt-[4.5px]');
+    expect(parts().text).toContain('min-h-[37px]');
+    expect(parts().actions).toContain('-mt-[4.875px]');
     cleanup();
     renderItem(commentBy(['VIP']), 'pl', true);
-    expect(parts().text).toContain('min-h-[34px]');
-    expect(parts().actions).toContain('-mt-[4.5px]');
+    expect(parts().text).toContain('min-h-[37px]');
+    expect(parts().actions).toContain('-mt-[4.875px]');
   });
 
   it('a reply shows the short age, so the name keeps its room', () => {
@@ -164,8 +164,8 @@ describe('comment badges under the avatar', () => {
     renderItem(commentBy(['VIP']));
     const pill = screen.getByText('VIP');
     const slot = pill.parentElement!.parentElement as HTMLElement;
-    expect(slot.style.width).toBe('38px');
-    expect(slot.style.height).toBe('15px');
+    expect(slot.style.width).toBe('41px');
+    expect(slot.style.height).toBe('16px');
     expect(pill.parentElement!.className).toContain('absolute');
   });
 
@@ -207,7 +207,7 @@ describe('comment badges under the avatar', () => {
     expect(screen.getByText('Base')).toBeInTheDocument();
     cleanup();
     renderItem(commentBy(['BASE']), 'pl', true);
-    expect(screen.getByText('Normik').className).toContain('text-[9px]');
+    expect(screen.getByText('Normik').className).toContain('text-[9.75px]');
     cleanup();
     renderItem(commentBy(['VIP', 'BASE']));
     expect(document.querySelectorAll('[data-badge]')).toHaveLength(1);

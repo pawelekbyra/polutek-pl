@@ -115,7 +115,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
       />
 
       {hasReplies && (
-        <div className="mt-0.5 pl-12">
+        <div className="mt-0.5 pl-[52px]">
           <button
             type="button"
             onClick={() => (open ? setOpen(false) : openThread())}
@@ -140,7 +140,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
         {/* -mx-2/px-2: room for the highlight of a linked reply, which reaches 8 px past the column. */}
         <div className="-mx-2 px-2">
           {mounted && (replies.length > 0 || canShowMore) && (
-            <div className="flex flex-col gap-4 pb-0.5 pl-12 pt-2 max-[399px]:pl-[34px]">
+            <div className="flex flex-col gap-3.5 pb-0.5 pl-[52px] pt-2 max-[399px]:pl-[37px]">
               {replies.map((reply) => (
                 <CommentItem
                   key={reply.id}

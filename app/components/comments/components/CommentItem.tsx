@@ -54,12 +54,12 @@ interface CommentItemProps {
 
 
 /** A reply looks exactly like a comment; only the thread's indent sets it apart (owner decision 2026-12-26). */
-const AVATAR_SIZE = 38;
+const AVATAR_SIZE = 41;
 /**
  * The avatar column starts lower than the row, so the visible top of the avatar (its ring reaches 4 px above the image)
  * lines up with the top of the nick's capital letters. The badge under the avatar goes with it.
  */
-const AVATAR_COLUMN_NUDGE = 6;
+const AVATAR_COLUMN_NUDGE = 6.75;
 
 function formatCommentAge(date: Date, language: Locale, now: Date) {
   const formatted = formatDistance(date, now, {
@@ -215,10 +215,10 @@ function CommentItemComponent({
     "min-h-10 gap-2 rounded-xl px-3 py-2 text-sm text-[var(--chan-ink)] focus:bg-[var(--chan-surface)] focus:text-[var(--chan-ink)]";
 
   // Layout (one source of spacing, no vertical padding on the item itself; the list's gap owns
-  // the space between comments): avatar 38 px + 10 px gap, name line 16 px,
-  // 2 px to the text (12/17; name 12 bold, date 10.5: owner, 2026-12-26), then the actions, whose like icon lines up with the text edge.
+  // the space between comments): avatar 41 px + 11 px gap, name line 17 px,
+  // 2 px to the text (13/18.5; name 13 bold, date 11.25: owner, 2026-12-26), then the actions, whose like icon lines up with the text edge.
   // The actions sit on the badge's line for one AND two lines of text (owner decision 2026-12-26):
-  // the text always reserves two lines, and the 32 px row is pulled up 4.5 px so its middle (63.5 px) is the badge's
+  // the text always reserves two lines, and the 32 px row is pulled up 4.875 px so its middle (67.1 px) is the badge's
   // middle. From the third line on, the actions simply follow the text.
   return (
     <div
@@ -226,7 +226,7 @@ function CommentItemComponent({
       ref={commentRef}
       tabIndex={-1}
       className={cn(
-        "relative flex items-start gap-2.5 rounded-lg transition-colors duration-300 motion-reduce:transition-none",
+        "relative flex items-start gap-[11px] rounded-lg transition-colors duration-300 motion-reduce:transition-none",
         isReply ? "group/reply" : "group/comment",
         isHighlighted && "-mx-2 bg-[var(--chan-blue-soft)]/60 px-2",
       )}
@@ -262,7 +262,7 @@ function CommentItemComponent({
         )}
         </div>
         {authorBadge && (
-          <div className="relative mt-[5px] flex justify-center" style={{ width: AVATAR_SIZE, height: 15 }}>
+          <div className="relative mt-[5.5px] flex justify-center" style={{ width: AVATAR_SIZE, height: 16 }}>
             <div className="absolute top-0 left-1/2 -translate-x-1/2">
               <AuthorBadge kind={authorBadge} language={language} />
             </div>
@@ -278,19 +278,19 @@ function CommentItemComponent({
                 onClick={() => setIsProfileOpen(true)}
                 aria-haspopup="dialog"
                 className={cn(
-                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[12px] font-bold leading-[16px] text-[var(--chan-ink)] hover:underline",
+                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[13px] font-bold leading-[17px] text-[var(--chan-ink)] hover:underline",
                   profileTriggerRing,
                 )}
               >
                 {profileName}
               </button>
             ) : (
-              <span className="truncate text-[12px] font-bold leading-[16px] text-[var(--chan-ink)]">
+              <span className="truncate text-[13px] font-bold leading-[17px] text-[var(--chan-ink)]">
                 {profileName}
               </span>
             )}
             <time
-              className="shrink-0 whitespace-nowrap text-[10.5px] leading-[16px] text-[var(--chan-muted)]"
+              className="shrink-0 whitespace-nowrap text-[11.25px] leading-[17px] text-[var(--chan-muted)]"
               dateTime={validCreatedAt ? comment.createdAt : undefined}
             >
               {relativeCreatedAt}
@@ -419,7 +419,7 @@ function CommentItemComponent({
         ) : (
           <p
             {...longPress}
-            className="mt-0.5 min-h-[34px] whitespace-pre-wrap break-words text-[12px] leading-[17px] text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+            className="mt-0.5 min-h-[37px] whitespace-pre-wrap break-words text-[13px] leading-[18.5px] text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
           >
             {comment.text}
           </p>
@@ -451,7 +451,7 @@ function CommentItemComponent({
         />
 
         {/* -ml-2 cancels the buttons' own padding so the like icon lines up with the text. */}
-        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.5px]")}>
+        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.875px]")}>
           <CommentReactions
             commentId={comment.id}
             likesCount={comment.likesCount}
@@ -480,7 +480,7 @@ function CommentItemComponent({
             <button
               type="button"
               onClick={() => userProfile && onReply(comment.id)}
-              className="h-8 rounded-lg px-3 text-[11px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
+              className="h-8 rounded-lg px-3 text-[11.5px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
             >
               {t.reply || "Odpowiedz"}
             </button>
