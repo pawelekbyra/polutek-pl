@@ -35,16 +35,16 @@ describe("shared role rule (comments and top bar)", () => {
     expect(roleRingClass("AUTHOR")).not.toContain("ring-2");
   });
 
-  it("the role-ring-author class keeps the card-colour gap, the blue glow and the 135deg navy-to-light-blue gradient ring (plain hex/rgba)", () => {
+  it("the role-ring-author class keeps the card-colour gap, the Subscribe-blue glow and the 135deg near-black gradient ring (plain hex/rgba)", () => {
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     const rule = css.match(/\.role-ring-author\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("0 0 0 2px var(--chan-card, #ffffff)");
-    expect(rule).toContain("0 0 10px 7px rgba(43, 91, 224, 0.55)");
+    expect(rule).toContain("2px 3px 9px 5px rgba(37, 99, 235, 0.95)");
     expect(rule).toContain("overflow: visible !important");
     expect(rule).toContain("border-width: 0 !important");
     const ring = css.match(/\.role-ring-author::before\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(ring).toContain("inset: -5px");
-    expect(ring).toContain("linear-gradient(135deg, #1e3aaa, #60a5fa)");
+    expect(ring).toContain("linear-gradient(135deg, #050505, #2b2f38)");
     expect(ring).toContain("-webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px)");
     expect(rule + ring).not.toContain("color-mix");
   });
