@@ -1379,6 +1379,17 @@
   .role-ring-author > div {
     overflow: visible !important;
   }
+  /* The Creator's photo, whichever it is, fills the circle up to the ring (2 px past the avatar on each side). */
+  .role-ring-author img {
+    position: absolute !important;
+    inset: auto !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: calc(100% + 4px) !important;
+    height: calc(100% + 4px) !important;
+    max-width: none;
+    transform: translate(-50%, -50%);
+  }
   .role-ring-author::before {
     content: "";
     position: absolute;

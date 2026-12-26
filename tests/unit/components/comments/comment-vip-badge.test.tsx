@@ -76,8 +76,8 @@ describe('comment badges under the avatar', () => {
     const pill = screen.getByText('VIP');
     expect(pill).toHaveAttribute('aria-label', 'Użytkownik VIP');
     expect(pill).toHaveAttribute('title', 'Użytkownik VIP');
-    expect(pill.className).toContain('bg-[var(--cm-amber-14)]');
-    expect(pill.className).toContain('text-[var(--chan-amber-ink)]');
+    expect(pill.className).toContain('bg-[var(--chan-amber-bright)]');
+    expect(pill.className).toContain('text-[#14110a]');
     expect(screen.getByRole('img', { name: 'Użytkownik VIP' })).toBe(pill);
     cleanup();
     renderItem(commentBy(['VIP']), 'en');
@@ -161,12 +161,12 @@ describe('comment badges under the avatar', () => {
       </>,
     );
     const [creator, vip, base] = [...container.querySelectorAll('[data-badge]')].map((el) => el.className.split(' '));
-    const shape = (list: string[]) => list.filter((c) => !/^(bg-|text-\[var)/.test(c)).sort();
+    const shape = (list: string[]) => list.filter((c) => !/^(bg-|text-\[var|text-white$|text-\[#14110a)/.test(c)).sort();
     expect(shape(vip)).toEqual(shape(creator));
     expect(shape(base)).toEqual(shape(creator));
     for (const list of [creator, vip, base]) expect(list.join(' ')).not.toMatch(/border|ring|outline|shadow/);
-    expect(creator.join(' ')).toContain('bg-[var(--cm-blue-14)]');
-    expect(vip.join(' ')).toContain('bg-[var(--cm-amber-14)]');
+    expect(creator.join(' ')).toContain('bg-[linear-gradient(135deg,#050505,#2b2f38)]');
+    expect(vip.join(' ')).toContain('bg-[var(--chan-amber-bright)]');
   });
 
   it('BASE ("Normik" / "Base"): grey pill in the same shape, grey avatar ring, one pill only', () => {
