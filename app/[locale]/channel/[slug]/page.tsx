@@ -142,7 +142,7 @@ export default async function ChannelPage(props: { params: Promise<{ locale: str
           </div>
         )}
         <header className="channel-profile flex flex-col items-center gap-5 text-center md:flex-row md:items-center md:gap-8 md:text-left">
-          <div className={`channel-profile-avatar w-28 h-28 md:w-40 md:h-40 rounded-full border border-[var(--chan-line)] shrink-0 ${CREATOR_AVATAR_RING}`}>
+          <div className={`channel-profile-avatar w-28 h-28 md:w-40 md:h-40 rounded-full border border-[var(--chan-line)] shrink-0 ${CREATOR_AVATAR_RING} role-ring-author-lg`}>
              <SafeAvatar
                src={channelAvatar}
                alt={displayName}
