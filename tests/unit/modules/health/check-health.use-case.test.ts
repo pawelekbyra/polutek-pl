@@ -1,6 +1,6 @@
 import { MainChannelService } from "@/lib/modules/channel";
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { checkHealth } from '@/lib/modules/health';
+import { checkHealth, resetHealthPing } from '@/lib/modules/health';
 import { createAppContext } from '@/lib/modules/shared/app-context';
 
 vi.mock("@/lib/modules/channel", () => ({
@@ -23,6 +23,7 @@ describe('checkHealth Use Case', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetHealthPing();
     process.env.HEALTHCHECK_TOKEN = 'test-token';
     vi.mocked(MainChannelService.getOptional).mockResolvedValue({ id: 'main-channel-id', status: 'ACTIVE' } as any);
   });
@@ -35,7 +36,23 @@ describe('checkHealth Use Case', () => {
   it('returns simple ok if token is missing or incorrect', async () => {
     const result = await checkHealth(ctx, null);
     expect(result).toEqual({ ok: true });
-    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    await checkHealth(ctx, 'wrong');
+    // Anybody may call it, so one database answer is shared for a few seconds.
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('says not ok, and nothing more, when the database is down', async () => {
+    mockPrisma.$queryRaw.mockRejectedValueOnce(new Error('connection refused'));
+    expect(await checkHealth(ctx, null)).toEqual({ ok: false });
+  });
+
+  it('says not ok when the database hangs', async () => {
+    vi.useFakeTimers();
+    mockPrisma.$queryRaw.mockReturnValueOnce(new Promise(() => {}));
+    const result = checkHealth(ctx, null);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await result).toEqual({ ok: false });
+    vi.useRealTimers();
   });
 
   it('returns full health info if token is correct', async () => {

@@ -1153,5 +1153,7 @@
   "Currency": "Moneda",
   "Send tip": "Enviar propina",
   "Check the tip amount.": "Revisa el importe de la propina.",
-  "Tips will open when sales start.": "Las propinas se abrirán con el inicio de las ventas."
+  "Tips will open when sales start.": "Las propinas se abrirán con el inicio de las ventas.",
+  "Open this page in Safari or Chrome": "Abre la página en Safari o Chrome",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "Es posible que el inicio de sesión con Google no funcione en el navegador de esta aplicación. Copia el enlace y ábrelo en un navegador normal o usa tu correo electrónico."
 }

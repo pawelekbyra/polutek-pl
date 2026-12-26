@@ -9,7 +9,7 @@ import { listVideoComments } from "@/lib/modules/comments";
 import { PlaybackService, isPlayableServerPlan, toPublicPlaybackPlan } from "@/lib/modules/playback";
 import { clientFingerprint } from "@/lib/modules/privacy";
 import { isUpcomingPremiere } from "@/lib/premiere";
-import { buildMediaRateLimitKey } from "@/lib/media/rate-limit";
+import { buildMediaRateLimitKey, mediaRateLimit, MEDIA_RATE_WINDOW_MS } from "@/lib/media/rate-limit";
 import { rateLimit } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import type { PublicVideoDTO } from "@/app/types/video";
@@ -90,8 +90,8 @@ export async function loadHeroPlaybackPlan(args: {
     const userId = actor.type === "user" || actor.type === "admin" ? actor.userId : null;
     const limit = await rateLimit({
       key: `media-source:${buildMediaRateLimitKey({ userId, ip, mediaId: video.id })}`,
-      limit: 60,
-      windowMs: 60 * 1000,
+      limit: mediaRateLimit(userId),
+      windowMs: MEDIA_RATE_WINDOW_MS,
     });
     if (!limit.success) return null;
 

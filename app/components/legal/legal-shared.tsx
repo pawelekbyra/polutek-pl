@@ -8,7 +8,8 @@ import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME } from '@/lib/legal/sell
  * § 1 of the Terms). Every legal document (Terms and Privacy Policy, PL and EN) names it with this one contact address.
  * Name, address and register data are edited ONLY in seller.ts.
  */
-export const LEGAL_CONTACT_EMAIL = 'support@polutek.com';
+// The polutek.com mailbox does not exist until that domain is ours; switch back together with the domain move.
+export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
 
 export function LegalSection({ nr, title, children }: { nr: string; title: string; children: React.ReactNode }) {
   return (

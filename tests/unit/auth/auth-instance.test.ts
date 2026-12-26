@@ -108,6 +108,9 @@ describe("Better Auth instance configuration", () => {
     expect(options.rateLimit.customStorage).toBeDefined();
     expect(options.rateLimit.customRules["/sign-in/email"]).toEqual({ window: 60, max: 10 });
     expect(options.rateLimit.customRules["/request-password-reset"]).toBeDefined();
+    // Roomy per-IP limits: a mobile network puts many people behind one address.
+    expect(options.rateLimit.customRules["/sign-up/email"]).toEqual({ window: 3600, max: 60 });
+    expect(options.rateLimit.customRules["/sign-in/social"]).toEqual({ window: 60, max: 60 });
   });
 
   it("maps the nickname/avatar fields and disables Better Auth's own profile editing", async () => {
@@ -186,7 +189,7 @@ describe("Better Auth passkeys", () => {
     expect(captchaPlugin?.options?.endpoints).toContain("/passkey-signup/start");
     expect(captchaPlugin?.options?.endpoints).not.toContain("/passkey/verify-authentication");
     expect(captchaPlugin?.options?.endpoints).not.toContain("/passkey/generate-authenticate-options");
-    expect(options.rateLimit.customRules["/passkey-signup/start"]).toEqual({ window: 3600, max: 10 });
+    expect(options.rateLimit.customRules["/passkey-signup/start"]).toEqual({ window: 3600, max: 60 });
     expect(options.plugins.map((p) => p.id)).toContain("passkey-signup");
   });
 
@@ -205,9 +208,10 @@ describe("Better Auth passkeys", () => {
     const options = await loadAuth(FULL_ENV);
     expect(options.rateLimit.customRules["/passkey/generate-authenticate-options"]).toEqual({ window: 60, max: 20 });
     expect(options.rateLimit.customRules["/passkey/verify-authentication"]).toEqual({ window: 60, max: 10 });
-    for (const path of ["/passkey/generate-register-options", "/passkey/verify-registration", "/passkey/delete-passkey"]) {
-      expect(options.rateLimit.customRules[path]).toEqual({ window: 3600, max: 20 });
+    for (const path of ["/passkey/generate-register-options", "/passkey/verify-registration"]) {
+      expect(options.rateLimit.customRules[path]).toEqual({ window: 3600, max: 60 });
     }
+    expect(options.rateLimit.customRules["/passkey/delete-passkey"]).toEqual({ window: 3600, max: 20 });
     expect(options.disabledPaths).toContain("/passkey/update-passkey");
   });
 });

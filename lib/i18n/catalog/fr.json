@@ -1153,5 +1153,7 @@
   "Currency": "Devise",
   "Send tip": "Envoyer un pourboire",
   "Check the tip amount.": "Vérifie le montant du pourboire.",
-  "Tips will open when sales start.": "Les pourboires ouvriront avec le lancement des ventes."
+  "Tips will open when sales start.": "Les pourboires ouvriront avec le lancement des ventes.",
+  "Open this page in Safari or Chrome": "Ouvrez la page dans Safari ou Chrome",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "La connexion avec Google peut ne pas fonctionner dans le navigateur de cette application. Copiez le lien et ouvrez-le dans un navigateur classique, ou utilisez votre adresse e-mail."
 }

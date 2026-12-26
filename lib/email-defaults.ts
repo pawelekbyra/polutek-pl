@@ -84,7 +84,7 @@ export const EMAIL_DEFAULTS: Record<SystemTemplateSlug, { subject: string; html:
 
   <div style="${INFO_BOX_STYLE}">
     <strong>Co masz teraz dostępne:</strong><br/>
-    ✓ Wszystkie filmy — bez opłat<br/>
+    ✓ Filmy publiczne i filmy dla zalogowanych — bez opłat<br/>
     ✓ Komentowanie i reagowanie na filmy
   </div>
 
@@ -104,7 +104,7 @@ export const EMAIL_DEFAULTS: Record<SystemTemplateSlug, { subject: string; html:
 
   <div style="${INFO_BOX_STYLE}">
     <strong>What you have access to now:</strong><br/>
-    ✓ Every video — free of charge<br/>
+    ✓ Public videos and videos for signed-in viewers — free of charge<br/>
     ✓ Commenting and reacting to videos
   </div>
 
