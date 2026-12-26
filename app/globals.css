@@ -1350,15 +1350,15 @@
 }
 
 /* Creator avatar ring (lib/role-badge.ts, ROLE_RING_COLOR.AUTHOR), owner's choice 2026-12-26: from the avatar outwards a
-   2 px gap in the card colour, a 3 px near-black ring (135deg, #050505 -> #2b2f38), and a glow in the blue of the
+   2 px gap in the card colour (covered by the photo), a 2 px near-black ring (135deg, #050505 -> #2b2f38), and a glow in the blue of the
    Subscribe button (#2563eb). A gradient cannot be a box-shadow, so the ring is a ::before disc 5 px larger than the
-   avatar, cut to a 3 px band by a radial mask (its inner edge fades over 1 px, a hard stop looks jagged); the gap and the glow are the element's own box-shadow. Nothing here changes
+   avatar, cut to a 2 px band by a radial mask (its inner edge fades over 1 px, a hard stop looks jagged); the gap and the glow are the element's own box-shadow. Nothing here changes
    the box size (pseudo-element is absolute, shadows take no space), so no layout shift. The avatar elements clip their
    image with overflow-hidden, which would also clip the ring, so it is lifted here and the images round themselves.
    Plain hex / rgba() and -webkit-mask: works on iOS 15 and older (no color-mix); without mask support the band is a
    solid disc, so it goes behind the avatar there (@supports below).
-   role-ring-author-lg: the channel page. Its avatar is about three times larger, so the glow is too: in proportion it
-   looks the same everywhere (owner's choice). */
+   role-ring-author-lg: the channel page. Its avatar is about three times larger, so the glow is too and the ring is 3 px: in proportion it
+   looks alike everywhere (owner's choice). */
 @layer utilities {
   .role-ring-author {
     position: relative;
@@ -1379,16 +1379,20 @@
   .role-ring-author > div {
     overflow: visible !important;
   }
-  /* The Creator's photo, whichever it is, fills the circle up to the ring (2 px past the avatar on each side). */
+  /* The Creator's photo, whichever it is, fills the circle up to the ring (3 px past the avatar on each side; 2 px on the channel page). */
   .role-ring-author img {
     position: absolute !important;
     inset: auto !important;
     left: 50% !important;
     top: 50% !important;
-    width: calc(100% + 4px) !important;
-    height: calc(100% + 4px) !important;
+    width: calc(100% + 6px) !important;
+    height: calc(100% + 6px) !important;
     max-width: none;
     transform: translate(-50%, -50%);
+  }
+  .role-ring-author-lg img {
+    width: calc(100% + 4px) !important;
+    height: calc(100% + 4px) !important;
   }
   .role-ring-author::before {
     content: "";
@@ -1398,6 +1402,10 @@
     border-radius: 9999px;
     pointer-events: none;
     background-image: linear-gradient(135deg, #050505, #2b2f38);
+    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  }
+  .role-ring-author-lg::before {
     -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
     mask-image: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
   }
