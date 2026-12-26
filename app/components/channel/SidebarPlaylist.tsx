@@ -292,8 +292,8 @@ export function SidebarPlaylist({
                 </div>
               )}
 
-              {/* The guest's sign-in wall stays bare; the brick wall with a padlock carries the PREMIUM plate, a premiere too. */}
-              {(premiumWall || (premium && !isUpcoming && !guestWall)) && <PremiumThumbBadge locked={!premiumWall && !hasAccess} />}
+              {/* The guest's sign-in wall stays bare; the brick wall with a padlock has its own PREMIUM bar. */}
+              {premium && !isUpcoming && !guestWall && !premiumWall && <PremiumThumbBadge locked={!hasAccess} />}
               {video.duration && !lockState && !premiumWall && (
                 <div className="absolute bottom-[5px] right-[5px] bg-black/80 text-white text-[10px] font-bold px-[5px] py-0.5 rounded-[4px] z-30 pointer-events-none font-mono">
                   {video.duration}

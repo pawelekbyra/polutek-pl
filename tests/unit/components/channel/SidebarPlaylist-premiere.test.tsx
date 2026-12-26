@@ -203,7 +203,7 @@ describe("SidebarPlaylist walls by viewer", () => {
     expect(await renderAs("ANONYMOUS", false, false)).toEqual({ locks: ["LOGIN_REQUIRED", "LOGIN_REQUIRED"], premiumWalls: 0, badges: 0, thumbnails: 0 });
   });
 
-  it("signed in without Premium: padlock wall and PREMIUM plate on both, no real thumbnail drawn", async () => {
+  it("signed in without Premium: padlock wall with one PREMIUM on both, no real thumbnail drawn", async () => {
     expect(await renderAs("LOGGED_IN", true, false)).toEqual(wall);
   });
 
