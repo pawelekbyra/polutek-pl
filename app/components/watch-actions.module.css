@@ -508,6 +508,58 @@
   }
 }
 
+/* Screens narrower than 360px (iPhone SE, iPhone 7 with the enlarged display: 320px): three labelled buttons need about
+   340px, so Share dropped to a second row. Share is a square icon button here (its aria-label stays) and the row fits in
+   one line in every language (owner decision 2026-12-26). A flex row, not the grid: should a label and a huge like count
+   ever be too wide together, the last button wraps instead of anything being clipped. */
+@media (max-width: 359px) {
+  .actionRail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .actionRail > :last-child {
+    flex: 0 0 36px;
+  }
+
+  .actionRail .actionCluster {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .actionRail .supportAction {
+    flex: 1 0 auto;
+    width: auto;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    font-size: 13px !important;
+  }
+
+  .actionRail .supportStack > span {
+    gap: 4px;
+  }
+
+  /* No room to reserve the width of the other label (patron / not a patron) here. */
+  .actionRail .supportStack > [aria-hidden="true"] {
+    display: none;
+  }
+
+  .actionRail .secondaryAction {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .actionRail .secondaryAction > span {
+    display: none;
+  }
+
+  .actionCluster .actionButton {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .supportAction .supportLabel,
   .supportAction .supportSpark {
@@ -525,26 +577,5 @@
   :global(main):has(.metaRow) :global(section:has(.polutek-vidstack-player) > div > div:last-child),
   :global(main):has(.metaRow) :global(aside:has(a[href*="?v="]) a[href*="?v="]) {
     transition: none;
-  }
-}
-
-/* Very narrow phones (280-340px): three auto columns cannot hold "Get Premium", the like/dislike pair and "Share" in other
-   languages, so the cluster lost width and clipped the dislike button. The rail wraps instead: each control keeps the width its
-   content needs and a long label moves to the next line. */
-@media (max-width: 340px) {
-  .actionRail {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .actionRail .actionCluster {
-    width: auto;
-    flex: 0 0 auto;
-  }
-
-  .actionRail .secondaryAction,
-  .actionRail .supportAction {
-    width: auto;
-    flex: 1 1 auto;
   }
 }
