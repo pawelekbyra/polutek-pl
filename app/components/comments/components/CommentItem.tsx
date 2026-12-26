@@ -244,7 +244,7 @@ function CommentItemComponent({
               src={avatarSrc}
               alt={comment.author?.displayName || "Avatar"}
               size={avatarSize}
-              className={cn("border border-[var(--chan-line)]", avatarRing, authorBadge === "AUTHOR" && "role-ring-author-sm")}
+              className={cn("border border-[var(--chan-line)]", avatarRing)}
             />
           </button>
         ) : (
@@ -252,7 +252,7 @@ function CommentItemComponent({
             src={avatarSrc}
             alt={comment.author?.displayName || "Avatar"}
             size={avatarSize}
-            className={cn("border border-[var(--chan-line)]", avatarRing, authorBadge === "AUTHOR" && "role-ring-author-sm")}
+            className={cn("border border-[var(--chan-line)]", avatarRing)}
           />
         )}
         </div>

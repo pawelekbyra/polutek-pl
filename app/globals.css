@@ -1357,7 +1357,8 @@
    image with overflow-hidden, which would also clip the ring, so it is lifted here and the images round themselves.
    Plain hex / rgba() and -webkit-mask: works on iOS 15 and older (no color-mix); without mask support the band is a
    solid disc, so it goes behind the avatar there (@supports below).
-   role-ring-author-sm: the same ring with a third less blur, for the small avatars in comments and the top bar. */
+   role-ring-author-lg: the channel page. Its avatar is about three times larger, so the glow is too: in proportion it
+   looks the same everywhere (owner's choice). */
 @layer utilities {
   .role-ring-author {
     position: relative;
@@ -1365,10 +1366,10 @@
     overflow: visible !important;
     /* An absolute child is placed from the padding box; with no border the 5 px inset is measured from the avatar edge. */
     border-width: 0 !important;
-    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -2px -2px 8px 5px rgba(37, 99, 235, 0.75), 2px 3px 9px 5px rgba(37, 99, 235, 0.95);
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -0.6px -0.6px 2.5px 5px rgba(37, 99, 235, 0.75), 0.6px 1px 3px 5px rgba(37, 99, 235, 0.95);
   }
-  .role-ring-author.role-ring-author-sm {
-    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -1px -1px 5px 5px rgba(37, 99, 235, 0.75), 1px 2px 6px 5px rgba(37, 99, 235, 0.95);
+  .role-ring-author.role-ring-author-lg {
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -2px -2px 8px 5px rgba(37, 99, 235, 0.75), 2px 3px 9px 5px rgba(37, 99, 235, 0.95);
   }
   .role-ring-author > *,
   .role-ring-author > div > img {
@@ -1409,6 +1410,13 @@
     border-radius: 0;
     clip-path: circle(calc(46.56% + 1.7px));
     content: url("/creator-avatar-glasses.svg");
+  }
+  /* On an ordinary screen the white line in the glasses is thinner than a pixel on a small avatar and turns into grey
+     noise, so there the glasses are drawn without it. */
+  @media (-webkit-max-device-pixel-ratio: 1.49), (max-resolution: 1.49dppx) {
+    .role-ring-author:not(.role-ring-author-lg) img[src$="?v=1797801611154"] {
+      content: url("/creator-avatar-glasses-small.svg");
+    }
   }
 }
 
