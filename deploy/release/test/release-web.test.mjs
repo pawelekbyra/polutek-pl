@@ -10,9 +10,12 @@ test('purely visual files pass the fast path although their names contain a deni
     'tests/unit/components/premium-wall-tile.test.tsx']) assert.deepEqual(classifyPaths([f]), [], f);
 });
 
-test('money, access and data code still needs the full path', () => {
+test('money, access and data code needs a deliberate yes', () => {
   for (const f of ['app/components/premium-pass/PremiumCheckout.tsx', 'lib/access/check.ts', 'app/api/webhooks/stripe/route.ts',
-    'prisma/schema.prisma', 'app/components/auth/AuthModal.tsx', 'app/components/AccessLockOverlay.tsx', 'tests/unit/payments/stripe-webhook.test.ts']) assert.equal(classifyPaths([f]).length, 1, f);
+    'prisma/schema.prisma', 'middleware.ts', 'deploy/serwerek/Dockerfile']) {
+    assert.equal(classifyPaths([f]).length, 1, f);
+    assert.equal(classifyPaths([f], { sensitiveReviewed: true }).length, 0, f);
+  }
 });
 
 test('web-only: the whole diff stays inside the web app', () => {

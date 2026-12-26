@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildGithubCiReport, checkJobs, classifyPaths, githubCiFacts, REQUIRED_JOBS } from '@/deploy/release/lib/ci-github.mjs';
-import { generate, parseArgs } from '@/scripts/ops/ci-report-from-github.mjs';
+import { buildGithubCiReport, checkJobs, classifyPaths, githubCiFacts, isToolingOnly, isWebOnly, REQUIRED_JOBS } from '@/deploy/release/lib/ci-github.mjs';
+import { generate, parseArgs, planRelease } from '@/scripts/ops/ci-report-from-github.mjs';
 
-// Fast release path: the CI gate may be a green GitHub Actions run of the merged commit, but only for releases that cannot
-// touch money, access, data or the encoder. Nothing here uses the network, gh or the production server.
+// The CI gate of a release is a green GitHub Actions run of exactly the released content; money, access, data, video and infra
+// need a deliberate yes. Nothing here uses the network, gh or the production server.
 
 const SHA = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
@@ -24,29 +24,39 @@ const jobs = [
 const input = (over = {}) => ({ sha: SHA, tree: TREE, base: BASE, baseIsAncestor: true, run, jobs, files: ['app/components/footer/SocialIcons.tsx', 'app/globals.css'], ...over });
 const refusedFiles = (files: string[], opts = {}) => classifyPaths(files, opts).map((r: { file: string }) => r.file);
 
-describe('path allowlist', () => {
-  it('allows UI components, global css, public assets, docs, tests and the i18n catalog', () => {
+describe('what stops a release', () => {
+  it('lets through UI, text, tests, docs and tooling, whatever word is in the name', () => {
     expect(refusedFiles([
-      'app/components/footer/SocialIcons.tsx', 'app/components/Footer.module.css', 'app/globals.css', 'public/icons/a.svg',
-      'docs/operations/RELEASE-PROCESS.md', 'docs/operations/ADMIN-ACCESS-NOTES.md', 'README.md', 'tests/unit/footer.test.tsx', 'lib/i18n/catalog/de.json',
+      'app/components/footer/SocialIcons.tsx', 'app/globals.css', 'public/icons/a.svg', 'docs/operations/ADMIN-ACCESS-NOTES.md', 'README.md',
+      'tests/unit/payments/stripe-webhook.test.ts', 'lib/i18n/catalog/premium-pass/de.json', 'app/components/PremiumWallTile.tsx',
+      'app/components/premium-pass/premium-pass.module.css', 'app/components/auth/UserMenu.tsx', 'app/[locale]/premium/page.tsx', 'lib/ui-flags.ts',
+      'playwright.config.ts', 'playwright.device.config.ts', 'eslint.config.mjs', 'package.json', '.github/workflows/ci.yml',
+      'scripts/ops/ship.sh', 'scripts/check-hotspots.ts', 'deploy/release/release-build.sh',
     ])).toEqual([]);
   });
 
   it.each([
     'prisma/schema.prisma', 'prisma/migrations/20261208120000_x/migration.sql', 'app/api/checkout/create-intent/route.ts',
-    'app/api/webhooks/stripe/route.ts', 'app/components/AccessLockOverlay.tsx',
-    'app/components/auth/AuthModal.tsx', 'app/components/PremiumWrapper.tsx', 'app/components/premium-pass/Card.tsx', 'lib/i18n/catalog/premium-pass/de.json',
-    'scripts/hls/first-frame.mjs', 'workers/hls-edge/worker.mjs', 'deploy/release/release-build.sh', 'deploy/serwerek/Dockerfile',
-    '.github/workflows/ci.yml', 'lib/modules/playback/application/self-hls-plan.ts', 'middleware.ts', 'next.config.mjs',
-    'apps/admin/app/page.tsx', 'app/page.tsx', 'app/[locale]/premium/page.tsx', 'tests/unit/payments/stripe-webhook.test.ts', 'lib/video-encoder.ts',
-  ])('refuses %s', (file) => {
+    'app/api/webhooks/stripe/route.ts', 'app/components/premium-pass/PremiumCheckout.tsx', 'lib/auth/hooks.ts',
+    'lib/modules/access/application/check-video-access.use-case.ts', 'lib/modules/patron-zone/domain/seller.ts',
+    'scripts/hls/first-frame.mjs', 'scripts/video-worker.ts', 'workers/hls-edge/worker.mjs', 'deploy/serwerek/Dockerfile',
+    'lib/modules/playback/application/self-hls-plan.ts', 'middleware.ts', 'next.config.mjs', 'apps/admin/lib/auth/session.ts',
+  ])('stops %s until it is reviewed on purpose', (file) => {
     expect(refusedFiles([file])).toEqual([file]);
+    expect(refusedFiles([file], { sensitiveReviewed: true })).toEqual([]);
   });
 
-  it('refuses package.json and the lockfile unless the owner approved a dependency change', () => {
-    expect(refusedFiles(['package.json', 'package-lock.json'])).toEqual(['package.json', 'package-lock.json']);
+  it('refuses the lockfile unless the owner approved a dependency change', () => {
+    expect(refusedFiles(['package.json', 'package-lock.json'], { sensitiveReviewed: true })).toEqual(['package-lock.json']);
     expect(refusedFiles(['package.json', 'package-lock.json'], { ownerApprovedDeps: true })).toEqual([]);
-    expect(refusedFiles(['package.json', 'prisma/schema.prisma'], { ownerApprovedDeps: true })).toEqual(['prisma/schema.prisma']);
+    expect(refusedFiles(['package-lock.json', 'prisma/schema.prisma'], { ownerApprovedDeps: true })).toEqual(['prisma/schema.prisma']);
+  });
+
+  it('builds only the web app for app/ and public/, everything for shared code, nothing for tooling', () => {
+    expect(isWebOnly(['app/components/preload/gate-void.ts', 'playwright.config.ts', 'tests/unit/a.test.ts', 'scripts/ops/x.mjs'])).toBe(true);
+    for (const f of ['lib/ui-flags.ts', 'package.json', 'prisma/schema.prisma', 'apps/admin/app/page.tsx', 'scripts/video-worker.ts', 'tsconfig.json']) expect(isWebOnly(['app/a.tsx', f])).toBe(false);
+    expect(isToolingOnly(['playwright.config.ts', 'docs/a.md'])).toBe(true);
+    expect(isToolingOnly(['app/a.tsx', 'docs/a.md'])).toBe(false);
   });
 
   it('refuses paths that leave the repository', () => {
@@ -82,11 +92,18 @@ describe('report generation refuses unless every rule holds', () => {
 
   it('refuses a run for another commit, a PR run, a run on another branch, a red or unfinished run, or a missing run', () => {
     expect(buildGithubCiReport(input({ run: { ...run, head_sha: 'd'.repeat(40) } })).errors[0]).toContain('the run is for');
-    expect(buildGithubCiReport(input({ run: { ...run, event: 'pull_request' } })).errors.join()).toContain('only the push run of main');
+    expect(buildGithubCiReport(input({ run: { ...run, event: 'pull_request' } })).errors.join()).toContain('tested other content');
     expect(buildGithubCiReport(input({ run: { ...run, branch: 'feat/x' } })).errors.join()).toContain('only the push run of main');
     expect(buildGithubCiReport(input({ run: { ...run, conclusion: 'failure' } })).errors.join()).toContain('not success');
     expect(buildGithubCiReport(input({ run: { ...run, status: 'in_progress', conclusion: null } })).errors.join()).toContain('not completed');
     expect(buildGithubCiReport(input({ run: undefined })).ok).toBe(false);
+  });
+
+  it('accepts the run of the pull request only when its head has exactly the released tree', () => {
+    const prRun = { ...run, event: 'pull_request', branch: 'feat/x', head_sha: 'd'.repeat(40) };
+    expect(buildGithubCiReport(input({ run: prRun, runHeadTree: TREE })).errors).toEqual([]);
+    expect(buildGithubCiReport(input({ run: prRun, runHeadTree: 'e'.repeat(40) })).errors.join()).toContain('tested other content');
+    expect(buildGithubCiReport(input({ run: { ...prRun, conclusion: 'failure' }, runHeadTree: TREE })).ok).toBe(false);
   });
 
   it('refuses a failed required job, and does not care about heavy or audit', () => {
@@ -109,7 +126,7 @@ describe('report generation refuses unless every rule holds', () => {
   });
 
   it('records an owner-approved dependency change and refuses it without the approval', () => {
-    expect(buildGithubCiReport(input({ files: ['package.json'] })).ok).toBe(false);
+    expect(buildGithubCiReport(input({ files: ['package-lock.json'] })).ok).toBe(false);
     const ok = buildGithubCiReport(input({ files: ['package.json', 'package-lock.json'], ownerApprovedDeps: true }));
     expect(ok.report!.owner_approved_deps).toBe(true);
   });
@@ -146,6 +163,15 @@ describe('the CLI logic (git and gh replaced by fakes)', () => {
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ jobs: jobs.map((j) => (j.name.startsWith('postgres') ? { ...j, conclusion: 'failure' } : j)) })).ok).toBe(false);
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ files: ['prisma/migrations/1/migration.sql'] })).ok).toBe(false);
     expect(generate({ sha: 'HEAD', base: BASE.slice(0, 7) }, fake({ ancestor: false })).ok).toBe(false);
+  });
+
+  it('plans before the merge: asks only about sensitive files and knows when nothing needs a release', () => {
+    const plan = (files: string[], over = {}) => planRelease({ sha: 'HEAD', base: BASE.slice(0, 7), ...over }, fake({ files }));
+    expect(plan(['app/components/preload/gate-void.ts', 'playwright.config.ts', 'package.json'])).toMatchObject({ ok: true, web: false, nothing: false });
+    expect(plan(['app/components/preload/gate-void.ts', 'playwright.config.ts'])).toMatchObject({ ok: true, web: true });
+    expect(plan(['playwright.config.ts'])).toMatchObject({ ok: true, nothing: true });
+    expect(plan(['prisma/schema.prisma']).ok).toBe(false);
+    expect(plan(['prisma/schema.prisma'], { sensitiveReviewed: true }).ok).toBe(true);
   });
 
   it('requires --sha and --base and rejects unknown arguments', () => {
@@ -212,6 +238,22 @@ describe('server side gate (manifest.mjs ci-gate) on a real git repository', () 
     const red = reportFor(uiSha, uiTree, ['app/components/A.tsx']);
     red.run = { ...red.run!, conclusion: 'failure' } as typeof red.run;
     expect(gate(red, uiSha, uiTree).status).not.toBe(0);
+  });
+
+  it('accepts a pull request run only when the server finds the same tree on its head commit', () => {
+    const pr = (head_sha: string) => {
+      const report = reportFor(uiSha, uiTree, ['app/components/A.tsx']);
+      return { ...report, run: { ...report.run, event: 'pull_request', branch: 'feat/x', head_sha } };
+    };
+    git('checkout', '-q', '-b', 'pr', base);
+    writeFileSync(path.join(dir, 'app/components/A.tsx'), 'b\n');
+    git('add', 'app'); git('commit', '-qm', 'same content, other commit');
+    const prHead = git('rev-parse', 'HEAD');
+    git('checkout', '-q', 'main');
+    expect(prHead).not.toBe(uiSha);
+    expect(gate(pr(prHead), uiSha, uiTree).stderr).toBe('');
+    expect(gate(pr(dbSha), uiSha, uiTree).stderr).toContain('tested other content');
+    expect(gate(pr('f'.repeat(40)), uiSha, uiTree).stderr).toContain('tested other content');
   });
 
   it('refuses a base that is not in the repository', () => {

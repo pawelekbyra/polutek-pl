@@ -2,7 +2,7 @@
 
 Niezależne sprawdzenie każdego PR do `main` (oraz samego `main` po scaleniu) na maszynie GitHuba. To **nie** jest proces wydań: workflow nie buduje
 i nie publikuje obrazów (żadnego GHCR), nie wdraża, nie ma sekretów ani dostępu do produkcji
-(`permissions: contents: read`, w `env` tylko fałszywe wartości). Wydania robi proces z [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), który dodatkowo wymaga raportu lokalnego CI ([`LOCAL-CI.md`](LOCAL-CI.md)).
+(`permissions: contents: read`, w `env` tylko fałszywe wartości). Wydania robi proces z [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md), a ten workflow jest jego bramką testów: bez zielonego biegu nie ma wydania.
 
 **Stan 2026-12-01: włączone** (workflow `CI` aktywny, przebiegi na każdym PR do `main`). Oprócz niego w repo są aktywne workflow tymczasowe z audytu (`Security … (temporary)`, `Next 15 codemod audit`) i uśpiony `images`: do przeglądu (`STATUS.md`).
 

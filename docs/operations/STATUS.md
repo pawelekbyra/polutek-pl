@@ -29,7 +29,7 @@ Ostatnia aktualizacja: 2026-12-02 (stan z `main` po #2166 i odczyt serwera; popr
 Sprawdzone na serwerze 2026-12-02 (tylko odczyty); przed poleganiem na tym bloku sprawdź sam (polecenia w bloku o tej samej nazwie w [`RELEASE-PROCESS.md`](RELEASE-PROCESS.md) i w [`START.md`](START.md)).
 
 - **Narzędzia wydań K06-P5..P7 są zainstalowane** (`/opt/serwerek/releases/tools/deploy/release/`, z commita `95941e5d`): ledger działa (łańcuch zgodny, `chattr +a`), kotwica w R2 zgodna z lokalnym końcem łańcucha.
-- **Raport lokalnego CI jest wymagany** do pełnej budowy (`/opt/serwerek/releases/ci-reports/`); jedyny wyjątek to `RB_ALLOW_NO_CI=1` z powodem, widoczny w manifeście i ledgerze.
+- **Raport CI jest wymagany** do budowy (`/opt/serwerek/releases/ci-reports/`), od 2026-12-26 z zielonego CI GitHuba (`scripts/ops/ship.sh`); jedyny wyjątek to `RB_ALLOW_NO_CI=1` z powodem, widoczny w manifeście i ledgerze.
 - **Bieżące wydanie:** `7b83dce6-b2612012238` (`cat /opt/serwerek/releases/.current-release`).
 - **Kopie:** godzinowa, nocna, próba odtworzenia i test tygodniowy z wynikiem `ok` (jak sprawdzić: [`SERWEREK.md`](SERWEREK.md) §9).
 - `deploy.sh` na serwerze to tylko tryb awaryjny.

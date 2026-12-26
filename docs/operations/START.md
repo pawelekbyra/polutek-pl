@@ -34,16 +34,13 @@ drugi kończy się błędem), ale scalenia do `main` nic nie blokuje.
 ```bash
 # A. komputer właściciela: gałąź -> PR
 git switch -c fix/<nazwa> && git push -u origin HEAD && gh pr create --fill
-# B. lokalne CI + scalenie (scala tylko przy PASS, raport CI trafia na serwer do /opt/serwerek/releases/ci-reports/)
-#    ZAWSZE --no-deploy: bez tej flagi skrypt po scaleniu uruchamia awaryjny deploy.sh, który buduje obrazy NA produkcji
-#    z pominięciem manifestu, ledgera i raportu CI. Wdrożenie robią kroki C i D.
-LOCAL_CI=1 scripts/ops/mergedeploy.sh <PR> <gałąź> <prefiks> --no-deploy
-# C. serwer: budowa na maszynie tymczasowej (sama przechodzi w tło; ok. 7-12 min, ok. 0,07 EUR)
+# B. po CI: scalenie, budowa, kopia, wdrożenie i health jednym poleceniem (cel: do 10 min; opis: RELEASE-PROCESS.md, „Jedna droga wydania”)
+scripts/ops/ship.sh <PR>
+# Zapasowo, ręcznie na serwerze: C. budowa (ok. 5-10 min, ok. 0,07 EUR; wymaga raportu CI)
 ssh serwerek
 T=/opt/serwerek/releases/tools/deploy/release
 SHA=$(git -C /opt/serwerek/releases/repo.git ls-remote origin main | cut -f1)
 $T/release-build.sh $SHA
-tail -f $(ls -t /opt/serwerek/releases/logs/build-*.log | head -1)   # koniec: "DONE (full)" i ścieżka manifestu
 # D. podgląd, potem wydanie (backup i zrzut bazy robi skrypt sam)
 M=/opt/serwerek/releases/<tag>/manifest.json
 $T/release-deploy.sh $M --check        # obrazy, ledger, kotwica, migracje; nic nie zmienia
