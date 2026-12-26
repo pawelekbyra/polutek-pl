@@ -355,7 +355,7 @@ przed ryzykowną zmianą zrób `backup.sh` albo zrzut ręczny. Snapshot całego 
 **`health.sh`** (cron co 5 min, `/etc/cron.d/serwerek-health`, log `/var/log/serwerek/health.log` przycinany do 5000 linii, ostrzeżenia w `alerts.log`):
 - zasoby: dysk > 80%, dostępny RAM < 300 MB, swap > 2 GB (`swap-over-2gb` jest dziś najczęstszym ostrzeżeniem);
 - usługi: `ssh fail2ban ufw docker cloudflared-serwerek`;
-- aplikacja: `http://127.0.0.1:3000/api/health` = 200, kontenery `polutek-app-1 polutek-db-1 polutek-redis-1 polutek-srh-1` oraz `polutek-encoder-1` i `polutek-collector-1`, gdy istnieją ich pliki env
+- aplikacja: `http://127.0.0.1:3000/api/health` = 200 (od 2026-12-26 trasa pyta też bazę: gdy baza nie odpowiada, zwraca 503), kontenery `polutek-app-1 polutek-db-1 polutek-redis-1 polutek-srh-1` oraz `polutek-encoder-1` i `polutek-collector-1`, gdy istnieją ich pliki env
   (kontenera `polutek-admin-1` nie sprawdza), publiczne `https://www.pawelperfect.com/api/health` = 200;
 - PP Support: cztery kontenery i `http://127.0.0.1:3010/api` = 200;
 - zadania: nieudane jednostki `polutek-cron@*` i `serwerek-*`, wiek ostatniej kopii (< 26 h) i testu odtworzenia (< 8 dni), plik `/run/reboot-required` (mail najwyżej raz w tygodniu);

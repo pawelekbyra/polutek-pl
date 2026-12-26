@@ -1153,5 +1153,7 @@
   "Currency": "Währung",
   "Send tip": "Trinkgeld senden",
   "Check the tip amount.": "Prüfe den Trinkgeldbetrag.",
-  "Tips will open when sales start.": "Trinkgeld startet mit dem Verkaufsstart."
+  "Tips will open when sales start.": "Trinkgeld startet mit dem Verkaufsstart.",
+  "Open this page in Safari or Chrome": "Öffnen Sie die Seite in Safari oder Chrome",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "Im Browser dieser App funktioniert die Google-Anmeldung möglicherweise nicht. Kopieren Sie den Link und öffnen Sie ihn in einem normalen Browser oder verwenden Sie Ihre E-Mail-Adresse."
 }

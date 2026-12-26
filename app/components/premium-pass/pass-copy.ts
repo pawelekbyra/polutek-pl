@@ -26,8 +26,8 @@ export function sellerName(tx: Tx): string {
   return isSellerComplete(PATRON_SELLER) ? PATRON_SELLER.name : tx("{0} (dane demo)", "{0} (demo data)", PATRON_SELLER.name);
 }
 
-/** The one contact address of the patron zone (owner decision 2026-10-21; address unified with LEGAL_CONTACT_EMAIL; support@polutek.com since 2026-12-20, the mailbox must exist before the text goes live). */
-export const PATRON_SUPPORT_EMAIL = "support@polutek.com";
+/** The one contact address of the patron zone (owner decision 2026-10-21; address unified with LEGAL_CONTACT_EMAIL; support@pawelperfect.com until polutek.com, and its mailbox, are ours). */
+export const PATRON_SUPPORT_EMAIL = "support@pawelperfect.com";
 
 export function sellerLine(tx: Tx): string {
   return tx("Sprzedawca: {0}", "Seller: {0}", sellerName(tx));

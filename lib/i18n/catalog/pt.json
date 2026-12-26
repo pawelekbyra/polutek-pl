@@ -1153,5 +1153,7 @@
   "Currency": "Moeda",
   "Send tip": "Enviar gorjeta",
   "Check the tip amount.": "Confira o valor da gorjeta.",
-  "Tips will open when sales start.": "As gorjetas abrem com o início das vendas."
+  "Tips will open when sales start.": "As gorjetas abrem com o início das vendas.",
+  "Open this page in Safari or Chrome": "Abra a página no Safari ou no Chrome",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "O login com o Google pode não funcionar no navegador deste aplicativo. Copie o link e abra em um navegador comum ou use seu e-mail."
 }

@@ -34,7 +34,7 @@ export type ActivityRows = {
 export interface OverviewRepository {
   revenue(w: Window): Promise<RevenueRow[]>;
   createdAt(model: "user" | "comment" | "report" | "view", w: Window): Promise<Date[]>;
-  moderation(): Promise<{ pendingReports: number; oldestPendingReportAt: Date | null; heldComments: number }>;
+  moderation(): Promise<{ pendingReports: number; oldestPendingReportAt: Date | null; heldComments: number; contentReports: number }>;
   encodeJobs(since: Date): Promise<EncodeJobRow[]>;
   latestSuccessByVideo(videoIds: string[]): Promise<Map<string, Date>>;
   payments(now: Date, pendingOlderThan: Date): Promise<{ disputed: number; stalePending: number }>;
@@ -83,12 +83,13 @@ export class PrismaOverviewRepository implements OverviewRepository {
   }
 
   async moderation() {
-    const [pendingReports, oldest, heldComments] = await Promise.all([
+    const [pendingReports, oldest, heldComments, contentReports] = await Promise.all([
       this.db.commentReport.count({ where: { status: "PENDING" } }),
       this.db.commentReport.findFirst({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
       this.db.comment.count({ where: { status: "HELD_FOR_REVIEW" } }),
+      this.db.contentReport.count({ where: { status: "PENDING" } }),
     ]);
-    return { pendingReports, oldestPendingReportAt: oldest?.createdAt ?? null, heldComments };
+    return { pendingReports, oldestPendingReportAt: oldest?.createdAt ?? null, heldComments, contentReports };
   }
 
   encodeJobs(since: Date) {

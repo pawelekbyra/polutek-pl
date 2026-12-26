@@ -16,7 +16,7 @@ export type { EmailLanguage } from "./application/send-transactional-email.use-c
 export { sendPurchaseConfirmationEmail, buildPurchaseConfirmationEmail } from "./application/send-purchase-confirmation-email";
 export type { PurchaseConfirmationEmailInput } from "./application/send-purchase-confirmation-email";
 export { sendOperatorEmail } from "./application/send-operator-email";
-export { notifyOwnerOfNewUser } from "./application/notify-new-user";
+export { notifyOwnerOfNewUser, newUserNotificationRecipient } from "./application/notify-new-user";
 export { handleResendWebhook } from "./application/handle-resend-webhook.use-case";
 export { verifyResendWebhook } from "./infrastructure/resend-webhook-verifier";
 export { checkBasicAuth, normalizePostmarkEvent } from "./infrastructure/postmark-webhook";

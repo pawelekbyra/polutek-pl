@@ -52,7 +52,7 @@ function repo(over: Partial<OverviewRepository> = {}): OverviewRepository {
           ]
         : [{ createdAt: w.from, amountMinor: 1000, refundedAmountMinor: 0, currency: "PLN" }],
     createdAt: async (model, w) => (model === "user" && w.to.getTime() === NOW.getTime() ? [ago(10 * MIN), ago(70 * MIN)] : []),
-    moderation: async () => ({ pendingReports: 2, oldestPendingReportAt: ago(120 * MIN), heldComments: 1 }),
+    moderation: async () => ({ pendingReports: 2, oldestPendingReportAt: ago(120 * MIN), heldComments: 1, contentReports: 4 }),
     encodeJobs: async () => [],
     latestSuccessByVideo: async () => new Map(),
     payments: async () => ({ disputed: 0, stalePending: 0 }),
@@ -107,7 +107,7 @@ describe("getTodayOverview", () => {
 });
 
 describe("triage (Wymaga uwagi)", () => {
-  const base = { now: NOW, moderation: { pendingReports: 0, oldestPendingReportAt: null, heldComments: 0 }, jobs: [] as EncodeJobRow[], latestSuccess: new Map<string, Date>(), payments: { disputed: 0, stalePending: 0 }, stripe: { failed: 0, stuck: 0 }, broadcasts: { failed: 0 }, oldPanel: (p: string) => p };
+  const base = { now: NOW, moderation: { pendingReports: 0, oldestPendingReportAt: null, heldComments: 0, contentReports: 0 }, jobs: [] as EncodeJobRow[], latestSuccess: new Map<string, Date>(), payments: { disputed: 0, stalePending: 0 }, stripe: { failed: 0, stuck: 0 }, broadcasts: { failed: 0 }, oldPanel: (p: string) => p };
 
   it("is empty when nothing waits", () => {
     expect(buildTriage(base)).toEqual([]);
@@ -118,9 +118,9 @@ describe("triage (Wymaga uwagi)", () => {
       ...base,
       payments: { disputed: 1, stalePending: 0 },
       jobs: [job({ id: "f", status: "FAILED", finishedAt: ago(60 * MIN), failureReason: "OOM" })],
-      moderation: { pendingReports: 3, oldestPendingReportAt: ago(10 * MIN), heldComments: 0 },
+      moderation: { pendingReports: 3, oldestPendingReportAt: ago(10 * MIN), heldComments: 0, contentReports: 1 },
     });
-    expect(items.map((i) => i.id)).toEqual(["disputes", "encode-f", "moderation"]);
+    expect(items.map((i) => i.id)).toEqual(["disputes", "encode-f", "content-reports", "moderation"]);
     expect(items[1]).toMatchObject({ kind: "crit", detail: expect.stringContaining("OOM") });
   });
 
@@ -148,7 +148,7 @@ describe("system overview and shell status", () => {
     const d = deps(repo({ stripeEvents: async () => ({ failed: 2, stuck: 0, lastAt: ago(MIN) }) }));
     const { nav, health } = await getShellStatus(d);
     expect(health.kind).toBe("crit");
-    expect(nav).toMatchObject({ moderation: 3, systemAlerts: 1, systemKind: "crit" });
+    expect(nav).toMatchObject({ moderation: 3, contentReports: 4, systemAlerts: 1, systemKind: "crit" });
     expect(health.checks.find((c) => c.id === "www")).toMatchObject({ kind: "info" });
   });
 

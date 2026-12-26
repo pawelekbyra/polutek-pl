@@ -160,4 +160,4 @@ export type SystemOverview = {
   factsAsOf: string;
 };
 
-export type NavCounts = { moderation: number; contentErrors: number; systemAlerts: number; systemKind: StateKind };
+export type NavCounts = { moderation: number; contentReports: number; contentErrors: number; systemAlerts: number; systemKind: StateKind };

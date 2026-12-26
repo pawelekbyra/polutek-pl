@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const ctx = createAppContext({ requestId: requestId || undefined, actor });
     const result = await checkHealth(ctx, token);
 
-    return handleApiResponse(result);
+    return handleApiResponse(result, result.ok ? 200 : 503);
   } catch (error) {
     scopedLogger.error("[HEALTH_CHECK_ERROR]", error);
     return handleApiError(error);

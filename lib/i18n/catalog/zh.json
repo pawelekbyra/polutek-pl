@@ -1153,5 +1153,7 @@
   "Currency": "货币",
   "Send tip": "发送小费",
   "Check the tip amount.": "请检查小费金额。",
-  "Tips will open when sales start.": "小费功能将随销售启动一同开放。"
+  "Tips will open when sales start.": "小费功能将随销售启动一同开放。",
+  "Open this page in Safari or Chrome": "请在 Safari 或 Chrome 中打开此页面",
+  "Google sign-in may not work in this app's browser. Copy the link and open it in a regular browser, or use your email address.": "在此应用的内置浏览器中，Google 登录可能无法使用。请复制链接并在普通浏览器中打开，或使用电子邮箱。"
 }
