@@ -44,8 +44,9 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* the owner's padlock and layout (2026-12-26): the padlock is centred between the top and the bar, which starts at 68 (14 high) */}
-        <image data-part="padlock" href="/premium-padlock-v2.webp" x={(WIDTH - 34.4) / 2} y={11.5} width="34.4" height="45" preserveAspectRatio="xMidYMid meet" />
+        {/* the owner's padlock and layout (2026-12-26): the padlock is centred between the top and the bar, which starts at 68 (14 high).
+            The drawing leans 6 degrees to the left; it is turned upright here (owner, same day) and nudged so its outline is centred */}
+        <image data-part="padlock" href="/premium-padlock-v2.webp" x={(WIDTH - 34.4) / 2} y={11.5} width="34.4" height="45" preserveAspectRatio="xMidYMid meet" transform={`translate(0.8 0.5) rotate(6 ${WIDTH / 2} 34)`} />
         <rect x="-2" y="68" width={WIDTH + 4} height="16" fill="#050505" />
         <text x={WIDTH / 2} y="78.6" textAnchor="middle" fill="#fccf03" fontSize="10" fontWeight="900" textLength="59" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-geist-sans, system-ui, sans-serif)" }}>
           PREMIUM
