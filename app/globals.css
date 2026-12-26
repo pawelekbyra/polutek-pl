@@ -1366,10 +1366,10 @@
     overflow: visible !important;
     /* An absolute child is placed from the padding box; with no border the 5 px inset is measured from the avatar edge. */
     border-width: 0 !important;
-    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -0.6px -0.6px 2.5px 5px rgba(37, 99, 235, 0.75), 0.6px 1px 3px 5px rgba(37, 99, 235, 0.95);
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -0.75px -0.75px 3.1px 5px rgba(37, 99, 235, 0.75), 0.75px 1.25px 3.75px 5px rgba(37, 99, 235, 0.95);
   }
   .role-ring-author.role-ring-author-lg {
-    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -2px -2px 8px 5px rgba(37, 99, 235, 0.75), 2px 3px 9px 5px rgba(37, 99, 235, 0.95);
+    box-shadow: 0 0 0 2px var(--chan-card, #ffffff), -2.5px -2.5px 10px 5px rgba(37, 99, 235, 0.75), 2.5px 3.75px 11.25px 5px rgba(37, 99, 235, 0.95);
   }
   .role-ring-author > *,
   .role-ring-author > div > img {

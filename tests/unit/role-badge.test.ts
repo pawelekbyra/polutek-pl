@@ -39,8 +39,8 @@ describe("shared role rule (comments and top bar)", () => {
     const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     const rule = css.match(/\.role-ring-author\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("0 0 0 2px var(--chan-card, #ffffff)");
-    expect(rule).toContain("0.6px 1px 3px 5px rgba(37, 99, 235, 0.95)");
-    expect(css.match(/\.role-ring-author-lg\s*\{([^}]*)\}/)?.[1]).toContain("2px 3px 9px 5px rgba(37, 99, 235, 0.95)");
+    expect(rule).toContain("0.75px 1.25px 3.75px 5px rgba(37, 99, 235, 0.95)");
+    expect(css.match(/\.role-ring-author-lg\s*\{([^}]*)\}/)?.[1]).toContain("2.5px 3.75px 11.25px 5px rgba(37, 99, 235, 0.95)");
     expect(rule).toContain("overflow: visible !important");
     expect(rule).toContain("border-width: 0 !important");
     const ring = css.match(/\.role-ring-author::before\s*\{([^}]*)\}/)?.[1] ?? "";
