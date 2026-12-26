@@ -44,10 +44,10 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* the owner's padlock and layout (2026-12-26): the padlock ends at 60, the bar starts at 64 */}
-        <image data-part="padlock" href="/premium-padlock-v2.webp" x={(WIDTH - 42.8) / 2} y={4} width="42.8" height="56" preserveAspectRatio="xMidYMid meet" />
-        <rect x="-2" y="64" width={WIDTH + 4} height="20" fill="#050505" />
-        <text x={WIDTH / 2} y="77.2" textAnchor="middle" fill="#fccf03" fontSize="11.5" fontWeight="900" textLength="68" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-geist-sans, system-ui, sans-serif)" }}>
+        {/* the owner's padlock and layout (2026-12-26): the padlock ends at 64, the bar (14 high) starts at 68 */}
+        <image data-part="padlock" href="/premium-padlock-v2.webp" x={(WIDTH - 45.9) / 2} y={4} width="45.9" height="60" preserveAspectRatio="xMidYMid meet" />
+        <rect x="-2" y="68" width={WIDTH + 4} height="16" fill="#050505" />
+        <text x={WIDTH / 2} y="78.6" textAnchor="middle" fill="#fccf03" fontSize="10" fontWeight="900" textLength="59" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-geist-sans, system-ui, sans-serif)" }}>
           PREMIUM
         </text>
       </svg>
