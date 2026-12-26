@@ -1,14 +1,13 @@
 "use client";
 // patron zone (docs/architecture/patron-zone.md): the thumbnail of a Premium video (or Premium premiere) for a
-// signed-in viewer without Premium. A whole brick wall with the owner's yellow hand-drawn padlock (public/premium-padlock.webp), no words: the PREMIUM plate on the tile
-// says the rest. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
+// signed-in viewer without Premium. A whole brick wall with the owner's yellow padlock (public/premium-padlock-v2.webp) and
+// a black PREMIUM bar along the bottom. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
 import React from "react";
 import { useLanguage } from "./LanguageContext";
 import { PlayerStateFrame } from "./PlayerStateFrame";
 
 // The whole wall is one drawing, so it scales with the tile. Units are the pixels of the 145x82 desktop tile. The rows
-// sit 8 units below the middle, so that no joint runs along the bottom edge of the PREMIUM plate (it looked like a
-// thicker outline); the row behind the shackle has no upright joint in the middle.
+// sit 8 units below the middle.
 const WIDTH = 145;
 const HEIGHT = 82;
 const BRICK = { w: 29, h: 14.25 };
@@ -45,8 +44,12 @@ export function PremiumWallTile() {
       >
         <rect width={WIDTH} height={HEIGHT} fill="#fff" />
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
-        {/* the owner's yellow hand-drawn padlock (2026-12-19), 46 units high, its top at 27 so it stays clear of the PREMIUM plate (about 84 x 20 px in the corner) */}
-        <image data-part="padlock" href="/premium-padlock.webp" x={WIDTH / 2 - 18.15} y={27} width="36.3" height="46" preserveAspectRatio="xMidYMid meet" />
+        {/* the owner's padlock and layout (2026-12-26): the padlock ends at 64, the bar (14 high) starts at 68 */}
+        <image data-part="padlock" href="/premium-padlock-v2.webp" x={(WIDTH - 45.9) / 2} y={4} width="45.9" height="60" preserveAspectRatio="xMidYMid meet" />
+        <rect x="-2" y="68" width={WIDTH + 4} height="16" fill="#050505" />
+        <text x={WIDTH / 2} y="78.6" textAnchor="middle" fill="#fccf03" fontSize="10" fontWeight="900" textLength="59" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-geist-sans, system-ui, sans-serif)" }}>
+          PREMIUM
+        </text>
       </svg>
     </PlayerStateFrame>
   );
