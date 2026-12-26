@@ -477,7 +477,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
 
       <div
         className={cn(
-          "flex flex-col gap-4 pt-2 transition-opacity duration-200 motion-reduce:transition-none",
+          "flex flex-col gap-3.5 pt-2 transition-opacity duration-200 motion-reduce:transition-none",
           // The previous video's (or sort order's) list, kept while the new one loads: dimmed
           // and inert, never a skeleton.
           isPlaceholderData && "pointer-events-none opacity-50",

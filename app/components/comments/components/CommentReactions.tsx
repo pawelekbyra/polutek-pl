@@ -41,9 +41,9 @@ export function CommentReactions({ commentId, likesCount, viewerReaction, disabl
         className={cn("group", buttonClassName, stateClassName(isLiked))}
       >
         <LikePop active={isLiked}>
-          <NajsIcon name="like" className="h-4 w-4" stroke={isLiked ? "var(--chan-blue)" : "currentColor"} />
+          <NajsIcon name="like" className="h-3.5 w-3.5" stroke={isLiked ? "var(--chan-blue)" : "currentColor"} />
         </LikePop>
-        <AnimatedCount value={likesCount || 0} className="font-semibold text-[12px] leading-none" />
+        <AnimatedCount value={likesCount || 0} className="font-semibold text-[11px] leading-none" />
       </button>
 
       <button
@@ -54,7 +54,7 @@ export function CommentReactions({ commentId, likesCount, viewerReaction, disabl
         aria-pressed={isDisliked}
         className={cn(buttonClassName, stateClassName(isDisliked))}
       >
-        <NajsIcon name="dislike" className="h-4 w-4" stroke={isDisliked ? "var(--chan-blue)" : "currentColor"} />
+        <NajsIcon name="dislike" className="h-3.5 w-3.5" stroke={isDisliked ? "var(--chan-blue)" : "currentColor"} />
       </button>
     </div>
   );

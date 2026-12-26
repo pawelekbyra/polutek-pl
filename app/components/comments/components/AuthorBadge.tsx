@@ -18,10 +18,10 @@ const TONE: Record<CommentBadgeKind, string> = {
 
 export function AuthorBadge({ kind, language }: { kind: CommentBadgeKind; language: Locale }) {
   const tx = useOptionalTx(language);
-  // Sentence case on purpose: the pill hangs under a 44 px avatar and must stay narrower than the avatar
-  // plus the 12 px gap to the text, also for "Créateur" / "Creatore"; capitals would be about 20% wider.
+  // Sentence case on purpose: the pill hangs under a 38 px avatar and must stay narrower than the avatar
+  // plus the 10 px gap to the text, also for "Créateur" / "Creatore"; capitals would be about 20% wider.
   const className = cn(
-    "inline-flex h-[17px] shrink-0 items-center justify-center whitespace-nowrap rounded-[5px] px-1.5 text-[10.5px] font-bold leading-none",
+    "inline-flex h-[15px] shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] px-[5px] text-[9px] font-bold leading-none",
     TONE[kind],
   );
   if (kind === "VIP") {
