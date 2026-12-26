@@ -45,7 +45,7 @@ describe("shared role rule (comments and top bar)", () => {
     const ring = css.match(/\.role-ring-author::before\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(ring).toContain("inset: -5px");
     expect(ring).toContain("linear-gradient(135deg, #050505, #2b2f38)");
-    expect(ring).toContain("-webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px)");
+    expect(ring).toContain("-webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3.5px)");
     expect(rule + ring).not.toContain("color-mix");
   });
 

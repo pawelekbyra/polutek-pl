@@ -1352,7 +1352,7 @@
 /* Creator avatar ring (lib/role-badge.ts, ROLE_RING_COLOR.AUTHOR), owner's choice 2026-12-26: from the avatar outwards a
    2 px gap in the card colour, a 3 px near-black ring (135deg, #050505 -> #2b2f38), and a glow in the blue of the
    Subscribe button (#2563eb). A gradient cannot be a box-shadow, so the ring is a ::before disc 5 px larger than the
-   avatar, cut to a 3 px band by a radial mask; the gap and the glow are the element's own box-shadow. Nothing here changes
+   avatar, cut to a 3 px band by a radial mask (its inner edge fades over 1 px, a hard stop looks jagged); the gap and the glow are the element's own box-shadow. Nothing here changes
    the box size (pseudo-element is absolute, shadows take no space), so no layout shift. The avatar elements clip their
    image with overflow-hidden, which would also clip the ring, so it is lifted here and the images round themselves.
    Plain hex / rgba() and -webkit-mask: works on iOS 15 and older (no color-mix); without mask support the band is a
@@ -1386,8 +1386,8 @@
     border-radius: 9999px;
     pointer-events: none;
     background-image: linear-gradient(135deg, #050505, #2b2f38);
-    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-    mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
   }
   @supports (-webkit-mask-image: none) or (mask-image: none) {
     .role-ring-author::before {
@@ -1396,7 +1396,7 @@
   }
   /* The owner's sunglasses photo only (matched by its version, so a new photo is shown as it is): enlarged until the
      glasses end 0.7 px before the ring. They reach 46.56% of the picture's width from its centre, hence the width; the clip
-     ends under the ring. The replacement file is the same picture with a soft shadow under the glasses. */
+     ends under the ring. The replacement file is the same glasses as a vector, sharp at every size. */
   .role-ring-author img[src$="?v=1797801611154"] {
     position: absolute !important;
     inset: auto !important;
@@ -1408,7 +1408,7 @@
     transform: translate(-50%, -50%);
     border-radius: 0;
     clip-path: circle(calc(46.56% + 1.7px));
-    content: url("/creator-avatar-glasses.webp");
+    content: url("/creator-avatar-glasses.svg");
   }
 }
 

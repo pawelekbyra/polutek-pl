@@ -25,9 +25,9 @@
     0 4px 12px rgba(23, 23, 23, 0.08);
 }
 
-/* The avatar glow takes up part of the gap, so the channel name stands 3px further away. */
+/* The avatar glow takes up part of the gap, so the channel name stands 1px further away. */
 .creatorStrip > a + div {
-  margin-left: 3px;
+  margin-left: 1px;
 }
 
 .actionRail {
