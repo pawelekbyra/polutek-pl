@@ -11,14 +11,14 @@ import { PremiumWallTile } from "@/app/components/PremiumWallTile";
 describe("PremiumWallTile", () => {
   afterEach(cleanup);
 
-  it("one padlock, no words and no picture", () => {
+  it("one padlock, the PREMIUM bar and no picture", () => {
     render(<PremiumWallTile />);
     const wall = screen.getByTestId("premium-wall");
     expect(wall.getAttribute("aria-label")).toBe("Film w Strefie Premium");
     expect(wall.querySelectorAll('[data-part="padlock"]')).toHaveLength(1);
-    expect(wall.textContent).toBe("");
+    expect(wall.textContent).toBe("PREMIUM");
     // the only picture is the padlock itself, never the video's thumbnail
     expect(wall.querySelectorAll("image, img")).toHaveLength(1);
-    expect(wall.querySelector("image")?.getAttribute("href")).toBe("/premium-padlock.webp");
+    expect(wall.querySelector("image")?.getAttribute("href")).toBe("/premium-padlock-v2.webp");
   });
 });
