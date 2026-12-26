@@ -53,9 +53,8 @@ interface CommentItemProps {
 }
 
 
-/** Avatar sizes: replies are visibly subordinate to their parent. */
+/** A reply looks exactly like a comment; only the thread's indent sets it apart (owner decision 2026-12-26). */
 const AVATAR_SIZE = 44;
-const REPLY_AVATAR_SIZE = 24;
 /**
  * The avatar column starts lower than the row: the visible top of the avatar (its 2 px ring + 2 px offset reach 4 px above
  * the image) lines up with the top of the nick's capital letters. The 18 px name line puts the cap height 4.5 px below
@@ -210,14 +209,13 @@ function CommentItemComponent({
     : "";
   const menuItemClassName =
     "min-h-10 gap-2 rounded-xl px-3 py-2 text-sm text-[var(--chan-ink)] focus:bg-[var(--chan-surface)] focus:text-[var(--chan-ink)]";
-  const avatarSize = isReply ? REPLY_AVATAR_SIZE : AVATAR_SIZE;
 
   // Layout (one source of spacing, no vertical padding on the item itself; the list's gap owns
-  // the space between comments): avatar 44 px (replies 24 px) + 12 px gap, name line 18 px,
+  // the space between comments): avatar 44 px + 12 px gap, name line 18 px,
   // 2 px to the text (14/20), then the actions, whose like icon lines up with the text edge.
-  // Actions of a top-level comment sit on the badge's line for one AND two lines of text (owner decision 2026-12-26):
+  // The actions sit on the badge's line for one AND two lines of text (owner decision 2026-12-26):
   // the text always reserves two lines, and the 32 px row is pulled up 4.6 px so its middle (71.4 px) is the badge's
-  // middle. From the third line on, the actions simply follow the text. Replies (24 px avatar) keep the 4 px gap.
+  // middle. From the third line on, the actions simply follow the text.
   return (
     <div
       id={`comment-${comment.id}`}
@@ -232,8 +230,8 @@ function CommentItemComponent({
       {/* Badges live under the avatar (never next to the name). The column is exactly as wide as the avatar and the pill
           hangs centred from a zero-width slot, so it never changes the column width or the text alignment; the slot only
           reserves its own height under the avatar. */}
-      <div className="relative z-[5] shrink-0" style={{ width: avatarSize, marginTop: AVATAR_COLUMN_NUDGE }}>
-        <div className="relative" style={{ width: avatarSize, height: avatarSize }}>
+      <div className="relative z-[5] shrink-0" style={{ width: AVATAR_SIZE, marginTop: AVATAR_COLUMN_NUDGE }}>
+        <div className="relative" style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>
         {canOpenProfile ? (
           <button
             type="button"
@@ -246,7 +244,7 @@ function CommentItemComponent({
             <SafeAvatar
               src={avatarSrc}
               alt={comment.author?.displayName || "Avatar"}
-              size={avatarSize}
+              size={AVATAR_SIZE}
               className={cn("border border-[var(--chan-line)]", avatarRing)}
             />
           </button>
@@ -254,15 +252,15 @@ function CommentItemComponent({
           <SafeAvatar
             src={avatarSrc}
             alt={comment.author?.displayName || "Avatar"}
-            size={avatarSize}
+            size={AVATAR_SIZE}
             className={cn("border border-[var(--chan-line)]", avatarRing)}
           />
         )}
         </div>
         {authorBadge && (
-          <div className="relative mt-1.5 flex justify-center" style={{ width: avatarSize, height: isReply ? 15 : 17 }}>
+          <div className="relative mt-1.5 flex justify-center" style={{ width: AVATAR_SIZE, height: 17 }}>
             <div className="absolute top-0 left-1/2 -translate-x-1/2">
-              <AuthorBadge kind={authorBadge} language={language} size={isReply ? "sm" : "md"} />
+              <AuthorBadge kind={authorBadge} language={language} />
             </div>
           </div>
         )}
@@ -417,10 +415,7 @@ function CommentItemComponent({
         ) : (
           <p
             {...longPress}
-            className={cn(
-              "mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]",
-              !isReply && "min-h-10",
-            )}
+            className="mt-0.5 min-h-10 whitespace-pre-wrap break-words text-[14px] leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
           >
             {comment.text}
           </p>
@@ -452,7 +447,7 @@ function CommentItemComponent({
         />
 
         {/* -ml-2 cancels the buttons' own padding so the like icon lines up with the text. */}
-        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isReply || isEditing ? "mt-1" : "-mt-[4.6px]")}>
+        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.6px]")}>
           <CommentReactions
             commentId={comment.id}
             likesCount={comment.likesCount}
