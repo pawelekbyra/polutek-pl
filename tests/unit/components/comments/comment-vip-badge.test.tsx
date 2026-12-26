@@ -64,7 +64,7 @@ describe('comment badges under the avatar', () => {
   it('the creator pill sits in the avatar column, not next to the name', () => {
     renderItem(commentBy(['ADMIN', 'AUTHOR']));
     const pill = screen.getByText('Twórca');
-    const avatarColumn = pill.closest('[style*="height: 16px"]')!.parentElement as HTMLElement;
+    const avatarColumn = pill.closest('[data-badge-slot]')!.parentElement as HTMLElement;
     expect(avatarColumn).toContainElement(screen.getByAltText('Jurek'));
     const nameLine = screen.getByText('Jurek').parentElement as HTMLElement;
     expect(avatarColumn).toContainElement(pill);
@@ -108,7 +108,7 @@ describe('comment badges under the avatar', () => {
   it('VIP is under the avatar', () => {
     renderItem(commentBy(['VIP']));
     const avatar = screen.getByAltText('Jurek');
-    const column = screen.getByText('VIP').closest('[style*="height: 16px"]')!.parentElement as HTMLElement;
+    const column = screen.getByText('VIP').closest('[data-badge-slot]')!.parentElement as HTMLElement;
     expect(column).toContainElement(avatar);
   });
 
@@ -164,8 +164,8 @@ describe('comment badges under the avatar', () => {
     renderItem(commentBy(['VIP']));
     const pill = screen.getByText('VIP');
     const slot = pill.parentElement!.parentElement as HTMLElement;
-    expect(slot.style.width).toBe('41px');
-    expect(slot.style.height).toBe('16px');
+    expect(slot.className).toContain('w-[41px]');
+    expect(slot.className).toContain('lg:w-11');
     expect(pill.parentElement!.className).toContain('absolute');
   });
 
