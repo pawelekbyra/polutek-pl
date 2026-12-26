@@ -40,15 +40,15 @@ function RolePill({ role }: { role: RoleBadgeKind }) {
   const base = "mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border px-2 text-[12px] font-bold leading-none whitespace-nowrap";
   if (role === "VIP") {
     return (
-      <span data-role-pill="VIP" className={cn(base, "border-[var(--chan-amber-bright)] bg-[var(--cm-amber-14)] text-[var(--chan-amber-ink)]")}>
-        <Star className="h-3.5 w-3.5 shrink-0 fill-[var(--chan-amber)] text-[var(--chan-amber-strong)]" strokeWidth={1.8} aria-hidden="true" />
+      <span data-role-pill="VIP" className={cn(base, "border-transparent bg-[var(--chan-amber-bright)] text-[#14110a]")}>
+        <Star className="h-3.5 w-3.5 shrink-0 fill-current" strokeWidth={1.8} aria-hidden="true" />
         VIP · Premium
       </span>
     );
   }
   if (role === "AUTHOR") {
     return (
-      <span data-role-pill="AUTHOR" className={cn(base, "border-transparent bg-[var(--cm-blue-14)] text-[var(--chan-blue)]")}>
+      <span data-role-pill="AUTHOR" className={cn(base, "border-transparent bg-[linear-gradient(135deg,#050505,#2b2f38)] text-white")}>
         {tx("Twórca", "Creator")}
       </span>
     );

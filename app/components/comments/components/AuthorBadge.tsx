@@ -5,15 +5,15 @@ import type { Locale } from "@/lib/i18n/routing";
 import { useOptionalTx } from "@/lib/i18n/language-context";
 
 /**
- * Small pill under the author's avatar. One shared shape (size, padding, radius, weight, translucent 14% tint, no border or
- * ring) and three colour variants, so the two can never drift apart: "AUTHOR" (the video's creator) is blue, "VIP" (an active
- * paid patron-zone access) is the same pill in amber with dark amber ink, "BASE" ("Normik", everyone else) in grey. "VIP" is the same word in every language, so only
+ * Small pill under the author's avatar. One shared shape (size, padding, radius, weight, no border or
+ * ring) and three colour variants, so the two can never drift apart: "AUTHOR" (the video's creator) is white on near-black, "VIP" (an active
+ * paid patron-zone access) near-black on gold: both take the colour of their avatar ring; "BASE" ("Normik", everyone else) is a quiet grey tint. "VIP" is the same word in every language, so only
  * its accessible name is translated. `size="sm"` is for replies, whose avatar is 24 px: the pill stays narrow enough not to
  * touch the text.
  */
 const TONE: Record<CommentBadgeKind, string> = {
-  AUTHOR: "bg-[var(--cm-blue-14)] text-[var(--chan-blue)]",
-  VIP: "bg-[var(--cm-amber-14)] text-[var(--chan-amber-ink)]",
+  AUTHOR: "bg-[linear-gradient(135deg,#050505,#2b2f38)] text-white",
+  VIP: "bg-[var(--chan-amber-bright)] text-[#14110a]",
   BASE: "bg-[var(--cm-gray-14)] text-[var(--chan-muted-2)]",
 };
 
