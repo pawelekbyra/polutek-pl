@@ -1,6 +1,6 @@
 {
- "/wall-login-en.png": "/wall-login-en.png",
- "/wall-text-en.png": "/wall-text-en.png",
+ "/wall-login-en.png": "/wall-login-zh.png",
+ "/wall-text-en.png": "/wall-text-zh.png",
  "A passkey lets you sign in with your fingerprint, face or device PIN, with no password and no app code. The private key never leaves your device.": "通行密钥让你用指纹、面容或设备 PIN 码登录，无需密码，也无需应用验证码。私钥不会离开你的设备。",
  "A tip is voluntary and unlocks nothing.": "打赏是自愿的，不会解锁任何内容。",
  "Access error.": "访问出错。",
@@ -516,7 +516,7 @@
  "systems check…": "系统自检中…",
  "the {0} and the {1}.": "{0}和{1}。",
  "thrust trim +2.4%": "推力微调 +2.4%",
- "translate(-6.7%, 1%)": "translate(-6.7%, 1%)",
+ "translate(-6.7%, 1%)": "translate(-2.9%, 1.4%)",
  "{0} channel": "{0} 频道",
  "{0} video channel": "{0} 视频频道",
  "Using Outlook, Hotmail or Live? Microsoft often sends mail from new sites straight to the Junk folder. Check there and click “Not junk”.": "您使用 Outlook、Hotmail 或 Live 吗？微软经常把新网站的邮件直接放进垃圾邮件文件夹。请到那里查看，并点击“不是垃圾邮件”。",

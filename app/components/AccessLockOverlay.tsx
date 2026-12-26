@@ -133,7 +133,7 @@ export function AccessLockOverlay({ state, variant, premiereAt }: AccessLockOver
             alt=""
             className={styles.compactLoginImage}
             // The lettering sits off-centre inside the PNG (measured: PL centre at 52.1% / 49%,
-            // EN at 56.7% / 49%), so nudge the image to put the words in the middle of the tile.
+            // EN at 56.7% / 49%, the other languages at 52.9% / 48.6%, set in their catalogs), so nudge the image to put the words in the middle of the tile.
             style={{ transform: tx("translate(-2.1%, 1%)", "translate(-6.7%, 1%)") }}
             draggable={false}
           />

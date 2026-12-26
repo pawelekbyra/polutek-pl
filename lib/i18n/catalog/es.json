@@ -1,6 +1,6 @@
 {
- "/wall-login-en.png": "/wall-login-en.png",
- "/wall-text-en.png": "/wall-text-en.png",
+ "/wall-login-en.png": "/wall-login-es.png",
+ "/wall-text-en.png": "/wall-text-es.png",
  "A passkey lets you sign in with your fingerprint, face or device PIN, with no password and no app code. The private key never leaves your device.": "Una clave de acceso te permite iniciar sesión con tu huella, tu rostro o el PIN del dispositivo, sin contraseña ni código de app. La clave privada nunca sale de tu dispositivo.",
  "A tip is voluntary and unlocks nothing.": "Una propina es voluntaria y no desbloquea nada.",
  "Access error.": "Error de acceso.",
@@ -516,7 +516,7 @@
  "systems check…": "comprobación de sistemas…",
  "the {0} and the {1}.": "los {0} y la {1}.",
  "thrust trim +2.4%": "ajuste de empuje +2.4%",
- "translate(-6.7%, 1%)": "translate(-6.7%, 1%)",
+ "translate(-6.7%, 1%)": "translate(-2.9%, 1.4%)",
  "{0} channel": "Canal de {0}",
  "{0} video channel": "Canal de vídeos de {0}",
  "Using Outlook, Hotmail or Live? Microsoft often sends mail from new sites straight to the Junk folder. Check there and click “Not junk”.": "¿Usas Outlook, Hotmail o Live? Microsoft suele enviar el correo de sitios nuevos directamente a la carpeta de correo no deseado. Revísala y pulsa «No es correo no deseado».",
