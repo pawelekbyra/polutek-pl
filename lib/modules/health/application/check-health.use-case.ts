@@ -1,5 +1,5 @@
 import { AppContext } from "@/lib/modules/shared/app-context";
-import { VideoStatus } from "@prisma/client";
+import { VideoStatus, type PrismaClient } from "@prisma/client";
 import { MediaPolicy } from "@/lib/modules/media";
 import { isHealthTokenValue } from "@/lib/api/health-token";
 import { MainChannelService, MainChannelPolicy, publiclyVisibleChannelWhere } from "@/lib/modules/channel";
@@ -28,7 +28,7 @@ async function pingDatabase(ctx: AppContext): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      (ctx.prisma as any).$queryRaw`SELECT 1`,
+      (ctx.prisma as unknown as Pick<PrismaClient, "$queryRaw">).$queryRaw`SELECT 1`,
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error("database ping timed out")), DB_PING_TIMEOUT_MS);
       }),
