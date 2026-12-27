@@ -55,13 +55,13 @@ interface CommentItemProps {
 
 /** A reply looks exactly like a comment; only the thread's indent sets it apart (owner decision 2026-12-26). */
 const AVATAR_SIZE = 44;
-/** Phones and tablets show everything about 7% smaller than desktop, 41 px avatar included (owner decision 2026-12-26). */
-const AVATAR_BOX = "h-[41px] w-[41px] lg:h-11 lg:w-11";
+/** Phones (below 768px) show everything about 7% smaller than tablets and desktop, 41 px avatar included (owner decision 2026-12-27). */
+const AVATAR_BOX = "h-[41px] w-[41px] md:h-11 md:w-11";
 /**
  * The avatar column starts lower than the row, so the visible top of the avatar (its ring reaches 4 px above the image)
  * lines up with the top of the nick's capital letters. The badge under the avatar goes with it.
  */
-const AVATAR_COLUMN_NUDGE = "mt-[6.75px] lg:mt-[7.5px]";
+const AVATAR_COLUMN_NUDGE = "mt-[6.75px] md:mt-[7.5px]";
 
 function formatCommentAge(date: Date, language: Locale, now: Date) {
   const formatted = formatDistance(date, now, {
@@ -228,7 +228,7 @@ function CommentItemComponent({
       ref={commentRef}
       tabIndex={-1}
       className={cn(
-        "relative flex items-start gap-[11px] rounded-lg lg:gap-3 transition-colors duration-300 motion-reduce:transition-none",
+        "relative flex items-start gap-[11px] rounded-lg md:gap-3 transition-colors duration-300 motion-reduce:transition-none",
         isReply ? "group/reply" : "group/comment",
         isHighlighted && "-mx-2 bg-[var(--chan-blue-soft)]/60 px-2",
       )}
@@ -236,7 +236,7 @@ function CommentItemComponent({
       {/* Badges live under the avatar (never next to the name). The column is exactly as wide as the avatar and the pill
           hangs centred from a zero-width slot, so it never changes the column width or the text alignment; the slot only
           reserves its own height under the avatar. */}
-      <div className={cn("relative z-[5] w-[41px] shrink-0 lg:w-11", AVATAR_COLUMN_NUDGE)}>
+      <div className={cn("relative z-[5] w-[41px] shrink-0 md:w-11", AVATAR_COLUMN_NUDGE)}>
         <div className={cn("relative", AVATAR_BOX)}>
         {canOpenProfile ? (
           <button
@@ -251,7 +251,7 @@ function CommentItemComponent({
               src={avatarSrc}
               alt={comment.author?.displayName || "Avatar"}
               size={AVATAR_SIZE}
-              className={cn("max-lg:!h-[41px] max-lg:!w-[41px] border border-[var(--chan-line)]", avatarRing)}
+              className={cn("max-md:!h-[41px] max-md:!w-[41px] border border-[var(--chan-line)]", avatarRing)}
             />
           </button>
         ) : (
@@ -259,12 +259,12 @@ function CommentItemComponent({
             src={avatarSrc}
             alt={comment.author?.displayName || "Avatar"}
             size={AVATAR_SIZE}
-            className={cn("max-lg:!h-[41px] max-lg:!w-[41px] border border-[var(--chan-line)]", avatarRing)}
+            className={cn("max-md:!h-[41px] max-md:!w-[41px] border border-[var(--chan-line)]", avatarRing)}
           />
         )}
         </div>
         {authorBadge && (
-          <div data-badge-slot="" className="relative mt-[5.5px] flex h-4 w-[41px] justify-center lg:mt-1.5 lg:h-[17px] lg:w-11">
+          <div data-badge-slot="" className="relative mt-[5.5px] flex h-4 w-[41px] justify-center md:mt-1.5 md:h-[17px] md:w-11">
             <div className="absolute top-0 left-1/2 -translate-x-1/2">
               <AuthorBadge kind={authorBadge} language={language} />
             </div>
@@ -280,19 +280,19 @@ function CommentItemComponent({
                 onClick={() => setIsProfileOpen(true)}
                 aria-haspopup="dialog"
                 className={cn(
-                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[13px] font-bold leading-[17px] lg:text-[14px] lg:leading-[18px] text-[var(--chan-ink)] hover:underline",
+                  "-my-1 min-w-0 cursor-pointer truncate rounded-sm py-1 text-left text-[13px] font-bold leading-[17px] md:text-[14px] md:leading-[18px] text-[var(--chan-ink)] hover:underline",
                   profileTriggerRing,
                 )}
               >
                 {profileName}
               </button>
             ) : (
-              <span className="truncate text-[13px] font-bold leading-[17px] lg:text-[14px] lg:leading-[18px] text-[var(--chan-ink)]">
+              <span className="truncate text-[13px] font-bold leading-[17px] md:text-[14px] md:leading-[18px] text-[var(--chan-ink)]">
                 {profileName}
               </span>
             )}
             <time
-              className="shrink-0 whitespace-nowrap text-[11.25px] leading-[17px] lg:text-[12px] lg:leading-[18px] text-[var(--chan-muted)]"
+              className="shrink-0 whitespace-nowrap text-[11.25px] leading-[17px] md:text-[12px] md:leading-[18px] text-[var(--chan-muted)]"
               dateTime={validCreatedAt ? comment.createdAt : undefined}
             >
               {relativeCreatedAt}
@@ -421,7 +421,7 @@ function CommentItemComponent({
         ) : (
           <p
             {...longPress}
-            className="mt-0.5 min-h-[37px] lg:min-h-10 whitespace-pre-wrap break-words text-[13px] leading-[18.5px] lg:text-[14px] lg:leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+            className="mt-0.5 min-h-[37px] md:min-h-10 whitespace-pre-wrap break-words text-[13px] leading-[18.5px] md:text-[14px] md:leading-5 text-[var(--chan-ink)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
           >
             {comment.text}
           </p>
@@ -453,7 +453,7 @@ function CommentItemComponent({
         />
 
         {/* -ml-2 cancels the buttons' own padding so the like icon lines up with the text. */}
-        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.875px] lg:-mt-[5.25px]")}>
+        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.875px] md:-mt-[5.25px]")}>
           <CommentReactions
             commentId={comment.id}
             likesCount={comment.likesCount}
@@ -482,7 +482,7 @@ function CommentItemComponent({
             <button
               type="button"
               onClick={() => userProfile && onReply(comment.id)}
-              className="h-8 rounded-lg px-3 text-[11.5px] lg:text-[12px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
+              className="h-8 rounded-lg px-3 text-[11.5px] md:text-[12px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
             >
               {t.reply || "Odpowiedz"}
             </button>

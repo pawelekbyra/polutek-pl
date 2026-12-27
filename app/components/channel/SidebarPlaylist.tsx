@@ -261,7 +261,7 @@ export function SidebarPlaylist({
               )}
             />
           )}
-          <div className="w-[130px] h-[73px] shrink-0 rounded-[12px] bg-black relative overflow-hidden group/thumb lg:w-[135px] lg:h-[76px] xl:w-[145px] xl:h-[82px]">
+          <div className="w-[130px] h-[73px] shrink-0 rounded-[12px] bg-black relative overflow-hidden group/thumb lg:w-[122px] lg:h-[69px] min-[68.75rem]:w-[135px] min-[68.75rem]:h-[76px] xl:w-[145px] xl:h-[82px]">
               {video.thumbnailUrl && !walled ? (
                 <Image
                   src={video.thumbnailUrl}

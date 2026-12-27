@@ -242,8 +242,9 @@
 }
 
 /* The like and dislike halves share the cluster's width, so it has no empty space at the end. */
-/* Phones: the cluster fills its grid cell (on desktop it keeps its natural width). */
-@media (max-width: 1023px) {
+/* Phones: the cluster fills its grid cell (on tablets and desktop it keeps its natural width: the row is a flex row there,
+   and a full-width cluster would push every button onto its own line). */
+@media (max-width: 639px) {
   .actionRail .actionCluster {
     width: 100%;
   }

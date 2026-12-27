@@ -165,7 +165,7 @@ describe('comment badges under the avatar', () => {
     const pill = screen.getByText('VIP');
     const slot = pill.parentElement!.parentElement as HTMLElement;
     expect(slot.className).toContain('w-[41px]');
-    expect(slot.className).toContain('lg:w-11');
+    expect(slot.className).toContain('md:w-11');
     expect(pill.parentElement!.className).toContain('absolute');
   });
 

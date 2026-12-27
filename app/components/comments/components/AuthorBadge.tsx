@@ -21,7 +21,7 @@ export function AuthorBadge({ kind, language }: { kind: CommentBadgeKind; langua
   // Sentence case on purpose: the pill hangs under a 41 px avatar (44 px on desktop) and must stay narrower than the avatar
   // plus the 11 px gap to the text, also for "Créateur" / "Creatore"; capitals would be about 20% wider.
   const className = cn(
-    "inline-flex h-[16px] shrink-0 items-center justify-center whitespace-nowrap rounded-[5px] px-[5.5px] text-[9.75px] lg:h-[17px] lg:px-1.5 lg:text-[10.5px] font-bold leading-none",
+    "inline-flex h-[16px] shrink-0 items-center justify-center whitespace-nowrap rounded-[5px] px-[5.5px] text-[9.75px] md:h-[17px] md:px-1.5 md:text-[10.5px] font-bold leading-none",
     TONE[kind],
   );
   if (kind === "VIP") {
