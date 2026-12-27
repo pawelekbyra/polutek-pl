@@ -17,3 +17,8 @@ it("under 360px Premium, likes and Share keep one row: Share is an icon, nothing
 it("the Share button keeps its name when only the icon shows", () => {
   expect(readFileSync(join(process.cwd(), "app/components/ShareButton.tsx"), "utf8")).toContain("aria-label={copy.triggerLabel}");
 });
+
+it("the like cluster is full-width only where the row is a grid (phones), so tablets keep the buttons in one row", () => {
+  expect(css).toMatch(/@media \(max-width: 639px\) \{\s*\.actionRail \.actionCluster \{\s*width: 100%;/);
+  expect(css).not.toMatch(/@media \(max-width: 1023px\) \{\s*\.actionRail \.actionCluster/);
+});

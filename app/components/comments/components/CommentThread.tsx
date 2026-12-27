@@ -115,7 +115,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
       />
 
       {hasReplies && (
-        <div className="mt-0.5 pl-[52px] lg:pl-14">
+        <div className="mt-0.5 pl-[52px] md:pl-14">
           <button
             type="button"
             onClick={() => (open ? setOpen(false) : openThread())}
@@ -125,7 +125,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
             onFocus={prepare}
             aria-expanded={open}
             aria-controls={panelId}
-            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] lg:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
+            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] md:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
           >
             {open ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
             {open
@@ -140,7 +140,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
         {/* -mx-2/px-2: room for the highlight of a linked reply, which reaches 8 px past the column. */}
         <div className="-mx-2 px-2">
           {mounted && (replies.length > 0 || canShowMore) && (
-            <div className="flex flex-col gap-3.5 pb-0.5 pl-[52px] pt-2 max-[399px]:pl-[37px] lg:pl-14">
+            <div className="flex flex-col gap-3.5 pb-0.5 pl-[52px] pt-2 max-[399px]:pl-[37px] md:pl-14">
               {replies.map((reply) => (
                 <CommentItem
                   key={reply.id}
@@ -165,7 +165,7 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
                     type="button"
                     onClick={showMore}
                     disabled={isLoadingReplies}
-                    className="-ml-2 inline-flex h-8 items-center gap-2 rounded-full px-2 text-[12px] lg:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+                    className="-ml-2 inline-flex h-8 items-center gap-2 rounded-full px-2 text-[12px] md:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                   >
                     {isLoadingReplies ? (
                       <>
