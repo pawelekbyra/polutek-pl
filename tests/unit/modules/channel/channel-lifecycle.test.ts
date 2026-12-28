@@ -242,6 +242,14 @@ describe("requestChannelDeletion and restoreChannel", () => {
     expect(!notYours.ok && notYours.error.statusCode).toBe(403);
   });
 
+  it("a restore puts back the status from before the deletion, so it never lifts a restriction", async () => {
+    const snapshot = { status: "LIMITED", statusReason: "spam", statusDecisionId: "d-1", statusChangedAt: null, statusChangedById: "admin" };
+    const { ctx, db } = makeCtx(owner, { channelId: "ch-1", channels: [{ id: "ch-1", userId: "u-owner", status: "DELETED", statusReason: "OWNER_DELETED", deleteAfter: new Date(Date.now() + 86_400_000), ownerDeletionSnapshot: snapshot }] });
+    expect((await restoreChannel(ctx, "ch-1")).ok).toBe(true);
+    const data = (db.creator.update.mock.calls[0] as unknown as [{ data: Row }])[0].data;
+    expect(data).toMatchObject({ status: "LIMITED", statusReason: "spam", statusDecisionId: "d-1", deletedAt: null });
+  });
+
   it("a channel that is not deleted cannot be restored", async () => {
     const { ctx } = makeCtx(owner, { channels: [own] });
     const result = await restoreChannel(ctx, "ch-1");

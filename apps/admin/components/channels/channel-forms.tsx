@@ -171,7 +171,7 @@ export function VideoModerationForm({ channelId, videoId, current }: { channelId
           <option key={v} value={v}>{l}</option>
         ))}
       </select>
-      <input className="input" name="reason" placeholder="Powód (audyt)" maxLength={500} aria-label="Powód zmiany statusu filmu" {...describe(`vm-${videoId}`, errors.reason)} />
+      <input className="input" name="reason" placeholder="Powód (zobaczy go twórca)" maxLength={500} aria-label="Powód zmiany statusu filmu" {...describe(`vm-${videoId}`, errors.reason)} />
       <button type="submit" className="btn btn-sm" aria-busy={pending}>{pending ? "…" : "Zapisz"}</button>
       <FormError state={state} />
     </form>

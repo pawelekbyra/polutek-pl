@@ -67,6 +67,10 @@ function byCode(code: string | undefined, tx: Tx): string | null {
       return tx("Miniatura może mieć najwyżej 5 MB.", "The thumbnail can be at most 5 MB.");
     case "FILE_MISSING":
       return tx("Nie wybrano pliku.", "No file was chosen.");
+    case "UPLOAD_DAILY_LIMIT":
+      return tx("Osiągnięto dzienny limit przesyłania. Spróbuj jutro.", "You have reached the daily upload limit. Try again tomorrow.");
+    case "UPLOAD_QUEUE_LIMIT":
+      return tx("Poczekaj, aż skończy się przetwarzanie poprzednich filmów, zanim dodasz kolejny.", "Wait until your previous videos finish processing before adding another.");
     case "UPLOAD_STORAGE_LIMIT":
       return tx("Ten kanał nie ma już miejsca na kolejne filmy.", "This channel has no storage left for more videos.");
     case "ABORTED":

@@ -197,6 +197,20 @@ export class R2ThumbnailStorageClient {
     logger.info("Deleted private thumbnail", { key, bucket });
   }
 
+  /** Keys of the private bucket under `prefix` (the covers one film owns). */
+  async listPrivateKeys(prefix: string): Promise<string[]> {
+    const bucket = requireEnv("CLOUDFLARE_R2_BUCKET_THUMBNAILS_PRIVATE");
+    const client = makeClient();
+    const keys: string[] = [];
+    let continuationToken: string | undefined;
+    do {
+      const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }));
+      for (const object of page.Contents ?? []) if (object.Key) keys.push(object.Key);
+      continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (continuationToken);
+    return keys;
+  }
+
   async listPublicObjects(): Promise<Array<{ key: string; lastModified: Date | null }>> {
     const bucket = requireEnv("CLOUDFLARE_R2_BUCKET_THUMBNAILS_PUBLIC");
     const client = makeClient();

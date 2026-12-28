@@ -68,9 +68,18 @@ describe('syncPublicThumbnail', () => {
     expect(action).toBe('promoted');
     expect(r2.copyToPublic).toHaveBeenCalledWith('videos/v1/covers/a.webp');
     expect(video.updateMany).toHaveBeenCalledWith({
-      where: { id: 'v1', status: 'PUBLISHED', thumbnailUrl: privateUrl('videos/v1/covers/a.webp') },
+      where: { id: 'v1', status: 'PUBLISHED', moderationStatus: { not: 'REMOVED' }, thumbnailUrl: privateUrl('videos/v1/covers/a.webp') },
       data: { thumbnailPublicUrl: publicUrl('videos/v1/covers/a.webp') },
     });
+  });
+
+  it('takes the public copy down when moderation removed the published video', async () => {
+    const { ctx, calls } = makeCtx();
+    const key = 'videos/v1/covers/a.webp';
+    const action = await syncPublicThumbnail({ id: 'v1', status: 'PUBLISHED', moderationStatus: 'REMOVED', thumbnailUrl: privateUrl(key), thumbnailPublicUrl: publicUrl(key) }, ctx);
+    expect(action).toBe('demoted');
+    expect(calls).toEqual(['db.update:null', `r2.delete:${key}`]);
+    expect(r2.copyToPublic).not.toHaveBeenCalled();
   });
 
   it('does nothing when the public copy already matches', async () => {

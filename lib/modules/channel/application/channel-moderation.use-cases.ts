@@ -7,6 +7,7 @@ import { authorize } from "@/lib/modules/authz";
 import { defaultLimitsFor } from "@/lib/platform-limits";
 import { isMainChannelId, resolveMainChannelId } from "./main-channel.service";
 import { notifyChannelOwnerOfDecision, notifyReporterOfDecision } from "../infrastructure/moderation-notice";
+import { syncCoverAfterModeration } from "../infrastructure/moderation-cover";
 
 /**
  * Platform staff operations on creator channels (admin panel, stage 5). Every function authorizes first
@@ -389,6 +390,7 @@ export async function resolveContentReport(
     if (error instanceof AppError) return fail(error);
     throw error;
   }
+  if (tookDown) await syncCoverAfterModeration(ctx, report.targetId);
   // After the commit and best effort. The creator hears about decisions that touched their content; the reporter
   // always hears the outcome (DSA art. 16(5)).
   if (decisionId) {
@@ -479,6 +481,7 @@ export async function setVideoModerationStatus(
     if (error instanceof AppError) return fail(error);
     throw error;
   }
+  await syncCoverAfterModeration(ctx, video.id);
   if (decisionId) {
     await notifyChannelOwnerOfDecision(ctx, {
       decisionId, channelId: video.creatorId, videoId: video.id, action: `VIDEO_${input.status}`, reasonPublic: statementPublic, subjectLabel: video.title,

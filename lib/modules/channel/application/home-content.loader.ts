@@ -66,7 +66,9 @@ export async function loadHomeContent(): Promise<HomeContent> {
     } else {
       logger.error("[HOME_CONTENT_LOAD_ERROR] Failed to resolve main video", featuredResult.reason);
     }
-    const mainFeaturedVideo = featured || (allVideos.length > 0 ? allVideos[0] : null);
+    // The same preference as the Hero fallback: not an upcoming premiere or an 18+ film while anything else exists.
+    const ordinary = allVideos.find((v) => !v.isAdult && !(v.premiereAt && Date.parse(v.premiereAt) > Date.now()));
+    const mainFeaturedVideo = featured || ordinary || allVideos[0] || null;
 
     if (!mainFeaturedVideo && allVideos.length === 0) {
         return {

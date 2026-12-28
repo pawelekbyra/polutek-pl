@@ -152,6 +152,7 @@ describe("snapshotVideoStorageInTx", () => {
       $executeRaw: vi.fn(async () => { calls.push("lock"); return 1; }),
       videoAsset: { findMany: vi.fn(async () => { calls.push("assets"); return [{ objectKey: "videos/v1/v/v1" }]; }) },
       videoOriginal: { findMany: vi.fn(async () => { calls.push("originals"); return [{ objectKey: "originals/v1/1.mp4", uploadId: null, status: "READY" }]; }) },
+      videoEncodeJob: { findMany: vi.fn(async () => [{ versionNumber: 1 }]) },
     };
     const snapshot = await snapshotVideoStorageInTx(tx as never, "v1");
     expect(calls[0]).toBe("lock");

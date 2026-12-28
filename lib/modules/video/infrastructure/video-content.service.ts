@@ -334,10 +334,16 @@ export class VideoContentService {
         }
       });
 
+      // Without a chosen Hero the home page never picks a film the creator did not put forward: hidden from the
+      // list, 18+, or an upcoming premiere.
       const selectedVideo = video ?? await prisma.video.findFirst({
         where: {
           ...publicWhere,
           tier: AccessTier.PUBLIC,
+          showInSidebar: true,
+          isAdult: false,
+          moderationStatus: { notIn: ['AGE_RESTRICTED', 'REMOVED'] },
+          AND: [{ OR: [{ premiereAt: null }, { premiereAt: { lte: new Date() } }] }],
         },
         include: {
           creator: {

@@ -7,7 +7,7 @@ const pipeline = vi.hoisted(() => ({
   purgeVideoStorageStrict: vi.fn(async () => ({ hlsObjects: 1, originals: 1 })),
 }));
 vi.mock("@/lib/modules/video-pipeline", () => pipeline);
-vi.mock("@/lib/modules/media", async () => ({ ...(await vi.importActual<object>("@/lib/modules/media/domain/protected-caption")), R2ThumbnailStorageClient: { isPublicServingConfigured: () => true }, R2CaptionStorageClient: { isConfigured: () => true } }));
+vi.mock("@/lib/modules/media", async () => ({ ...(await vi.importActual<object>("@/lib/modules/media/domain/protected-caption")), R2ThumbnailStorageClient: { isConfigured: () => false, isPublicServingConfigured: () => true }, R2CaptionStorageClient: { isConfigured: () => true } }));
 
 import { createStorageCleanupHandler, enqueueStorageCleanupInTx } from "@/lib/modules/admin-content/application/storage-cleanup-job";
 import { runDurableJobs } from "@/lib/modules/shared/durable-job";
@@ -51,6 +51,19 @@ describe("enqueueStorageCleanupInTx", () => {
 });
 
 describe("storage clean-up job", () => {
+  it("removes the deleted film's covers, keeping one another film still uses", async () => {
+    const deleteKey = vi.fn(async () => undefined);
+    const coverStorage = {
+      isConfigured: () => true,
+      listKeys: async () => ["videos/v1/covers/a.jpg", "videos/v1/covers/shared.jpg"],
+      deleteKey,
+      isReferenced: async (key: string) => key.endsWith("shared.jpg"),
+    };
+    const { run } = await setup({ purge: async () => ({ hlsObjects: 0, originals: 0 }), coverStorage }, { ...MANIFEST, publicKeys: [], covers: true });
+    expect(await run()).toMatchObject({ done: 1 });
+    expect(deleteKey.mock.calls).toEqual([["videos/v1/covers/a.jpg"]]);
+  });
+
   it("removes HLS, originals and our subtitle files from the manifest, then finishes", async () => {
     const deletePublic = vi.fn(async () => undefined);
     const purge = vi.fn(async () => ({ hlsObjects: 1, originals: 1 }));

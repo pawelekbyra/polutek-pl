@@ -98,7 +98,8 @@ export async function attemptPublishAfterAssetReady(videoId: string, ctx: AppCon
     }
     return "refused";
   }
-  const result = target === "UNLISTED" ? await unlistAdminVideo(videoId, channelCtx) : await publishAdminVideo(videoId, channelCtx);
+  const guard = { onlyIfAutoPublishPending: true };
+  const result = target === "UNLISTED" ? await unlistAdminVideo(videoId, channelCtx, guard) : await publishAdminVideo(videoId, channelCtx, guard);
   if (result.ok) {
     await recordAuditEvent(channelCtx, {
       action: "VIDEO_PUBLISH_AFTER_ASSET_READY_COMPLETED",
@@ -108,6 +109,8 @@ export async function attemptPublishAfterAssetReady(videoId: string, ctx: AppCon
     }).catch(() => undefined);
     return target === "UNLISTED" ? "unlisted" : "published";
   }
+
+  if (result.error?.code === "AUTO_PUBLISH_CANCELLED") return "skipped";
 
   const message = result.error?.message || "Automatyczna publikacja po READY nie powiodła się.";
   const currentStatus = await videoDelegate.findUnique({

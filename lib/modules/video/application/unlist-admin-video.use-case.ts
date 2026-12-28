@@ -11,6 +11,7 @@ import { VideoPolicy } from "../domain/video.policy";
 import { isAllowedStatusTransition } from "../domain/video-visibility";
 import { syncPublicThumbnail } from "./sync-public-thumbnail.service";
 import { clearReadyVisibility } from "./ready-visibility";
+import { assertAutoPublishStillPending, AutoPublishCancelledError } from "./auto-publish-guard";
 
 /**
  * "Niepubliczny": the video becomes reachable by link (same tier rules as a published one) and disappears from
@@ -22,7 +23,8 @@ import { clearReadyVisibility } from "./ready-visibility";
  */
 export async function unlistAdminVideo(
   videoId: string,
-  ctx: AppContext
+  ctx: AppContext,
+  options: { onlyIfAutoPublishPending?: boolean } = {}
 ): Promise<UseCaseResult<any, any>> {
   const channel = await MainChannelService.getRequired(ctx);
   const denied = await authorize(ctx, "video.publish", { channel: { id: channel.id, ownerUserId: channel.userId, status: channel.status } });
@@ -44,7 +46,10 @@ export async function unlistAdminVideo(
   }
 
   const now = ctx.now();
-  const updated = await (ctx.prisma as any).$transaction(async (tx: any) => {
+  let updated;
+  try {
+    updated = await (ctx.prisma as any).$transaction(async (tx: any) => {
+    if (options.onlyIfAutoPublishPending) await assertAutoPublishStillPending(tx, videoId);
     const result = await tx.video.update({
       where: { id: videoId },
       data: {
@@ -71,7 +76,11 @@ export async function unlistAdminVideo(
     }, tx);
 
     return result;
-  });
+    });
+  } catch (error) {
+    if (error instanceof AutoPublishCancelledError) return fail(error);
+    throw error;
+  }
 
   await clearReadyVisibility(videoId, ctx);
   await syncPublicThumbnail(updated, ctx);

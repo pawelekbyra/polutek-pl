@@ -192,7 +192,7 @@ describe('attemptPublishAfterAssetReady is readiness-driven', () => {
 
     await attemptPublishAfterAssetReady(videoId, mockCtx, 'self_hls');
 
-    expect(publishAdminVideo).toHaveBeenCalledWith(videoId, mockCtx);
+    expect(publishAdminVideo).toHaveBeenCalledWith(videoId, mockCtx, { onlyIfAutoPublishPending: true });
     expect(recordAuditEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       action: 'VIDEO_PUBLISH_AFTER_ASSET_READY_COMPLETED',
       metadata: expect.objectContaining({ triggeredByProvider: 'self_hls' }),
@@ -209,7 +209,7 @@ describe('attemptPublishAfterAssetReady is readiness-driven', () => {
     vi.mocked(publishAdminVideo).mockResolvedValue({ ok: true } as any);
 
     await expect(attemptPublishAfterAssetReady('video-creator-2', creatorCtx)).resolves.toBe('published');
-    expect(publishAdminVideo).toHaveBeenCalledWith('video-creator-2', creatorCtx);
+    expect(publishAdminVideo).toHaveBeenCalledWith('video-creator-2', creatorCtx, { onlyIfAutoPublishPending: true });
     expect(mockPrisma.video.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'video-creator-2', creatorId: 'creator-channel-2' } }));
   });
 
@@ -267,14 +267,14 @@ describe('attemptPublishAfterAssetReady target visibility (A01)', () => {
   it('typed UNLISTED goes through unlist and never through publish', async () => {
     mockPrisma.video.findUnique.mockResolvedValue(pending({ publishAfterAssetReadyVisibility: 'UNLISTED' }));
     await attemptPublishAfterAssetReady(videoId, mockCtx);
-    expect(unlistAdminVideo).toHaveBeenCalledWith(videoId, mockCtx);
+    expect(unlistAdminVideo).toHaveBeenCalledWith(videoId, mockCtx, { onlyIfAutoPublishPending: true });
     expect(publishAdminVideo).not.toHaveBeenCalled();
   });
 
   it('typed PUBLISHED publishes', async () => {
     mockPrisma.video.findUnique.mockResolvedValue(pending({ publishAfterAssetReadyVisibility: 'PUBLISHED' }));
     await attemptPublishAfterAssetReady(videoId, mockCtx);
-    expect(publishAdminVideo).toHaveBeenCalledWith(videoId, mockCtx);
+    expect(publishAdminVideo).toHaveBeenCalledWith(videoId, mockCtx, { onlyIfAutoPublishPending: true });
     expect(unlistAdminVideo).not.toHaveBeenCalled();
   });
 
@@ -301,7 +301,7 @@ describe('attemptPublishAfterAssetReady target visibility (A01)', () => {
     mockPrisma.appSetting.findUnique.mockResolvedValue({ value: 'UNLISTED' });
     await attemptPublishAfterAssetReady(videoId, mockCtx);
     expect(mockPrisma.appSetting.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { key: `video_ready_visibility:${videoId}` } }));
-    expect(unlistAdminVideo).toHaveBeenCalledWith(videoId, mockCtx);
+    expect(unlistAdminVideo).toHaveBeenCalledWith(videoId, mockCtx, { onlyIfAutoPublishPending: true });
     expect(publishAdminVideo).not.toHaveBeenCalled();
   });
 

@@ -10,6 +10,7 @@ import StudioContent, { type ContentView } from "./StudioContent";
 import StudioComments from "./StudioComments";
 import StudioDecisions from "./StudioDecisions";
 import StudioProfile from "./StudioProfile";
+import StudioRestoreChannel from "./StudioRestoreChannel";
 import StudioAnalytics from "./StudioAnalytics";
 import StudioPlaylists from "./StudioPlaylists";
 
@@ -64,7 +65,14 @@ export default function StudioApp() {
 
   if (error) return <Notice kind="error">{error}</Notice>;
   if (!me) return <p className="text-[14px] text-[var(--chan-muted)]">{tx("Wczytuję Studio…", "Loading the Studio…")}</p>;
-  if (!me.channel) return <CreateChannel mode={me.channelCreation} onCreated={load} />;
+  if (!me.channel) {
+    return (
+      <div className="grid gap-4">
+        {me.restorableChannel && <StudioRestoreChannel channel={me.restorableChannel} onRestored={load} />}
+        <CreateChannel mode={me.channelCreation} onCreated={load} />
+      </div>
+    );
+  }
 
   const labels: Record<SectionId, string> = {
     overview: tx("Panel", "Dashboard"),

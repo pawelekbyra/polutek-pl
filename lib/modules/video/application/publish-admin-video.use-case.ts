@@ -11,10 +11,12 @@ import { VideoPolicy } from "../domain/video.policy";
 import { syncPublicThumbnail } from "./sync-public-thumbnail.service";
 import { announcePublishedVideo } from "./announce-published-video";
 import { clearReadyVisibility } from "./ready-visibility";
+import { assertAutoPublishStillPending, AutoPublishCancelledError } from "./auto-publish-guard";
 
 export async function publishAdminVideo(
   videoId: string,
-  ctx: AppContext
+  ctx: AppContext,
+  options: { onlyIfAutoPublishPending?: boolean } = {}
 ): Promise<UseCaseResult<any, any>> {
   const mainChannel = await MainChannelService.getRequired(ctx);
   const denied = await authorize(ctx, "video.publish", { channel: { id: mainChannel.id, ownerUserId: mainChannel.userId, status: mainChannel.status } });
@@ -49,6 +51,8 @@ export async function publishAdminVideo(
       if (!currentChannel) throw new ChannelNotFoundError(mainChannel.id);
       if (!MainChannelPolicy.isPubliclyVisible(currentChannel)) throw new MainChannelNotApprovedError(currentChannel.slug);
 
+      if (options.onlyIfAutoPublishPending) await assertAutoPublishStillPending(tx, videoId);
+
       const now = new Date();
       const result = await tx.video.update({
         where: { id: videoId },
@@ -72,7 +76,7 @@ export async function publishAdminVideo(
       return result;
     });
   } catch (error) {
-    if (error instanceof ChannelNotFoundError || error instanceof MainChannelNotApprovedError) return fail(error);
+    if (error instanceof ChannelNotFoundError || error instanceof MainChannelNotApprovedError || error instanceof AutoPublishCancelledError) return fail(error);
     throw error;
   }
 

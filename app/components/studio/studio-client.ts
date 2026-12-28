@@ -91,6 +91,8 @@ export interface StudioMe {
   /** This account may create a channel now (gate on, or invited). False for an account that already has one. */
   canCreateChannel?: boolean;
   limits?: StudioLimits | null;
+  /** A channel this account deleted and may still restore (only when there is no channel). */
+  restorableChannel?: { id: string; name: string; deleteAfter: string } | null;
 }
 
 export interface StudioVideo {

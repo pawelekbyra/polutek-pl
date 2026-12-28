@@ -1,7 +1,7 @@
 import { logger } from "@/lib/logger";
 import type { AppContext } from "@/lib/modules/shared/app-context";
 import { sendNotification } from "@/lib/modules/notifications";
-import { describeDecisionAction, isAlwaysNotifiedAction, isAppealOutcomeAction } from "../domain/moderation-appeal.policy";
+import { describeDecisionAction, describeDecisionActionEn, isAlwaysNotifiedAction, isAppealOutcomeAction } from "../domain/moderation-appeal.policy";
 
 /**
  * Tells people about a moderation decision AFTER it was committed (DSA art. 16 and 17). Everything here is best
@@ -44,6 +44,9 @@ export async function notifyChannelOwnerOfDecision(ctx: AppContext, input: Decis
     const owner = await loadOwner(ctx, input.channelId, input.recipientUserId);
     if (!owner) return;
     const headline = describeDecisionAction(input.action);
+    const headlineEn = describeDecisionActionEn(input.action);
+    // The outcome of an appeal cannot be appealed again.
+    const appealable = !isAppealOutcomeAction(input.action);
     const reason = input.reasonPublic.slice(0, 500);
     const always = isAlwaysNotifiedAction(input.action);
 
@@ -55,13 +58,9 @@ export async function notifyChannelOwnerOfDecision(ctx: AppContext, input: Decis
           userId: owner.userId,
           kind: "MODERATION",
           titlePl: headline,
-          titleEn: "A moderation decision about your channel",
-          bodyPl: `${reason}
-
-Możesz się odwołać w sekcji „Decyzje i odwołania” w Studiu.`,
-          bodyEn: `${reason}
-
-You can appeal in the "Decisions and appeals" section of the Studio.`,
+          titleEn: headlineEn,
+          bodyPl: appealable ? `${reason}\n\nMożesz się odwołać w sekcji „Decyzje i odwołania” w Studiu.` : reason,
+          bodyEn: appealable ? `${reason}\n\nYou can appeal in the "Decisions and appeals" section of the Studio.` : reason,
           href: DECISIONS_HREF,
           channelId: input.channelId,
           videoId: input.videoId ?? undefined,
@@ -79,11 +78,11 @@ You can appeal in the "Decisions and appeals" section of the Studio.`,
     await email.sendModerationDecisionEmail({
       to: owner.email,
       language: owner.language === "pl" ? "pl" : "en",
-      headline,
+      headline: owner.language === "pl" ? headline : headlineEn,
       subject: input.subjectLabel ?? (owner.channelName || null),
       reasonPublic: reason,
       decisionId: input.decisionId,
-      appealable: !isAppealOutcomeAction(input.action),
+      appealable,
     });
   } catch (error) {
     logger.error("[moderation-notice] owner notification failed", { decisionId: input.decisionId, error: error instanceof Error ? error.message : String(error) });

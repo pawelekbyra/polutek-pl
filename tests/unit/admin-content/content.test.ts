@@ -20,6 +20,7 @@ vi.mock("@/lib/modules/channel", () => ({ MainChannelService: { getRequired: asy
 vi.mock("@/lib/modules/media", async () => {
   const actual = await vi.importActual<typeof import("@/lib/modules/media")>("@/lib/modules/media");
   class R2ThumbnailStorageClient {
+    static isConfigured = () => false;
     static isPublicServingConfigured = () => true;
     deletePublic = m.deletePublic;
   }
