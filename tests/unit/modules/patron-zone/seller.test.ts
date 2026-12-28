@@ -13,6 +13,7 @@ import {
   parseNip,
   SELLER_ADDRESS,
   SELLER_NAME,
+  TERMS_SELLER_NAME,
   SELLER_NIP,
   sellerIdentityLine,
 } from "@/lib/modules/patron-zone";
@@ -27,19 +28,19 @@ const complete = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18" };
 const plain = (value: string) => value.replace(/ /g, " ");
 
 describe("seller name and office", () => {
-  it("is PAWEŁ PERFECT INC. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
-    expect(SELLER_NAME).toBe("PAWEŁ\u00a0PERFECT\u00a0INC.");
-    for (const old of ["POLUTEK", "P.S.A."]) expect(SELLER_NAME).not.toContain(old);
+  it("is POLUTEK sp. z o.o. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
+    expect(SELLER_NAME).toBe("POLUTEK\u00a0sp.\u00a0z\u00a0o.o.");
+    for (const old of ["PERFECT", "P.S.A."]) expect(SELLER_NAME).not.toContain(old);
     expect(SELLER_ADDRESS).toBe("ul. Złota 7/28, 00-019 Warszawa");
     expect(CHECKOUT_SELLER_NAME).toBe(SELLER_NAME);
     expect(PURCHASE_CONFIRMATION_SELLER).toBe(SELLER_NAME);
     expect(PATRON_SELLER).toMatchObject({ name: SELLER_NAME, address: SELLER_ADDRESS });
   });
 
-  it("is the same entity and office the Terms, the Privacy Policy and the email footer name", () => {
+  it("keeps the previous name in the Terms; the office is the same in the Terms, the Privacy Policy and the email footer name", () => {
     for (const Doc of [RegulaminContent, PolitykaContent]) {
       const text = renderToStaticMarkup(React.createElement(Doc)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-      expect(text).toContain(plain(SELLER_NAME));
+      expect(text).toContain(plain(TERMS_SELLER_NAME));
       expect(text).toContain(SELLER_ADDRESS);
     }
     expect(EMAIL_IDENTITY_LINE).toContain(plain(SELLER_NAME));
