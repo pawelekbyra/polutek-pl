@@ -16,7 +16,7 @@ vi.mock("@/app/components/ChannelVideoCard", () => ({
 }));
 vi.mock("@/app/components/SafeAvatar", () => ({
   SafeAvatar: ({ src, alt, size }: { src?: string | null; alt: string; size: number }) => (
-    <span data-avatar={src ?? "/default-avatar.jpg"} data-size={size} aria-label={alt} />
+    <span data-avatar={src ?? "/default-avatar-v2.jpg"} data-size={size} aria-label={alt} />
   ),
 }));
 vi.mock("@/lib/auth/server", () => ({ auth: vi.fn().mockResolvedValue({ userId: null }) }));

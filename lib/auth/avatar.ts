@@ -1,6 +1,6 @@
 import type { Tx } from "@/lib/i18n/ui";
-/** Default avatar every new account starts with (public/default-avatar.jpg). */
-export const DEFAULT_AVATAR_URL = "/default-avatar.jpg";
+/** Default avatar every new account starts with (public/default-avatar-v2.jpg). */
+export const DEFAULT_AVATAR_URL = "/default-avatar-v2.jpg";
 
 /** Largest file a user may pick (before it is resized in the browser). */
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;

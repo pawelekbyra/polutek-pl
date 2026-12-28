@@ -97,7 +97,7 @@ describe('comment author badge and avatar', () => {
   it('falls back to our own local default avatar, never a third-party service', () => {
     renderItem(commentBy([]));
     const img = screen.getByAltText('Jurek') as HTMLImageElement;
-    expect(decodeURIComponent(img.getAttribute('src') || '')).toContain('/default-avatar.jpg');
+    expect(decodeURIComponent(img.getAttribute('src') || '')).toContain('/default-avatar-v2.jpg');
     expect(img.getAttribute('src')).not.toContain('dicebear');
   });
 

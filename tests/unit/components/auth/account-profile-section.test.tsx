@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 const user = {
   id: "u1",
   fullName: "Stary Nick" as string | null,
-  imageUrl: "/default-avatar.jpg",
+  imageUrl: "/default-avatar-v2.jpg",
 };
 const refreshSession = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/lib/auth/react", () => ({
@@ -58,7 +58,7 @@ describe("account ProfileSection (nickname)", () => {
   it("uses a frameless aligned profile card with a larger avatar and gray nickname field", () => {
     const { container } = render(<ProfileSection tx={createTx("pl")} />);
     const section = container.querySelector("section");
-    const avatar = container.querySelector('img[src="/default-avatar.jpg"]');
+    const avatar = container.querySelector('img[src="/default-avatar-v2.jpg"]');
     const nickname = screen.getByLabelText("Pseudonim");
     const column = section?.firstElementChild;
     const language = screen.getByRole("combobox", { name: "Język interfejsu" });

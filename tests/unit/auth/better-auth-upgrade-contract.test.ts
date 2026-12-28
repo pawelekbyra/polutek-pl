@@ -172,7 +172,7 @@ describe("Better Auth upgrade contract: sign-up and session", { shuffle: false }
       id: userId,
       email: EMAIL,
       emailVerified: true,
-      image: "/default-avatar.jpg",
+      image: "/default-avatar-v2.jpg",
       language: "pl",
       onboardingPending: true,
       twoFactorEnabled: false,
