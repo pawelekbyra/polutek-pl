@@ -41,14 +41,11 @@ export const DISPLAY_GBP_TO_PLN_RATE = positiveRateFromEnv(process.env.DISPLAY_G
 
 export const MAIN_CREATOR_NAME = process.env.MAIN_CREATOR_NAME || 'Configured Creator';
 const configuredAppName = process.env.NEXT_PUBLIC_APP_NAME?.trim();
-// Display brand string is "www.pawelperfect.com" (2026-09-30: new primary domain; was .pl; owner decision, 2026-08-01: lowercased from
-// the earlier all-caps "WWW.PAWELPERFECT.PL") — matches the Stripe statement descriptor and is
-// used site-wide (page titles, legal docs, email subjects). Normalize a bare
-// "pawelperfect.pl"/"www.pawelperfect.pl" env override to the canonical form too, same as
-// before; a genuinely different configured name still passes through untouched.
-export const APP_NAME = !configuredAppName || /^(www\.)?pawelperfect\.(pl|com)$/i.test(configuredAppName)
-  ? 'www.pawelperfect.com'
+// Display brand string is "www.polutek.com" (2026-12-28, owner: polutek.com is the only domain; the site had not launched
+// under the earlier ones). A leftover pawelperfect env override is normalized to it; a genuinely different name passes through.
+export const APP_NAME = !configuredAppName || /^(www\.)?(pawelperfect\.(pl|com)|polutek\.com)$/i.test(configuredAppName)
+  ? 'www.polutek.com'
   : configuredAppName;
 
 /** The name shown as the page title (browser tab, search, social previews): the address in lowercase (owner decision, 2026-10-11). */
-export const SITE_TITLE = 'www.polutek.com'; // own value since 2026-12-18 (owner): APP_NAME stays www.pawelperfect.com for Stripe, mails and the checkout
+export const SITE_TITLE = 'www.polutek.com';

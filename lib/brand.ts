@@ -5,7 +5,7 @@
  * (app/components/player/PlayerWatermark.tsx). Since 2026-12-06 (owner's decision) this overlay replaces the watermark
  * that used to be burned into every HLS rendition (docs/operations/VIDEO-PIPELINE.md "Znak wodny").
  */
-/** The visible address mark (player watermark and footer centre column), WWW.POLUTEK.COM since 2026-12-18 (owner: matches the POLUTEK.COM logo). Legal texts, mails and the Stripe name keep pawelperfect.com. */
+/** The visible address mark (player watermark and footer centre column), WWW.POLUTEK.COM since 2026-12-18 (owner: matches the POLUTEK.COM logo).  */
 export const SITE_MARK_TEXT = "WWW.POLUTEK.COM";
 export const PLAYER_WATERMARK_TEXT = SITE_MARK_TEXT;
 /** Whether the address overlay is shown in the player (it was off for a few hours on 2026-12-18; true = shown). */
