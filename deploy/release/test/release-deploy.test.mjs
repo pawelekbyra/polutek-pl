@@ -901,7 +901,7 @@ test('web-only release: only the app is restarted, no migrations, encoder and co
 
 // --rollback and the services (encoder / collector / panel) across web-only releases.
 const svcImages = ['app:f1', 'app:w1', 'app:f2', 'mig:1', 'wrk:1', 'col:1', 'wrk:2', 'col:2'];
-const svc = (sb) => [sb.rd('.current-worker-image'), sb.rd('.current-collector-image')];
+const svc = (sb) => ['.current-worker-image', '.current-collector-image'].map((f) => readFileSync(path.join(sb.app, f), 'utf8'));
 function f1w1f2(sb) {
   return { f1: makeManifest(sb, 'f1', 'app:f1'), w1: makeManifest(sb, 'w1', 'app:w1', { web: true }), f2: makeManifest(sb, 'f2', 'app:f2', { v: '2' }) };
 }

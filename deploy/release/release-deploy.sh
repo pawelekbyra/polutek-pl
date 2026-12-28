@@ -278,7 +278,7 @@ if [[ "$arg1" == --rollback ]]; then
   running="$(running_release)"
   target="${arg2:-$(cat "$RB_HOME/.previous-release" 2>/dev/null || true)}"
   # The old deploy.sh ran since (or the running image has no manifest): .previous-release is one step too old.
-  if [[ -z "$arg2" && -z "$running" ]]; then
+  if [[ -z "$arg2" && -z "$running" && -n "$target" ]]; then
     prev_img="$(cat .previous-image 2>/dev/null || true)"
     [[ -z "$prev_img" ]] || target="$(manifest_for_image "$prev_img")"
   fi
