@@ -140,7 +140,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
       >
         {skipLabel}
       </a>
-      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible py-[3px] pl-2 pr-2 max-[339px]:gap-0 max-[339px]:pl-1 max-[339px]:pr-2 md:gap-5 md:px-6 lg:mx-auto lg:max-w-[1180px] lg:px-[47px]">
+      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible py-[3px] pl-2 pr-2 max-[339px]:gap-0 max-[339px]:pl-1 max-[339px]:pr-2 md:gap-5 md:px-6 lg:px-8">
         {isMobileSearchOpen ? (
           <div
             className="flex-1 flex items-center gap-2 px-1 animate-in slide-in-from-top-4 duration-200"
