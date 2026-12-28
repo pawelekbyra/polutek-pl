@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isUpcomingPremiere } from "@/lib/modules/video";
+import { filmFormVersion } from "@admin/lib/film-version";
 import { DangerZone } from "@admin/components/content/danger-zone";
 import { FilmTabs } from "@admin/components/content/film-tabs";
 import { FilmForm, type FilmFormValues } from "@admin/components/content/film-form";
@@ -27,7 +28,7 @@ export default async function EditFilmPage({ params, searchParams }: Props) {
   const fundMode: FilmFormValues["fundMode"] = v.fundraisingManualPercent !== null ? "manual" : v.fundraisingGoalMinor ? "goal" : "off";
   const values: FilmFormValues = {
     id: v.id,
-    updatedAt: new Date(v.updatedAt).toISOString(),
+    version: filmFormVersion(v),
     status: v.status,
     title: v.title,
     slug: v.slug,

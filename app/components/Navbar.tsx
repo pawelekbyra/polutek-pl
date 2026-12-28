@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import { confirmLeave, leaveMessage } from "./studio/unsaved-guard";
 import { useUser } from "@/lib/auth/react";
 import { useAuthModal } from "./auth/AuthModalProvider";
 import UserMenu from "./auth/UserMenu";
@@ -70,6 +71,8 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!confirmLeave(leaveMessage())) return;
+    if (!confirmLeave(leaveMessage())) return;
     if (searchValue.trim()) {
       router.push(`${getLocalizedHref(language, "search")}?q=${encodeURIComponent(searchValue.trim())}`);
       setIsMobileSearchOpen(false);

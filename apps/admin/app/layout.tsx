@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: "Panel PP", template: "%s · Panel PP" },
   description: "Panel administratora pawelperfect.com",
   robots: { index: false, follow: false, nocache: true },
-  referrer: "no-referrer",
+  referrer: "same-origin",
   icons: { icon: "/icon.svg" },
 };
 

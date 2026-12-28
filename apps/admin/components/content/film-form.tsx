@@ -12,7 +12,8 @@ import { useToast } from "@admin/components/shell/toasts";
 
 export type FilmFormValues = {
   id: string;
-  updatedAt: string;
+  /** Fingerprint of what the form edits (film-version.ts), for the conflict check. */
+  version: string;
   status: string;
   title: string;
   slug: string;
@@ -67,7 +68,7 @@ export function FilmForm({ v }: { v: FilmFormValues }) {
   const { toast } = useToast();
   const uid = useId();
   const published = v.status === "PUBLISHED";
-  const [when, setWhen] = useState(v.premiereUpcoming || (v.premiereLocal && !published) ? "premiere" : published ? "now" : "draft");
+  const [when, setWhen] = useState(v.premiereUpcoming ? "premiere" : published ? "now" : "draft");
   const [fund, setFund] = useState(v.fundMode);
   const err = state && !state.ok ? state.fieldErrors ?? {} : {};
 
@@ -88,7 +89,7 @@ export function FilmForm({ v }: { v: FilmFormValues }) {
       }}
     >
       <input type="hidden" name="id" value={v.id} />
-      <input type="hidden" name="expectedUpdatedAt" value={v.updatedAt} />
+      <input type="hidden" name="expectedVersion" value={v.version} />
 
       <section className="card" aria-labelledby={ids("h-meta")}>
         <div className="card-head">
