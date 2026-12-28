@@ -61,8 +61,6 @@ interface Options {
    * server answer has not arrived yet; nothing is saved meanwhile so an old position is never overwritten).
    */
   serverPositionSeconds: number | null | undefined;
-  /** The entry gate holds the hero paused at its start: nothing is saved or applied then. */
-  isGateHeld: () => boolean;
 }
 
 /**
@@ -71,7 +69,7 @@ interface Options {
  * changes. Signed-in viewers report to the server, guests keep it in localStorage.
  * The start position: `?t=` wins over the saved position.
  */
-export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionSeconds, isGateHeld }: Options) {
+export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionSeconds }: Options) {
   const [notice, setNotice] = useState<StartNotice | null>(null);
   const appliedRef = useRef(false);
   const lastSentRef = useRef<number>(-1);
@@ -85,17 +83,14 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
     if (guestStartRef.current?.id !== id) guestStartRef.current = { id, saved: readGuestProgress(id) };
     return guestStartRef.current.saved;
   }, []);
-  const gateHeldRef = useRef(isGateHeld);
   // Declared first so every later effect of the same commit reads the current props.
   useEffect(() => {
     signedInRef.current = signedIn;
     serverPositionRef.current = serverPositionSeconds;
-    gateHeldRef.current = isGateHeld;
   });
 
   const report = useCallback((id: string, position: number, duration: number | null, beacon: boolean) => {
     if (!Number.isFinite(position) || position < PROGRESS_MIN_SECONDS) return;
-    if (gateHeldRef.current()) return;
     if (signedInRef.current) {
       // The saved position is not known yet: do not overwrite it with the first seconds of a new session.
       if (serverPositionRef.current === undefined) return;
@@ -143,19 +138,19 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
    * a start position was applied.
    */
   const applyStart = useCallback(
-    (target?: { currentTime: number }): boolean => {
+    (): boolean => {
       if (appliedRef.current) return false;
       const start = resolveStart();
       if (!start) return false;
       const player = playerRef.current;
-      if (!player && !target) return false;
+      if (!player) return false;
       const duration = player && Number.isFinite(player.duration) && player.duration > 0 ? player.duration : null;
       const seconds = clampStartTime(start.seconds, duration);
       appliedRef.current = true;
       if (start.source === "link") pageStart.seconds = null;
       if (seconds <= 0) return false;
       try {
-        (target ?? (player as { currentTime: number })).currentTime = seconds;
+        (player as { currentTime: number }).currentTime = seconds;
       } catch {
         return false;
       }
@@ -170,7 +165,7 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
   useEffect(() => {
     if (appliedRef.current || typeof serverPositionSeconds !== "number") return;
     const player = playerRef.current;
-    if (!player || gateHeldRef.current()) return;
+    if (!player) return;
     const ready = (player as { state?: { canPlay?: boolean } }).state?.canPlay === true;
     if (ready && (player.currentTime || 0) < 3) applyStart();
   }, [serverPositionSeconds, applyStart, playerRef]);
