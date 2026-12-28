@@ -45,7 +45,7 @@ export default function PolutekWordmarkCom({
       aria-hidden={decorative ? true : undefined}
       focusable="false"
       data-brand-logo="wordmark-com"
-      className={cn("m-0 block h-[19px] w-auto shrink-0 select-none overflow-visible p-0 max-[350px]:h-[15px] md:h-[21px]", className)}
+      className={cn("m-0 block h-[16px] w-auto shrink-0 select-none overflow-visible p-0 max-[350px]:h-[14px] md:h-[18px]", className)}
     >
       {/* The badge path spans y -10..110: scaled to the letters' height and moved down into the box. */}
       <g transform={`translate(${-MARK_SPACE} 8.67) scale(0.867)`} data-brand-mark="play">
