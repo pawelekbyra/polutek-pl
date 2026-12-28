@@ -40,8 +40,11 @@ class JdgIncomeCorrectWizard(models.TransientModel):
             income_date = self.env["jdg.period"]._first_open_date(entry.company_id, self.income_date)
             if income_date != self.income_date:
                 note = "%s (Okres z datą %s jest zamknięty: korekta zapisana %s.)" % (self.reason, self.income_date, income_date)
+        # Zwrot napiwku/darowizny zostaje poza przychodem, tak jak sam napiwek: inaczej zaniżałby przychód, którego
+        # nigdy nie powiększył. Darczyńca też się przenosi, więc maleje suma od tej osoby (limit darowizn).
+        donation = entry.kind == "donation"
         new = self.env["jdg.income.entry"].create({
-            "kind": self.kind, "income_date": income_date, "currency_id": entry.currency_id.id,
+            "kind": "donation" if donation else self.kind, "donor_key": entry.donor_key, "income_date": income_date, "currency_id": entry.currency_id.id,
             "amount": -self.amount, "description": "Korekta: %s" % (entry.description or entry.name),
             "doc_ref": entry.doc_ref, "income_category": entry.income_category, "rate_pct": entry.rate_pct,
             "is_test": entry.is_test, "reverses_id": entry.id, "note": note,

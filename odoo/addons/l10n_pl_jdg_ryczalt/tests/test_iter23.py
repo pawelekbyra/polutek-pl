@@ -299,6 +299,10 @@ class TestPeriods(JdgCase):
                              "amount": 913})
         self.assertEqual(adv.state, "paid")
 
+    def test_suggested_advance_covers_whole_quarter(self):
+        payment = self.Payment.new({"kind": "income_tax_advance", "for_month": dt.date(2027, 1, 1)})
+        self.assertAlmostEqual(payment._suggested_amount(), 1913.0)
+
     def test_monthly_rhythm_saves_advance_per_month(self):
         self.profile.advance_rhythm = "monthly"
         jan = self._period("month", dt.date(2027, 1, 1))
