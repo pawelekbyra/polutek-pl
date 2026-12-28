@@ -117,9 +117,13 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
       className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[12px] md:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
     >
       {open ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
-      {open
-        ? tx("Ukryj odpowiedzi", "Hide replies")
-        : tx("Pokaż {0} {1}", "Show {0} {1}", totalReplies, countedNoun(shared.language, "replies", totalReplies))}
+      {/* Phones: just the count, so the button fits next to "Odpowiedz" (owner, 2026-12-28); the chevron says open/closed. */}
+      <span className="md:hidden" aria-hidden="true">{totalReplies} {countedNoun(shared.language, "replies", totalReplies)}</span>
+      <span className="max-md:sr-only">
+        {open
+          ? tx("Ukryj odpowiedzi", "Hide replies")
+          : tx("Pokaż {0} {1}", "Show {0} {1}", totalReplies, countedNoun(shared.language, "replies", totalReplies))}
+      </span>
     </button>
   ) : null;
 
