@@ -142,14 +142,14 @@ function FunnelTab({ d, now }: { d: FunnelDto; now: Date }) {
   return (
     <div className="grid">
       <div className="span-7">
-        <Card id="h-fun" title="Ścieżka: wejście → konto → komentarz → napiwek" meta={<RollupAge rollupAt={d.freshness.rollupAt} now={now} />} sub={`${d.rangeLabel} · procent to przejście z poprzedniego kroku`}>
+        <Card id="h-fun" title="Ścieżka: wejście → konto → komentarz → napiwek" meta={<RollupAge rollupAt={d.freshness.rollupAt} now={now} />} sub={`${d.rangeLabel} · procent to przejście z poprzedniego kroku (napiwek: z nowych kont)`}>
           <BarList
             ordinal
             items={d.steps.map((s) => ({ label: s.label, value: s.count ?? 0, share: s.count !== null && first && first > 0 ? Math.min(100, (100 * s.count) / first) : s.count !== null && s.key !== "visitors" && !first ? 100 : 0, sub: s.hint }))}
             valueText={(it) => {
               const s = d.steps.find((x) => x.label === it.label)!;
               if (s.count === null) return "bez pomiaru";
-              return `${fmtInt(s.count)}${s.pctOfPrevious !== null && s.key !== "visitors" ? ` · ${fmtPercent(s.pctOfPrevious, 1)} z poprzedniego` : ""}`;
+              return `${fmtInt(s.count)}${s.pctOfPrevious !== null && s.key !== "visitors" ? ` · ${fmtPercent(s.pctOfPrevious, 1)} ${s.basis === "accounts" ? "nowych kont" : "z poprzedniego"}` : ""}`;
             }}
           />
           {d.sample !== "ok" ? <LowSample>Mała próba: {d.tipsInPeriod} napiwków w okresie. Wnioski o ostatnich krokach traktuj ostrożnie.</LowSample> : null}

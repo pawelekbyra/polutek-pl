@@ -42,6 +42,10 @@ export function buildIntegrationChecks(env: Env, last: IntegrationLast): Integra
   const resendKey = has(env, "RESEND_API_KEY");
   const r2 = ["CLOUDFLARE_R2_ACCOUNT_ID", "CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY", "CLOUDFLARE_R2_BUCKET_VIDEO_ORIGINALS", "CLOUDFLARE_R2_BUCKET_THUMBNAILS_PRIVATE"];
   const r2Missing = r2.filter((n) => !has(env, n));
+  // Same choice as the mail transport: Resend unless EMAIL_PROVIDER names another one and its credentials exist.
+  const wanted = env.EMAIL_PROVIDER?.trim().toLowerCase();
+  const other = wanted === "ses" && has(env, "SES_SMTP_USER") && has(env, "SES_SMTP_PASS") ? "Amazon SES" : wanted === "postmark" && has(env, "POSTMARK_SERVER_TOKEN") ? "Postmark" : null;
+  const sender = `nadawca ${has(env, "EMAIL_FROM") ? "z EMAIL_FROM" : "domyślny (brak EMAIL_FROM)"}; rozsyłki wysyła kolejka na stronie`;
   const access = has(env, "CF_ACCESS_TEAM_DOMAIN") && has(env, "CF_ACCESS_AUD");
 
   return [
@@ -56,9 +60,9 @@ export function buildIntegrationChecks(env: Env, last: IntegrationLast): Integra
     },
     {
       id: "resend",
-      label: "Resend (e-mail)",
-      kind: resendKey ? "ok" : "warn",
-      detail: resendKey ? `klucz ustawiony; nadawca ${has(env, "EMAIL_FROM") ? "z EMAIL_FROM" : "domyślny (brak EMAIL_FROM)"}; rozsyłki wysyła kolejka na stronie` : "brak RESEND_API_KEY w panelu: „Wyślij test do siebie” nie zadziała (rozsyłki wysyła strona)",
+      label: `${other ?? "Resend"} (e-mail)`,
+      kind: other || resendKey ? "ok" : "warn",
+      detail: other ? `dane dostępowe ustawione; ${sender}` : resendKey ? `klucz ustawiony; ${sender}` : "brak RESEND_API_KEY w panelu: „Wyślij test do siebie” nie zadziała (rozsyłki wysyła strona)",
       lastAt: iso(last.emailEventAt ?? last.broadcastAt),
       lastLabel: "ostatnie zdarzenie poczty",
     },

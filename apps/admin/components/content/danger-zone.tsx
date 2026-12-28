@@ -1,7 +1,7 @@
 "use client";
 /**
- * Archive / restore and delete for good. Delete = type the film's address + a fresh step-up (passkey or
- * TOTP in the last 10 minutes, owner decision 2026-10-04); without it the owner is sent to /potwierdz first.
+ * Archive / restore and delete for good. Delete = type the film's address + a fresh step-up (access mode: Access
+ * login under 12 h; passkey mode: 10 minutes); without it the owner is sent to /potwierdz first.
  */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -10,7 +10,7 @@ import { ConfirmDialog, type ConfirmOptions } from "@admin/components/confirm-di
 import { Icon } from "@admin/components/icons";
 import { useToast } from "@admin/components/shell/toasts";
 
-export function DangerZone({ id, slug, title, archived }: { id: string; slug: string; title: string; archived: boolean }) {
+export function DangerZone({ id, slug, title, archived, stepUpHint = "Może wymagać potwierdzenia tożsamości." }: { id: string; slug: string; title: string; archived: boolean; stepUpHint?: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState<"archive" | "restore" | "delete" | null>(null);
@@ -25,7 +25,7 @@ export function DangerZone({ id, slug, title, archived }: { id: string; slug: st
       title: `Usunąć „${title}” na zawsze?`,
       confirm: "Usuń film",
       danger: true,
-      body: "Tego nie da się cofnąć. Jeśli chcesz tylko schować film, użyj „Archiwizuj”. Wymaga potwierdzenia tożsamości z ostatnich 5 minut.",
+      body: `Tego nie da się cofnąć. Jeśli chcesz tylko schować film, użyj „Archiwizuj”. ${stepUpHint}`,
       effect: ["film, komentarze i statystyki znikają z bazy", "oryginał, wersje HLS i napisy są kasowane z R2", "trwające kodowanie przerywa się", "wpis VIDEO_DELETED w audycie"],
       typed: { label: "Wpisz adres filmu", expect: slug },
     },

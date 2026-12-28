@@ -24,7 +24,7 @@ function rowOps(status: string): Op[] {
   return status === "VISIBLE" ? ["hide"] : status === "HELD_FOR_REVIEW" ? ["approve", "hide"] : status === "HIDDEN" ? ["restore"] : [];
 }
 
-export function CommentList({ items, returnPath, videoSlug }: { items: PanelComment[]; returnPath: string; videoSlug?: string }) {
+export function CommentList({ items, returnPath, videoSlug, stepUpHint = "Może wymagać potwierdzenia tożsamości." }: { items: PanelComment[]; returnPath: string; videoSlug?: string; stepUpHint?: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
@@ -88,7 +88,8 @@ export function CommentList({ items, returnPath, videoSlug }: { items: PanelComm
       router.refresh();
     });
 
-  const ids = [...selected];
+  // Only what is on screen: a selection left from another page or filter must never be deleted unseen.
+  const ids = items.filter((c) => selected.has(c.id)).map((c) => c.id);
   const allOn = items.length > 0 && items.slice(0, BULK_MAX).every((c) => selected.has(c.id));
   return (
     <>
@@ -151,7 +152,7 @@ export function CommentList({ items, returnPath, videoSlug }: { items: PanelComm
       </section>
       <ConfirmDialog
         open={!!confirmDelete}
-        options={{ title: confirmDelete && confirmDelete.length > 1 ? `Usunąć ${confirmDelete.length} komentarzy?` : "Usunąć komentarz?", confirm: "Usuń", danger: true, body: "Usunięcie jest ostateczne. Żeby tylko schować komentarz przed widzami, użyj „Ukryj” (można cofnąć).", effect: ["komentarz znika ze strony dla wszystkich", "treść zostaje w panelu jako dowód moderacji", "zgłoszenia do niego zamykają się jako uznane", "wymaga potwierdzenia tożsamości z ostatnich 5 minut", "wpis COMMENT_DELETE w audycie, tego nie da się cofnąć"] }}
+        options={{ title: confirmDelete && confirmDelete.length > 1 ? `Usunąć ${confirmDelete.length} komentarzy?` : "Usunąć komentarz?", confirm: "Usuń", danger: true, body: "Usunięcie jest ostateczne. Żeby tylko schować komentarz przed widzami, użyj „Ukryj” (można cofnąć).", effect: ["komentarz znika ze strony dla wszystkich", "treść zostaje w panelu jako dowód moderacji", "zgłoszenia do niego zamykają się jako uznane", stepUpHint, "wpis COMMENT_DELETE w audycie, tego nie da się cofnąć"] }}
         busy={pending}
         error={error}
         onConfirm={() => confirmDelete && run(confirmDelete, "delete")}

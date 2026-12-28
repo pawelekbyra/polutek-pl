@@ -36,6 +36,12 @@ export function EncodePanel({ videoId, slug, initial }: { videoId: string; slug:
   const router = useRouter();
   const { toast } = useToast();
   const [state, setState] = useState(initial);
+  // router.refresh() sends a new `initial` (e.g. after a version was deleted): take it over.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setState(initial);
+  }
   const [confirm, setConfirm] = useState<Pending>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

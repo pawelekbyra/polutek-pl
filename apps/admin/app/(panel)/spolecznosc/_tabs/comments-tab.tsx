@@ -5,6 +5,7 @@ import { Icon } from "@admin/components/icons";
 import { Empty } from "@admin/components/ui";
 import { loadComments, loadFilmOptions } from "@admin/lib/community";
 import { withParams } from "@admin/lib/community-format";
+import { stepUpHint } from "@admin/lib/config";
 
 const STATUS: [string, string][] = [["", "Każdy status"], ["VISIBLE", "Widoczne"], ["HIDDEN", "Ukryte"], ["HELD_FOR_REVIEW", "Wstrzymane"], ["DELETED", "Usunięte"], ["Q", "Pytania bez odpowiedzi"]];
 
@@ -41,7 +42,7 @@ export async function CommentsTab({ q, status, vid, autor, page }: { q: string; 
       {list.items.length === 0 ? (
         <section className="card"><Empty icon="message" title="Brak komentarzy dla tych filtrów" /></section>
       ) : (
-        <CommentList items={list.items} returnPath={here} />
+        <CommentList key={here} items={list.items} returnPath={here} stepUpHint={stepUpHint()} />
       )}
       <div className="card card-flush mt-3"><Pager page={list.page} pageSize={list.pageSize} total={list.total} totalPages={list.totalPages} href={(p) => withParams("/spolecznosc", { ...params, page: p > 1 ? p : undefined })} noun="komentarzy" /></div>
     </>

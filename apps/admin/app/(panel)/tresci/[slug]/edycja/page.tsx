@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isUpcomingPremiere } from "@/lib/modules/video";
 import { filmFormVersion } from "@admin/lib/film-version";
 import { DangerZone } from "@admin/components/content/danger-zone";
+import { stepUpHint } from "@admin/lib/config";
 import { FilmTabs } from "@admin/components/content/film-tabs";
 import { FilmForm, type FilmFormValues } from "@admin/components/content/film-form";
 import { CoverUpload, SubtitlesCard } from "@admin/components/content/media-cards";
@@ -87,7 +88,7 @@ export default async function EditFilmPage({ params, searchParams }: Props) {
         <div className="span-4 stack">
           <CoverUpload videoId={v.id} title={v.title} src={thumbSrc(v)} />
           <SubtitlesCard videoId={v.id} slug={v.slug} pl={v.subtitleUrlPl ?? null} en={v.subtitleUrlEn ?? null} />
-          <DangerZone id={v.id} slug={v.slug} title={v.title} archived={v.status === "ARCHIVED"} />
+          <DangerZone id={v.id} slug={v.slug} title={v.title} archived={v.status === "ARCHIVED"} stepUpHint={stepUpHint()} />
         </div>
       </div>
     </>

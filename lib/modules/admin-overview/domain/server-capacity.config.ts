@@ -24,7 +24,8 @@ export type ServerCapacity = {
 };
 
 export const SERVER_CAPACITY: ServerCapacity = {
-  server: "Hetzner CPX22 (2 vCPU, 4 GB RAM)",
+  // The server is a CX33 now; the limits below still come from the load test of the smaller CPX22 (a safe floor).
+  server: "Hetzner CX33 (4 vCPU, 8 GB RAM); granice zmierzone na mniejszym CPX22",
   measuredAt: "2026-10-04",
   image: "polutek-app:m10040944",
   comfortablePerSec: 8,

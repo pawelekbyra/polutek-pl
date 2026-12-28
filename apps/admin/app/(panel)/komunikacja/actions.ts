@@ -6,7 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { cancelBroadcast, createBroadcast, deleteEmailTemplate, sendBroadcastTest, upsertEmailTemplate } from "@/lib/modules/email";
+import { cancelBroadcast, createBroadcast, deleteEmailTemplate, getEmailTemplateBySlug, sendBroadcastTest, upsertEmailTemplate } from "@/lib/modules/email";
 import { openGate } from "@admin/lib/actions/gate";
 import { RATE } from "@admin/lib/actions/rate-limit";
 import { errorMessage, zodFieldErrors, type ActionResult } from "@admin/lib/actions/panel";
@@ -34,6 +34,11 @@ export async function saveTemplateAction(_prev: ActionResult | null, fd: FormDat
   if (!parsed.success) return { ok: false, message: "Popraw zaznaczone pola.", fieldErrors: zodFieldErrors(parsed.error.issues) };
   const d = parsed.data;
   if ((d.subjectEn === null) !== (d.htmlEn === null)) return { ok: false, message: "Wersja angielska musi mieć i temat, i treść (albo obie puste).", fieldErrors: { [d.subjectEn === null ? "subjectEn" : "htmlEn"]: "Uzupełnij albo wyczyść obie angielskie wersje." } };
+  // "Nowy szablon" must never overwrite: the key of a system mail or of an existing template is taken.
+  if (fd.get("isNew") === "1" && (await getEmailTemplateBySlug(gate.ctx, d.slug)).ok) {
+    const message = "Szablon o tym kluczu już istnieje. Wybierz inny klucz albo edytuj istniejący.";
+    return { ok: false, message, fieldErrors: { slug: message } };
+  }
   const res = await upsertEmailTemplate(gate.ctx, { slug: d.slug, name: d.name, description: d.description, subject: d.subject, html: d.html, subjectEn: d.subjectEn, htmlEn: d.htmlEn });
   if (!res.ok) return { ok: false, message: res.error.message, fieldErrors: res.error.code === "EMAIL_TEMPLATE_INVALID_VARIABLES" ? { html: res.error.message } : undefined };
   revalidatePath("/komunikacja");

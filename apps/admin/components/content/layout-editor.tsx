@@ -18,6 +18,14 @@ export function LayoutEditor({ initial }: { initial: LayoutRow[] }) {
   const [hero, setHero] = useState(initial.find((r) => r.isMainFeatured)?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // After a save the server sends the stored order: take it over, or the editor keeps reporting unsaved changes.
+  const stored = JSON.stringify(initial);
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
+    setRows(initial);
+    setHero(initial.find((r) => r.isMainFeatured)?.id ?? null);
+  }
   const dirty = JSON.stringify(rows.map((r) => [r.id, r.showInSidebar])) !== JSON.stringify(initial.map((r) => [r.id, r.showInSidebar])) || hero !== (initial.find((r) => r.isMainFeatured)?.id ?? null);
 
   const move = (i: number, d: -1 | 1) =>

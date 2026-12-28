@@ -14,7 +14,8 @@ export function ThresholdsForm({ rows, custom }: { rows: ThresholdRow[]; custom:
   const [resetting, startReset] = useTransition();
   return (
     <form ref={formRef} noValidate onSubmit={onSubmit}>
-      <div className="stack">
+      {/* Uncontrolled inputs: remount them when the stored values change (reset), or they keep the old ones. */}
+      <div className="stack" key={JSON.stringify(rows.map((r) => [r.warnAt, r.critAt]))}>
         {rows.map((r) => (
           <fieldset key={r.key} className="field fieldset-plain">
             <legend className="field-label">{r.label} <span className="muted">({r.hint})</span></legend>

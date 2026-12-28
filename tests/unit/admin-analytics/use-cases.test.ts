@@ -235,7 +235,7 @@ describe("funnel (B6, B7)", () => {
     if (!r.available) throw new Error("expected data");
     expect(r.data.steps.map((s) => s.count)).toEqual([400, 20, 8, 2]);
     expect(r.data.steps[1].pctOfPrevious).toBeCloseTo(5);
-    expect(r.data.steps[3].pctOfPrevious).toBeCloseTo(25);
+    expect(r.data.steps[3].pctOfPrevious).toBeCloseTo(10); // tippers: a share of the new accounts, not of commenters
     expect(r.data.sample).toBe("low");
     expect(r.data.attribution.available).toBe(false);
     expect(r.data.accounts.current.reduce((a: number, v) => a + (v ?? 0), 0)).toBe(2);

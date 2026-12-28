@@ -87,6 +87,7 @@ export function TemplateEditor(p: TemplateEditorProps) {
         <div className="grid">
           {p.isNew ? (
             <>
+              <input type="hidden" name="isNew" value="1" />
               <div className="span-6"><Field id="t-slug" label="Klucz szablonu" hint="małe litery, cyfry, myślniki; używany jako adres" error={errors.slug}><input className="input mono" name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={60} {...describe("t-slug", errors.slug, true)} /></Field></div>
               <div className="span-6"><Field id="t-name" label="Nazwa" error={errors.name}><input className="input" name="name" defaultValue={p.name} maxLength={80} {...describe("t-name", errors.name)} /></Field></div>
               <div className="span-12"><Field id="t-desc" label="Opis" error={errors.description}><input className="input" name="description" defaultValue={p.description} maxLength={300} {...describe("t-desc", errors.description)} /></Field></div>

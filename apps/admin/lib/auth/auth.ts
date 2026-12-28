@@ -94,6 +94,9 @@ export const adminAuth = betterAuth({
     "/unlink-account",
     "/link-social",
     "/two-factor/disable",
+    // Returns the stored TOTP secret to any signed-in session, which would defeat the step-up; enrollment gets the
+    // URI from /two-factor/enable.
+    "/two-factor/get-totp-uri",
     "/two-factor/send-otp",
     "/two-factor/verify-otp",
     "/two-factor/verify-backup-code",

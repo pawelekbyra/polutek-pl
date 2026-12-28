@@ -10,7 +10,7 @@ import { useToast } from "@admin/components/shell/toasts";
 type Candidate = { id: string; email: string; name: string | null };
 
 /** "Konto kanału": search an account by e-mail or nickname, confirm by retyping the e-mail, step-up, reason. */
-export function ChannelOwnerCard({ owner }: { owner: Candidate | null }) {
+export function ChannelOwnerCard({ owner, stepUpHint = "Może wymagać potwierdzenia tożsamości." }: { owner: Candidate | null; stepUpHint?: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -91,7 +91,7 @@ export function ChannelOwnerCard({ owner }: { owner: Candidate | null }) {
         </div>
       ) : null}
       <div className="card-foot">
-        <span className="muted">Wymaga potwierdzenia tożsamości z ostatnich 5 minut.</span>
+        <span className="muted">{stepUpHint}</span>
         <button type="button" className="btn btn-sm" onClick={() => setOpen((v) => !v)}>
           {open ? "Zamknij" : "Zmień konto…"}
         </button>

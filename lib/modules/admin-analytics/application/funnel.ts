@@ -39,7 +39,7 @@ export async function getFunnel(deps: AnalyticsDeps, input: { range: RangeKey; c
       { key: "visitors", label: "Odwiedzający", count: visitors, hint: "Suma dobowych unikalnych z telemetrii; bez pomiaru, gdy telemetria nic nie zebrała." },
       { key: "accounts", label: "Nowe konta", count: cohort.accounts, hint: "Konta założone w okresie (bez usuniętych)." },
       { key: "commenters", label: "…z komentarzem", count: cohort.commenters, hint: "Z kont założonych w okresie: ile napisało kiedykolwiek komentarz." },
-      { key: "tippers", label: "…z napiwkiem", count: cohort.tippers, hint: "Z kont założonych w okresie: ile wpłaciło kiedykolwiek (opłacone i częściowo zwrócone)." },
+      { key: "tippers", basis: "accounts", label: "…z napiwkiem", count: cohort.tippers, hint: "Z kont założonych w okresie: ile wpłaciło kiedykolwiek (opłacone i częściowo zwrócone)." },
     ]);
     const loss = biggestLoss(steps);
     const accounts = bucketCounts(period, period.current, accountsAt);
@@ -49,7 +49,7 @@ export async function getFunnel(deps: AnalyticsDeps, input: { range: RangeKey; c
       data: {
         rangeLabel: period.windows.label,
         steps,
-        lossHint: loss ? `Największa strata: „${steps[loss.index].label}” (${Math.round(loss.lostPct)}% odpada względem poprzedniego kroku).` : null,
+        lossHint: loss ? `Największa strata: „${steps[loss.index].label}” (${Math.round(loss.lostPct)}% odpada względem ${steps[loss.index].basis === "accounts" ? "nowych kont" : "poprzedniego kroku"}).` : null,
         tipsInPeriod: tipsAt.length,
         tipsPrevious: prevTips ? prevTips.length : null,
         accounts: timeSeries(period, accounts, null),
