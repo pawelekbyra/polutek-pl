@@ -27,7 +27,7 @@ vi.mock('@/app/components/LanguageContext', () => ({
 vi.mock('@/app/components/auth/AuthModalProvider', () => ({
   useAuthModal: () => ({ open: vi.fn(), close: vi.fn(), isOpen: false }),
 }));
-vi.mock('@/app/hooks/useToast', () => ({ useToast: () => vi.fn() }));
+vi.mock('@/app/hooks/useToast', () => ({ useOptionalToast: () => vi.fn(), useToast: () => vi.fn() }));
 
 const RENDERED_AT = '2026-10-04T12:00:00.000Z';
 

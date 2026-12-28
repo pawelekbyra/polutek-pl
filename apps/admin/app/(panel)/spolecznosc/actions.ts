@@ -45,8 +45,9 @@ export async function moderateCommentsAction(input: z.input<typeof moderateSchem
     limit: { bucket: op === "delete" ? "comments-delete" : "comments-moderate", max: op === "delete" ? 30 : 120, windowMs: 60_000 },
     stepUp: op === "delete",
     run: async ({ data, ctx }) => {
-      // Hiding or deleting a reported comment settles its reports as upheld (they are the reason it is hidden).
-      const reports: ReportHandling = data.op === "hide" || data.op === "delete" ? "action" : "none";
+      // Hiding or deleting a reported comment settles its reports as upheld (they are the reason it is hidden);
+      // approving or restoring dismisses them, or the next single report would hold the comment again.
+      const reports: ReportHandling = data.op === "hide" || data.op === "delete" ? "action" : data.op === "approve" || data.op === "restore" ? "dismiss" : "none";
       const res = await moderateCommentsBulk(ctx, { ids: data.ids, action: data.op, reports });
       if (!res.ok) return domainError(res.error);
       refresh(data.videoSlug);

@@ -30,6 +30,7 @@ describe('Admin Comment Use Cases', () => {
       findCommentById: vi.fn(),
       setHeart: vi.fn(),
       transitionStatus: vi.fn().mockResolvedValue(true),
+      dismissPendingReports: vi.fn().mockResolvedValue([]),
       softDelete: vi.fn().mockResolvedValue(true),
       findReportById: vi.fn(),
       resolveReport: vi.fn(),

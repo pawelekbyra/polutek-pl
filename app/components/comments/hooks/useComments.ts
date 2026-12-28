@@ -10,6 +10,7 @@ import type { Locale } from "@/lib/i18n/routing";
 import type { Tx } from "@/lib/i18n/ui";
 import { useOptionalTx } from "@/lib/i18n/language-context";
 import { commentErrorText } from "../comment-errors";
+import { useOptionalToast } from "@/app/hooks/useToast";
 
 type CommentsPage = {
   comments: CommentView[];
@@ -178,11 +179,15 @@ function findCachedComment(queryClient: QueryClient, videoId: string, commentId:
   return all.find((c) => c?.id === commentId);
 }
 
-/** Stops in-flight refetches so they cannot overwrite an optimistic update. */
+/**
+ * Stops in-flight refetches so they cannot overwrite an optimistic update. A first load is left alone: cancelling it
+ * leaves the query empty and idle, so the list or thread would show "loading" for good.
+ */
 async function cancelCommentQueries(queryClient: QueryClient, videoId: string) {
+  const predicate = (query: { state: { data: unknown } }) => query.state.data !== undefined;
   await Promise.all([
-    queryClient.cancelQueries({ queryKey: commentKeys.list(videoId) }),
-    queryClient.cancelQueries({ queryKey: commentKeys.replies(videoId) }),
+    queryClient.cancelQueries({ queryKey: commentKeys.list(videoId), predicate }),
+    queryClient.cancelQueries({ queryKey: commentKeys.replies(videoId), predicate }),
   ]);
 }
 
@@ -255,8 +260,11 @@ export function useComments(
 ) {
   const queryClient = useQueryClient();
   const tx = useOptionalTx(language);
+  const toast = useOptionalToast();
+  /** The optimistic change was rolled back: say so, or it just silently flips back. */
+  const reportNotSaved = () => toast?.(tx("Nie udało się zapisać zmiany. Spróbuj ponownie.", "Could not save the change. Try again."), "error");
 
-  const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage, isError, error, refetch, isPlaceholderData } =
+  const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage, isFetchNextPageError, isError, error, refetch, isPlaceholderData } =
     useInfiniteQuery({
       queryKey: [...commentKeys.list(videoId), sortBy],
       queryFn: async ({ pageParam, signal }) => {
@@ -317,7 +325,8 @@ export function useComments(
           queryClient.setQueryData<CommentsData>(queryKey, (old) => {
             if (!old?.pages[0]) return old;
             const first = old.pages[0];
-            const comments = String(queryKey[2]) === "newest" ? insertBelowPinned(first.comments, optimisticComment) : first.comments;
+            // "Top" too: the author sees what they just wrote; the next load puts it where the server ranks it.
+            const comments = insertBelowPinned(first.comments, optimisticComment);
             return { ...old, pages: [{ ...first, totalCount: first.totalCount + 1, comments }, ...old.pages.slice(1)] };
           });
         }
@@ -392,6 +401,7 @@ export function useComments(
       );
     },
     onError: () => {
+      reportNotSaved();
       // Concurrent optimistic updates make a snapshot rollback unsafe; ask the server instead.
       invalidateAll();
     },
@@ -440,6 +450,7 @@ export function useComments(
       return { previousData };
     },
     onError: (_err, _variables, context) => {
+      reportNotSaved();
       if (context?.previousData) restoreCaches(queryClient, context.previousData);
     },
     onSettled: () => {
@@ -475,6 +486,7 @@ export function useComments(
       return { previousData };
     },
     onError: (_err, _commentId, context) => {
+      reportNotSaved();
       if (context?.previousData) restoreCaches(queryClient, context.previousData);
     },
     onSettled: () => {
@@ -491,11 +503,22 @@ export function useComments(
       });
       return parseJsonResponse<{ comment?: CommentView }>(res);
     },
-    onSuccess: (response, { commentId }) => {
+    onSuccess: (response, { commentId, text }) => {
       const updated = response?.comment;
       if (!updated) return invalidateAll();
+      // An edit held for review comes back without its text: the author keeps seeing what they wrote (as after posting).
+      const held = updated.status === "HELD_FOR_REVIEW";
+      if (held) toast?.(tx("Zmiana czeka na sprawdzenie, zanim zobaczą ją inni.", "Your change is waiting for review before others can see it."), "success");
       updateCachedComments(queryClient, videoId, (c) =>
-        c.id === commentId ? { ...c, text: updated.text, editedAt: updated.editedAt, updatedAt: updated.updatedAt } : c,
+        c.id === commentId
+          ? {
+              ...c,
+              text: held ? updated.text ?? text : updated.text,
+              editedAt: updated.editedAt,
+              updatedAt: updated.updatedAt,
+              ...(held ? { status: updated.status, viewerCanEdit: false } : {}),
+            }
+          : c,
       );
     },
   });
@@ -517,6 +540,7 @@ export function useComments(
     hasNextPage,
     isLoading,
     isFetchingNextPage,
+    isFetchNextPageError,
     isError,
     error,
     /** True while the list shown is the previous video's/sort's, kept until the new one arrives. */

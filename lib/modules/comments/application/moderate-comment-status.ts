@@ -6,6 +6,7 @@ import { CommentPolicy, ModerationAction } from "../domain/comment.policy";
 import { CommentRepository } from "../infrastructure/comment.repository";
 import { recordAuditEvent } from "@/lib/modules/audit";
 import { CommentStatus } from "@prisma/client";
+import { notifyApprovedReplies } from "./comment-notifications";
 import { authorizeComments, moderatorId } from "./authorize-comments";
 
 export type StatusModerationAction = Exclude<ModerationAction, "delete">;
@@ -66,11 +67,19 @@ export async function moderateCommentStatus(
           { action: AUDIT_ACTION[action], targetType: "COMMENT", targetId: commentId, metadata: { from: comment.status, to: target } },
           tx,
         );
+        // "This is fine" also settles the pending reports, or the next single one would hold the comment again.
+        if (target === CommentStatus.VISIBLE) {
+          const reportIds = await new CommentRepository(tx).dismissPendingReports(commentId, { resolvedAt: ctx.now(), resolvedById: actorId });
+          if (reportIds.length) {
+            await recordAuditEvent(ctx, { action: "REPORT_DISMISSED", targetType: "COMMENT", targetId: commentId, metadata: { reportIds } }, tx);
+          }
+        }
       }
       return moved;
     });
     // Someone changed the status between the read and the write.
     if (!changed) return fail({ type: "CONFLICT", message: CONFLICT_MESSAGE[action] });
+    if (comment.status === CommentStatus.HELD_FOR_REVIEW && target === CommentStatus.VISIBLE) await notifyApprovedReplies([comment]);
     return ok(undefined);
   } catch (error) {
     return fail(commentDatabaseError(`COMMENT_${action.toUpperCase()}_ERROR`, error));

@@ -7,6 +7,7 @@ import { WriteTx } from "@/lib/modules/shared/db";
 import { recordAuditEvent } from "@/lib/modules/audit";
 import { CommentError, commentDatabaseError } from "../domain/comment.errors";
 import { CommentPolicy, ModerationAction } from "../domain/comment.policy";
+import { notifyApprovedReplies } from "./comment-notifications";
 
 /** One request moderates at most this many comments (the old panel needed one request per comment). */
 export const BULK_MODERATION_LIMIT = 50;
@@ -74,8 +75,12 @@ export async function moderateCommentsBulk(
   const now = ctx.now();
 
   try {
+    let approved: Parameters<typeof notifyApprovedReplies>[0] = [];
     const result = await ctx.db.writeTransaction(async (tx: WriteTx) => {
-      const rows = await tx.comment.findMany({ where: { id: { in: ids } }, select: { id: true, status: true } });
+      const rows = await tx.comment.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, status: true, parentId: true, authorId: true, text: true, moderatedAt: true, editedAt: true },
+      });
       if (rows.length !== ids.length) throw new BatchConflict("Część komentarzy już nie istnieje. Odśwież listę.");
 
       const changes: (StatusChange & { effective: Exclude<BulkModerationAction, "keep"> })[] = [];
@@ -88,6 +93,9 @@ export async function moderateCommentsBulk(
         else forbidden += 1;
       }
       if (forbidden) throw new BatchConflict(`${forbidden} z zaznaczonych komentarzy jest w stanie, który nie pozwala na tę czynność (np. już usunięty). Odśwież listę.`);
+
+      // Read before the update below overwrites `moderatedAt`.
+      approved = rows.filter((row) => row.status === CommentStatus.HELD_FOR_REVIEW && changes.some((c) => c.commentId === row.id && c.to === CommentStatus.VISIBLE));
 
       // One conditional update per source status; a concurrent change makes the count differ and rolls everything back.
       const bySource = new Map<string, typeof changes>();
@@ -125,6 +133,7 @@ export async function moderateCommentsBulk(
       }
       return { changed: changes.map(({ commentId, from, to }) => ({ commentId, from, to })), unchanged, resolvedReports, batchId } satisfies BulkModerationResult;
     });
+    await notifyApprovedReplies(approved);
     return ok(result);
   } catch (error) {
     if (error instanceof BatchConflict) return conflict(error.message);

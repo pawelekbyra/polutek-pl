@@ -26,7 +26,7 @@ vi.mock('@/app/components/LanguageContext', () => ({
 vi.mock('@/app/components/auth/AuthModalProvider', () => ({
   useAuthModal: () => ({ open: vi.fn(), close: vi.fn(), isOpen: false }),
 }));
-vi.mock('@/app/hooks/useToast', () => ({ useToast: () => vi.fn() }));
+vi.mock('@/app/hooks/useToast', () => ({ useOptionalToast: () => vi.fn(), useToast: () => vi.fn() }));
 // Reduced motion: framer-motion renders the static branch, so no requestAnimationFrame loop keeps mutating the DOM
 // (every mutation re-runs the pending findBy*/waitFor query) while the test waits.
 vi.mock('framer-motion', async (importOriginal) => ({
