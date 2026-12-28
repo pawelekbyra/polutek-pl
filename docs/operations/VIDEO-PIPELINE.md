@@ -194,7 +194,7 @@ Zgłoszenie właściciela: „za często i za długo widzę czarny ekran zamiast
 | „Fast 3G” 1,6 Mb/s | 14,6-14,9 s, raz > 16 s | 11,4-13,2 s (234p) |
 | natywne żądania obok hls.js | 5-14 na start | 0 |
 
-Zostaje: ok. 2,2-3,9 s od nawigacji do startu hls.js to wczytanie i uruchomienie strony (JS), nie wideo; przełączenie filmu montuje odtwarzacz od nowa (`key` w `ChannelHome`), więc między filmami zawsze jest czarna ramka ze spinnerem (po najechaniu kursorem rozgrzewka skraca ją do ok. 0,5 s). Okładkę z pierwszej klatki zamiast czerni i zatrzymanie ostatniej klatki przy przełączaniu właściciel zamówił 2026-12-08: §11. Testy: `tests/unit/player/self-hls.test.ts`, `tests/unit/components/video-player-page-reveal.test.tsx`.
+Zostaje: ok. 2,2-3,9 s od nawigacji do startu hls.js to wczytanie i uruchomienie strony (JS), nie wideo; przełączenie filmu montuje odtwarzacz od nowa (`key` w `ChannelHome`), więc między filmami zawsze jest czarna ramka ze spinnerem (po najechaniu kursorem rozgrzewka skraca ją do ok. 0,5 s). Okładkę z pierwszej klatki zamiast czerni i zatrzymanie ostatniej klatki przy przełączaniu właściciel zamówił 2026-12-08: §11. Testy: `tests/unit/player/self-hls.test.ts`.
 
 ## 11. Okładka: pierwsza klatka filmu, ostatnia klatka przy przełączaniu (2026-12-08)
 
