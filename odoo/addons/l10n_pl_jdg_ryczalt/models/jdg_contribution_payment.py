@@ -74,14 +74,16 @@ class JdgContributionPayment(models.Model):
         month = self.for_month.replace(day=1)
         profile = self.env["jdg.profile"]._get(self.company_id or self.env.company)
         try:
-            ctx = CalcContext(self.env, profile, engine.month_end(month))
+            # Zaliczka obejmuje cały okres (kwartał), więc liczymy ją na jego koniec, nie na koniec pierwszego miesiąca.
+            start, end = engine.period_bounds(month, profile.advance_rhythm)
+            as_of = end if self.kind == "income_tax_advance" else engine.month_end(month)
+            ctx = CalcContext(self.env, profile, as_of)
             if self.kind == "health":
                 return float(ctx.health_for_month(month).amount)
             if self.kind in ("zus_social", "zus_fp"):
                 social = ctx.social_for_month(month)
                 return float(social.social if self.kind == "zus_social" else social.fp)
             if self.kind == "income_tax_advance":
-                start, end = engine.period_bounds(month, profile.advance_rhythm)
                 return float(ctx.period_advance(start, end)["advance"])
         except Exception:  # podpowiedź nie może blokować formularza (np. brak reguły)
             return None

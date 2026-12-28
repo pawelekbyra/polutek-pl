@@ -234,6 +234,17 @@ class TestJdgModels(TransactionCase):
         self.profile.tips_as_income = True
         self.assertEqual(self._dash()["month"]["revenue"], 500.0)
 
+    def test_tip_refund_stays_outside_revenue(self):
+        self._entry(1000)
+        tip = self._entry(100, kind="donation", donor_key="k1")
+        wizard = self.env["jdg.income.correct.wizard"].create(
+            {"entry_id": tip.id, "amount": 100, "income_date": JAN, "reason": "zwrot napiwku"})
+        refund = self.Entry.browse(wizard.action_confirm()["res_id"])
+        self.assertEqual((refund.kind, refund.donor_key, refund.pln_amount), ("donation", "k1", -100.0))
+        data = self._dash()
+        self.assertEqual(data["month"]["revenue"], 1000.0)
+        self.assertEqual(data["donations"]["top_total"], 0.0)
+
     def test_donation_limit_alert(self):
         self._entry(3000, kind="donation", donor_key="k1")
         self._entry(2000, kind="donation", donor_key="k1", day=dt.date(2027, 1, 20))

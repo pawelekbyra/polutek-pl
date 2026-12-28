@@ -76,7 +76,7 @@ class JdgIncomeEntry(models.Model):
         "Ten zapis już istnieje (duplikat zewnętrznego identyfikatora).")
     _sign_check = models.Constraint(
         "CHECK((kind IN ('refund', 'dispute_lost') AND amount <= 0) OR (kind = 'sale' AND amount >= 0) "
-        "OR (kind = 'donation' AND amount >= 0) OR kind = 'adjustment')",
+        "OR (kind = 'donation' AND (amount >= 0 OR reverses_id IS NOT NULL)) OR kind = 'adjustment')",
         "Znak kwoty nie pasuje do rodzaju wpisu: sprzedaż i darowizna są dodatnie, zwrot i spór ujemne.")
     _company_date_idx = models.Index("(company_id, is_test, state, income_date)")
 
