@@ -46,3 +46,20 @@ describe("beforeSessionCreate and a scheduled owner deletion", () => {
     await expect(beforeSessionCreate({ userId: "u1" })).rejects.toThrow("db down");
   });
 });
+
+describe("scheduled deletion with two-step verification", () => {
+  const scheduled = { isDeleted: false, deletionScheduledAt: new Date(Date.now() + 86_400_000), twoFactorEnabled: true };
+
+  it("the password alone does not cancel it", async () => {
+    h.findUnique.mockResolvedValue(scheduled);
+    await expect(beforeSessionCreate({ userId: "u1" }, { path: "/sign-in/email" })).resolves.toBeUndefined();
+    expect(h.cancel).not.toHaveBeenCalled();
+  });
+
+  it("the session made after the code cancels it", async () => {
+    h.findUnique.mockResolvedValue(scheduled);
+    h.cancel.mockResolvedValue({ kind: "RESTORED", channelsRestored: 1 });
+    await beforeSessionCreate({ userId: "u1" }, { path: "/two-factor/verify-totp" });
+    expect(h.cancel).toHaveBeenCalled();
+  });
+});

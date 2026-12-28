@@ -36,6 +36,8 @@ export type PatronIntentData = {
   paymentId: string;
   clientSecret: string | null;
   paymentMethodTypes: string[];
+  /** What the intent will charge (the server's price table): the screen compares it with the price it shows. */
+  amountMinor: number;
   /** The attempt was already finished (paid, canceled): the browser starts a new one with a new `requestId`. */
   terminal: boolean;
 };
@@ -73,7 +75,7 @@ export async function startPatronPayment(ctx: AppContext, input: PatronIntentInp
   if (!result.ok) return { ok: false, code: result.error.code === "PAYMENT_IN_PROGRESS" ? "PAYMENT_IN_PROGRESS" : "PAYMENT_FAILED" };
   await countFunnelEvent(ctx, "intent_created");
   const { paymentId, clientSecret, paymentMethodTypes, terminal } = result.data;
-  return { ok: true, data: { paymentId, clientSecret, paymentMethodTypes: paymentMethodTypes ?? [], terminal: terminal === true } };
+  return { ok: true, data: { paymentId, clientSecret, paymentMethodTypes: paymentMethodTypes ?? [], amountMinor, terminal: terminal === true } };
 }
 
 /**

@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Feedback, Field, Primary, ReauthNotice, useAccountUser, useHasPassword } from "./AccountSections";
+import { TotpKey } from "./TotpKey";
 import { useCaptchaGate } from "./useCaptchaGate";
 import { authClient, captchaFetchOptions } from "@/lib/auth/client";
 import { authErrorMessage, isSessionNotFresh } from "@/lib/auth/errors";
@@ -220,6 +221,7 @@ export function TwoFactorPart({ tx, hasPassword }: { tx: Tx; hasPassword: boolea
           {tx("Zeskanuj kod w aplikacji uwierzytelniającej, a potem wpisz 6-cyfrowy kod.", "Scan the code in an authenticator app, then enter the 6-digit code.")}
         </p>
         <div className="flex justify-center rounded-lg bg-white p-3"><QRCodeSVG value={setup.uri} size={160} /></div>
+        <TotpKey uri={setup.uri} tx={tx} />
         <BackupCodesBox codes={setup.backupCodes} tx={tx} />
         <Field label={tx("Kod z aplikacji", "Code from the app")} value={code} onChange={setCode} inputMode="numeric" autoComplete="one-time-code" />
         <Primary loading={loading} label={tx("Włącz", "Turn on")} />

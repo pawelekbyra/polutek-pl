@@ -21,6 +21,11 @@ import { checkNicknameAvailability, nicknameCheckMessage, nicknameProblemMessage
  */
 export default function OnboardingDialog() {
   const { user } = useUser();
+  // Keyed by account and mounted only while needed: the next new account in this tab starts with an empty form.
+  return user?.onboardingPending ? <OnboardingForm key={user.id} /> : null;
+}
+
+function OnboardingForm() {
   const { language } = useLanguage();
   const router = useRouter();
   const switchLanguage = useSwitchLanguage();
@@ -29,8 +34,6 @@ export default function OnboardingDialog() {
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
-  if (!user?.onboardingPending) return null;
 
   async function onAvatar(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;

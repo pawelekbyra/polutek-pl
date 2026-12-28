@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { AppError } from "@/lib/modules/shared/app-error";
 import type { UseCaseResult } from "@/lib/modules/shared/result";
 import type { ChannelSummaryDto } from "@/lib/modules/channel";
@@ -52,6 +53,7 @@ export function studioResult<T>(result: UseCaseResult<T, unknown>, successStatus
   // Several use cases succeed with no payload; the browser still gets a JSON body.
   if (result.ok) return studioJson(result.data === undefined ? { ok: true } : result.data, successStatus);
   const { status, message, code } = describeError(result.error);
+  if (status >= 500) logger.error("[studio-api] use case failed", result.error);
   return studioError(status, message, code);
 }
 
@@ -97,6 +99,8 @@ export async function withStudio(
     return await handler(session);
   } catch (error) {
     const { status, message, code } = describeError(error);
+    // The browser gets a generic text: without this line the cause is nowhere.
+    if (status >= 500) logger.error("[studio-api] request failed", error);
     return studioError(status, message, code);
   }
 }

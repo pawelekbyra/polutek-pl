@@ -8,8 +8,9 @@
 import { recordAlert } from "@/lib/observability";
 import type { WriteTx } from "@/lib/modules/shared/db";
 import { isPatronCurrency, patronPrice, patronProduct } from "../domain/config";
-import { applyProduct, subtractPlanDuration, type PassRecord } from "../domain/pass-state";
+import { addPlanDuration, applyProduct, subtractPlanDuration, type PassRecord } from "../domain/pass-state";
 import { lockPass, readPass, writePass } from "../infrastructure/pass-store";
+import { findHeldPassPayments } from "./effective-pass";
 
 export type PatronPaymentConsents = { termsVersion: string; waiverAt: string };
 
@@ -54,6 +55,17 @@ export async function grantPatronAccessForPayment(tx: WriteTx, input: GrantInput
   if (!input.consents) recordAlert("premium_pass.paid_without_consent", { paymentId: input.paymentId });
 
   const next = applyProduct(current, product, input.now);
+  // A dispute holds periods of this grant, so its stored end lies further than what counts now: the new period must be
+  // usable from now on, not eaten by the held ones.
+  const held = current ? await findHeldPassPayments(tx, current.paymentIds) : [];
+  if (current && held.length > 0) {
+    let end = addPlanDuration(input.now, product.duration);
+    for (const payment of held) {
+      const heldProduct = patronProduct(payment.productId);
+      if (heldProduct) end = addPlanDuration(end, heldProduct.duration);
+    }
+    if (end.getTime() > Date.parse(next.expiresAt)) next.expiresAt = end.toISOString();
+  }
   const keepsStripeHistory = current?.provider === "STRIPE";
   const record: PassRecord = {
     v: 3,

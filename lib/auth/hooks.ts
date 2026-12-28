@@ -86,12 +86,15 @@ export async function afterUserCreate(user: { id?: string }, ctx: HookCtx) {
  * A channel owner whose deletion is scheduled (DP02) changes their mind by signing in: before the date the schedule
  * is cancelled and the channels come back (lib/modules/account-lifecycle), after it the sign-in is refused.
  */
-export async function beforeSessionCreate(session: { userId: string }) {
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { isDeleted: true, deletionScheduledAt: true } });
+export async function beforeSessionCreate(session: { userId: string }, ctx?: HookCtx) {
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { isDeleted: true, deletionScheduledAt: true, twoFactorEnabled: true } });
   if (!user || user.isDeleted) {
     throw new APIError("FORBIDDEN", { message: "ACCOUNT_DELETED", code: "ACCOUNT_DELETED" });
   }
   if (user.deletionScheduledAt) {
+    // With 2FA the password alone is not a sign-in yet (the two-factor plugin drops this session): the schedule is
+    // cancelled by the session made after the code, or by restoreAfterPasswordSignIn (trusted device).
+    if (ctx?.path === "/sign-in/email" && user.twoFactorEnabled && user.deletionScheduledAt.getTime() > Date.now()) return;
     // Loaded only here: the module pulls the channel and e-mail modules, which plain sign-ins never need.
     const [{ cancelScheduledAccountDeletion }, { createAppContext }] = await Promise.all([
       import("@/lib/modules/account-lifecycle/application/owner-account-deletion"),
@@ -103,6 +106,11 @@ export async function beforeSessionCreate(session: { userId: string }) {
       throw new APIError("FORBIDDEN", { message: "ACCOUNT_DELETED", code: "ACCOUNT_DELETED" });
     }
   }
+}
+
+/** `/sign-in/email` after the two-factor step: a session still there (trusted device) is a finished sign-in. */
+export async function restoreAfterPasswordSignIn(userId: string) {
+  await beforeSessionCreate({ userId });
 }
 
 /**
@@ -253,6 +261,15 @@ export async function assertMailToAddressAllowed(email: string) {
 export async function countMailToAddress(email: string, returned: unknown) {
   if (returned instanceof Error || (returned as { status?: unknown } | undefined)?.status === false) return;
   await hitAuthCounter(mailToAddressKey(email), MAIL_TO_ADDRESS_WINDOW_SECONDS);
+}
+
+/**
+ * The verification link Better Auth re-sends on every sign-in to an unconfirmed account counts against the same
+ * per-address limit (someone who registered another person's address could otherwise flood it). False: do not send.
+ */
+export async function allowSignInVerificationMail(email: string, request?: Request | null): Promise<boolean> {
+  if (!request || !new URL(request.url).pathname.endsWith("/sign-in/email")) return true;
+  return (await hitAuthCounter(mailToAddressKey(email), MAIL_TO_ADDRESS_WINDOW_SECONDS)) <= MAIL_TO_ADDRESS_LIMIT;
 }
 
 function bodyEmail(ctx: { body?: unknown }) {

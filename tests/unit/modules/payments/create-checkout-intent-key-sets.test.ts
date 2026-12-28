@@ -90,7 +90,7 @@ describe('key set of a new payment', () => {
     await createCheckoutIntent(patron(R1), userCtx());
     setPremiumEnv(true);
     const again = await createCheckoutIntent(patron(R1), userCtx());
-    expect(again.ok).toBe(false);
+    expect(again.ok && again.data.terminal).toBe(true);
     expect(db.payment.rows).toHaveLength(1);
   });
 });

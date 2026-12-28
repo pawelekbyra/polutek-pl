@@ -52,7 +52,7 @@ export async function postDemoCheckout(input: {
 }
 
 export type IntentOutcome =
-  | { kind: "ready"; paymentId: string; clientSecret: string; paymentMethodTypes: string[] }
+  | { kind: "ready"; paymentId: string; clientSecret: string; paymentMethodTypes: string[]; amountMinor?: number }
   | { kind: "terminal" }
   | { kind: "in-progress" }
   | { kind: "max-ahead"; expiresAt?: string }
@@ -69,11 +69,11 @@ export async function postPatronIntent(input: { requestId: string; productId: st
       body: JSON.stringify(input),
     });
     const data = (await res.json().catch(() => null)) as
-      | { paymentId?: string; clientSecret?: string | null; paymentMethodTypes?: string[]; terminal?: boolean; code?: string; expiresAt?: string }
+      | { paymentId?: string; clientSecret?: string | null; paymentMethodTypes?: string[]; amountMinor?: number; terminal?: boolean; code?: string; expiresAt?: string }
       | null;
     if (res.ok && data?.terminal) return { kind: "terminal" };
     if (res.ok && data?.paymentId && data.clientSecret) {
-      return { kind: "ready", paymentId: data.paymentId, clientSecret: data.clientSecret, paymentMethodTypes: Array.isArray(data.paymentMethodTypes) ? data.paymentMethodTypes : [] };
+      return { kind: "ready", paymentId: data.paymentId, clientSecret: data.clientSecret, paymentMethodTypes: Array.isArray(data.paymentMethodTypes) ? data.paymentMethodTypes : [], amountMinor: data.amountMinor };
     }
     if (data?.code === "PAYMENT_IN_PROGRESS") return { kind: "in-progress" };
     if (data?.code === "MAX_AHEAD") return { kind: "max-ahead", expiresAt: data.expiresAt };

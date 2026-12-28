@@ -5,7 +5,9 @@
 // The video gate inside Hero (PremiumPassOverlay) opens this same checkout (PatronCheckoutHostContext): the host lives
 // outside PremiumWrapper, so when the purchase succeeds and the gate is replaced by the player (no reload, see
 // pass-activation.ts) the checkout and its success screen stay. It also takes the return from a redirect method.
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, useEffect, useRef, useState } from "react";
+import { useOptionalToast } from "@/app/hooks/useToast";
+import { useLanguage } from "../LanguageContext";
 import type { PremiumPassOffer } from "@/lib/modules/patron-zone/domain/offer";
 import { PASS_PAYMENT_PARAM, PassCheckoutSheet } from "./PassCheckoutSheet";
 import { fetchPassStatus } from "./usePremiumPass";
@@ -30,12 +32,21 @@ function hasRedirectReturn(): boolean {
 export function PatronCheckoutHost() {
   const [offer, setOffer] = useState<PremiumPassOffer | null>(null);
   const [open, setOpen] = useState(false);
+  const { tx } = useLanguage();
+  const toast = useOptionalToast();
+  // A click must never end in silence (expired session, 503, no network); the ref keeps the listener mounted once.
+  const failed = useRef(() => {});
+  failed.current = () => toast?.(tx("Nie udało się otworzyć kasy. Odśwież stronę i spróbuj ponownie.", "The checkout could not be opened. Refresh the page and try again."), "error");
 
   useEffect(() => {
     let alive = true;
     const load = (thenOpen: boolean) => {
       void fetchPassStatus(thenOpen ? "checkout" : undefined).then((status) => {
-        if (!alive || !status) return;
+        if (!alive) return;
+        if (!status) {
+          if (thenOpen) failed.current();
+          return;
+        }
         setOffer({ ...status.offer, signedIn: true });
         if (thenOpen) setOpen(true);
       });

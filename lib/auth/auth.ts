@@ -27,6 +27,7 @@ import {
 import {
   afterSessionCreate,
   afterUserCreate,
+  allowSignInVerificationMail,
   authAfterHook,
   authBeforeHook,
   beforeAccountCreate,
@@ -37,6 +38,7 @@ import {
 import { onEmailVerified, queueChangeEmailConfirmation, queuePasswordResetEmail, queueVerificationEmail } from "./emails";
 import { authRateLimitStorage } from "./rate-limit-storage";
 import { PASSKEY_PATHS } from "./passkey";
+import { restoreScheduledDeletion } from "./restore-on-sign-in";
 import {
   PASSKEY_SIGNUP_PATH,
   afterPasskeyAuthentication,
@@ -100,7 +102,9 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     expiresIn: EMAIL_TOKEN_TTL_SECONDS,
-    sendVerificationEmail: async ({ user, url }) => queueVerificationEmail(user, url),
+    sendVerificationEmail: async ({ user, url }, request) => {
+      if (await allowSignInVerificationMail(user.email, request)) queueVerificationEmail(user, url);
+    },
     afterEmailVerification: async (user, request) => onEmailVerified(user, request),
   },
 
@@ -183,8 +187,8 @@ export const auth = betterAuth({
     },
     session: {
       create: {
-        before: async (session) => {
-          await beforeSessionCreate(session);
+        before: async (session, ctx) => {
+          await beforeSessionCreate(session, ctx as never);
         },
         after: async (session) => afterSessionCreate(session),
       },
@@ -214,6 +218,7 @@ export const auth = betterAuth({
     // One Tap sign-in count as strong on their own (Google's own 2-step verification and device
     // checks), which is also Better Auth's behaviour; the app never forces a second factor on top.
     twoFactor({ issuer: APP_NAME, trustDeviceMaxAge: TWO_FACTOR_TRUST_DEVICE_SECONDS }),
+    restoreScheduledDeletion(), // must stay after twoFactor
     // Passkeys (WebAuthn). Added from the account panel (fresh session, checked in the before hook) or
     // used to create an account ("Use a passkey", lib/auth/passkey-signup.ts: signed token,
     // account created only after a successful ceremony, signs in after the e-mail is verified).
