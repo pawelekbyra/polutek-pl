@@ -8,7 +8,7 @@ from odoo.tests import BaseCase, tagged
 
 from odoo.addons.l10n_pl_jdg_ryczalt.models import engine as e
 
-W = D("9228.64")  # IV kw. 2025 (stosowane w styczniu 2027)
+W = D("9228.64")  # IV kw. 2025 (stosowane w 2026)
 MW = D("4806")
 RATES = {"pension": D("19.52"), "disability": D("8"), "accident": D("1.67"), "sickness": D("2.45"), "fp": D("2.45")}
 HOLIDAYS = ["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-24", "12-25", "12-26"]

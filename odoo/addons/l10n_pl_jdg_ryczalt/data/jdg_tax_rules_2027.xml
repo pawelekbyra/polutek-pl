@@ -62,15 +62,15 @@
             <field name="key">gus_avg_wage_q4</field>
             <field name="label">Przeciętne wynagrodzenie z IV kw. 2026 (W; OSZACOWANIE do czasu komunikatu GUS)</field>
             <field name="group">zdrowotna</field>
-            <field name="valid_from">2027-02-01</field>
-            <field name="valid_to">2028-01-31</field>
+            <field name="valid_from">2027-01-01</field>
+            <field name="valid_to">2027-12-31</field>
             <field name="value_num">9800.0</field>
             <field name="unit">PLN</field>
             <field name="confidence">N</field>
             <field name="state">draft</field>
             <field name="source_url">https://stat.gov.pl</field>
-            <field name="source_note">OSZACOWANIE WŁASNE (IV kw. 2025: 9 228,64 zł, wzrost ok. 6,2%). Prawdziwa wartość: komunikat Prezesa GUS (Monitor Polski), zwykle styczeń/luty 2027. PO KOMUNIKACIE: wpisz wartość, ustaw stan &quot;Obowiązuje&quot; i oznacz jako zweryfikowaną. Do tego czasu składka zdrowotna od lutego 2027 jest przybliżona.</field>
-            <field name="description">Baza składki zdrowotnej od lutego 2027 do stycznia 2028.</field>
+            <field name="source_note">OSZACOWANIE WŁASNE (IV kw. 2025: 9 228,64 zł, wzrost ok. 6,2%). Prawdziwa wartość: komunikat Prezesa GUS (Monitor Polski), zwykle styczeń/luty 2027. PO KOMUNIKACIE: wpisz wartość, ustaw stan &quot;Obowiązuje&quot; i oznacz jako zweryfikowaną. Do tego czasu składka zdrowotna za 2027 jest przybliżona.</field>
+            <field name="description">Baza składki zdrowotnej ryczałtu od stycznia do grudnia 2027.</field>
         </record>
 
         <record id="rule_vat_limit_2027_v1" model="jdg.tax.rule">
