@@ -76,7 +76,7 @@ export class CommentPolicy {
 
   static canDeleteComment(actor: Actor, commentAuthorId: string, isModeratorOfVideo: boolean): boolean {
     if (isModeratorOfVideo) return true;
-    if (actor.type === 'user') {
+    if (actor.type === 'user' || actor.type === 'admin') {
         return actor.userId === commentAuthorId;
     }
     return false;

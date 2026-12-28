@@ -50,7 +50,8 @@ function shouldKeepUrl(pathname: string): boolean {
 
 // Payment-return params must survive until the tip gate (SupportModal) has read them and
 // cleaned the URL itself; stripping them here would swallow the Stripe return handoff.
-const PRESERVE_QUERY_KEYS = ["success", "payment_id"];
+// `pass_payment` is the same handoff of the Premium checkout (PassCheckoutSheet reads it and cleans the address).
+const PRESERVE_QUERY_KEYS = ["success", "payment_id", "pass_payment"];
 
 function hasPreservedQuery(search: string): boolean {
   if (!search) return false;

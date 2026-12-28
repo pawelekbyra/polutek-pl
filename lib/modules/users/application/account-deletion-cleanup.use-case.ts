@@ -50,6 +50,29 @@ async function eraseCommentContent(tx: any, userId: string, now: Date) {
 }
 
 /**
+ * Reactions, favourites and watch history last "until the account is deleted" (Privacy Policy). The public like counters
+ * follow the removed rows; view rows stay as statistics without the person.
+ */
+async function eraseActivity(tx: any, userId: string) {
+  const where = { userId };
+  const likes: { videoId: string }[] = await tx.videoLike.findMany({ where, select: { videoId: true } });
+  const dislikes: { videoId: string }[] = await tx.videoDislike.findMany({ where, select: { videoId: true } });
+  const reactions: { commentId: string; type: string }[] = await tx.commentReaction.findMany({ where, select: { commentId: true, type: true } });
+  if (likes.length) await tx.video.updateMany({ where: { id: { in: likes.map((row) => row.videoId) } }, data: { likesCount: { decrement: 1 } } });
+  if (dislikes.length) await tx.video.updateMany({ where: { id: { in: dislikes.map((row) => row.videoId) } }, data: { dislikesCount: { decrement: 1 } } });
+  for (const [type, field] of [['LIKE', 'likesCount'], ['DISLIKE', 'dislikesCount']]) {
+    const ids = reactions.filter((row) => row.type === type).map((row) => row.commentId);
+    if (ids.length) await tx.comment.updateMany({ where: { id: { in: ids } }, data: { [field]: { decrement: 1 } } });
+  }
+  await tx.videoLike.deleteMany({ where });
+  await tx.videoDislike.deleteMany({ where });
+  await tx.commentReaction.deleteMany({ where });
+  await tx.videoFavorite.deleteMany({ where });
+  await tx.videoProgress.deleteMany({ where });
+  await tx.videoView.updateMany({ where, data: { userId: null } });
+}
+
+/**
  * E-mail history keeps its delivery facts (counts, statuses) but not the address: broadcast
  * recipients get the tombstone address, webhook events lose the address and their payload.
  */
@@ -160,6 +183,7 @@ export class AccountDeletionCleanupUseCase {
       if (creatorIds.length > 0) await resyncCreatorSubscriberCounts(tx, creatorIds);
 
       await eraseCommentContent(tx, input.userId, now);
+      await eraseActivity(tx, input.userId);
       // The bell of a deleted account is gone with it.
       await tx.notification.deleteMany({ where: { userId: input.userId } });
       await anonymizeEmailHistory(tx, input.userId, [...new Set([...(originalEmail ? [originalEmail] : []), ...contactEmails])], tombstoneEmail);

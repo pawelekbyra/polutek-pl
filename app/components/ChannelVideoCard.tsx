@@ -61,7 +61,7 @@ export default function ChannelVideoCard({
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
     >
       <div className="block relative">
-        <Link href={appendQueryString(getLocalizedHref(language, "home"), `v=${video.id}`)} className="absolute inset-0 z-0" />
+        <Link href={appendQueryString(getLocalizedHref(language, "home"), `v=${video.id}`)} className="absolute inset-0 z-20" aria-label={displayTitle} tabIndex={-1} />
         <div className="channel-video-card-media relative aspect-video rounded-[13px] bg-black mb-3 z-10 overflow-hidden">
           <div className="relative h-full w-full">
             {video.thumbnailUrl ? (

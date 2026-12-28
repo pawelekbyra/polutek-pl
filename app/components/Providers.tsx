@@ -83,6 +83,8 @@ function installClientApiFetchTimeout() {
   }) as typeof window.fetch;
 }
 
+const BARE_POLISH_DOCUMENTS = new Set(["/regulamin", "/polityka-prywatnosci", "/regulamin-premium"]);
+
 export default function Providers({
   children,
   initialLanguage,
@@ -98,7 +100,12 @@ export default function Providers({
   }
 
   const pathname = usePathname();
-  const routeLocale = useMemo(() => getRouteLocaleFromPathname(pathname || "/"), [pathname]);
+  // The bare legal addresses are the Polish documents (middleware serves them from /pl). Without this the static page's
+  // fallback language ("en") switched a Polish guest's interface to English and saved that choice.
+  const routeLocale = useMemo(
+    () => getRouteLocaleFromPathname(pathname || "/") ?? (BARE_POLISH_DOCUMENTS.has(pathname || "") ? ("pl" as const) : null),
+    [pathname],
+  );
   const effectiveInitialLanguage = routeLocale ?? initialLanguage;
 
   const [queryClient] = useState(

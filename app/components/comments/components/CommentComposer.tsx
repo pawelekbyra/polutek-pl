@@ -172,6 +172,12 @@ export function CommentComposer({
                 {tx("Komentarze pod tym filmem są wyłączone.", "Comments are turned off for this video.")}
               </p>
             </div>
+          ) : !canComment && userProfile ? (
+            <div className={fieldClassName}>
+              <p role="status" className="flex min-h-[2.75rem] w-full items-center justify-center px-3 py-2.5 text-center text-[13px] font-bold text-[var(--chan-muted)]">
+                {tx("Twoje konto nie może komentować pod tym filmem.", "Your account can't comment on this video.")}
+              </p>
+            </div>
           ) : !canComment ? (
             <div
               className={cn(
