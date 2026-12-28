@@ -133,7 +133,7 @@ export function PassCheckoutSheet({ open, onOpenChange, offer, initialProductId,
   const amountMinor = product.prices[currency];
   const total = price(language, amountMinor, currency);
   const processing = stage.kind === "processing";
-  const locked = busy || processing;
+  const locked = busy || processing || payBusy;
   const changeOpen = (next: boolean) => {
     if (locked || next === open) return;
     onOpenChange(next);

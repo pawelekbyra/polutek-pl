@@ -92,8 +92,14 @@ describe('phone comment composer', () => {
     expect(screen.queryByRole('group', { name: 'Wybierz emoji' })).toBeNull();
   });
 
-  it('falls back to the regular message when the viewer cannot comment', () => {
+  it('tells a signed-in viewer who cannot comment so, without asking to sign in', () => {
     renderComposer({ canComment: false });
+    expect(screen.queryByRole('button', { name: 'Zaloguj się' })).toBeNull();
+    expect(screen.getByText('Twoje konto nie może komentować pod tym filmem.')).toBeInTheDocument();
+  });
+
+  it('asks a guest to sign in', () => {
+    renderComposer({ canComment: false, userProfile: null });
     expect(screen.getByRole('button', { name: 'Zaloguj się' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });

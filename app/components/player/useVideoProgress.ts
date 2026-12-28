@@ -79,6 +79,12 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
   const signedInRef = useRef(signedIn);
   const serverPositionRef = useRef(serverPositionSeconds);
   const videoIdRef = useRef(videoId);
+  // A guest's position as it was when this video was opened: what this visit writes is never a place to jump back to.
+  const guestStartRef = useRef<{ id: string; saved: ReturnType<typeof readGuestProgress> } | null>(null);
+  const guestStart = useCallback((id: string) => {
+    if (guestStartRef.current?.id !== id) guestStartRef.current = { id, saved: readGuestProgress(id) };
+    return guestStartRef.current.saved;
+  }, []);
   const gateHeldRef = useRef(isGateHeld);
   // Declared first so every later effect of the same commit reads the current props.
   useEffect(() => {
@@ -116,7 +122,8 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
     lastKnownRef.current = { position: 0, duration: null };
     setNotice(null);
     readPageStart(videoId);
-  }, [videoId, report]);
+    guestStart(videoId);
+  }, [videoId, report, guestStart]);
 
   const resolveStart = useCallback((): { seconds: number; source: StartSource } | null => {
     if (pageStart.seconds !== null && pageStart.videoId === videoIdRef.current) {
@@ -126,9 +133,9 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
       const saved = serverPositionRef.current;
       return typeof saved === "number" ? { seconds: saved, source: "resume" } : null;
     }
-    const guest = readGuestProgress(videoIdRef.current);
+    const guest = guestStart(videoIdRef.current);
     return guest ? { seconds: guest.positionSeconds, source: "resume" } : null;
-  }, []);
+  }, [guestStart]);
 
   /**
    * Moves the player to the start position once per video. `target` is where the position is written

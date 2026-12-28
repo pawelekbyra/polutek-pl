@@ -246,7 +246,7 @@ export const EMAIL_DEFAULTS: Record<SystemTemplateSlug, { subject: string; html:
     Co się stało:<br/>
     ✓ Usunęliśmy adres e-mail, pseudonim i zdjęcie profilu<br/>
     ✓ Usunęliśmy subskrypcję oraz zgody i ustawienia e-mail<br/>
-    ✓ Komentarze zostają, podpisane jako „Usunięty Użytkownik”<br/>
+    ✓ Usunęliśmy treść komentarzy, reakcje, ulubione i historię oglądania<br/>
     ✓ Dane o wpłatach przechowujemy tak długo, jak wymagają tego przepisy (szczegóły w Polityce prywatności)
   </div>
 
@@ -265,7 +265,7 @@ export const EMAIL_DEFAULTS: Record<SystemTemplateSlug, { subject: string; html:
     What happened:<br/>
     ✓ We removed your email address, nickname and profile picture<br/>
     ✓ We removed your subscription and your email consents and settings<br/>
-    ✓ Your comments stay, signed as “Usunięty Użytkownik” (deleted user)<br/>
+    ✓ We removed the text of your comments, your reactions, favourites and watch history<br/>
     ✓ Payment records are kept for as long as the law requires (details in the Privacy Policy)
   </div>
 
