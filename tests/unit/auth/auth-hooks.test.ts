@@ -47,7 +47,7 @@ describe("beforeUserCreate for a passkey-first sign-up", () => {
 describe("beforeUserCreate (placeholder name, avatar, onboarding)", () => {
   it("gives e-mail sign-ups a neutral placeholder name, the default avatar and onboardingPending", async () => {
     const result = await beforeUserCreate({ name: "ignored client value", email: "jan.kowalski+x@b.pl", image: "https://evil.example/x.png" }, ctx("/sign-up/email"));
-    expect(result.data).toMatchObject({ name: "jan.kowalskix", image: "/default-avatar.jpg", email: "jan.kowalski+x@b.pl", onboardingPending: true });
+    expect(result.data).toMatchObject({ name: "jan.kowalskix", image: "/default-avatar-v2.jpg", email: "jan.kowalski+x@b.pl", onboardingPending: true });
   });
 
   it("keeps only a real language from the e-mail sign-up form, otherwise the site's language cookie", async () => {
@@ -73,7 +73,7 @@ describe("beforeUserCreate (placeholder name, avatar, onboarding)", () => {
 
   it("marks Google sign-ups as onboarding-pending and takes the language from the cookie", async () => {
     const result = await beforeUserCreate({ name: "Jan Kowalski", email: "g@gmail.com" }, ctx("/callback/google", "app-language=pl; other=1"));
-    expect(result.data).toMatchObject({ onboardingPending: true, language: "pl", image: "/default-avatar.jpg" });
+    expect(result.data).toMatchObject({ onboardingPending: true, language: "pl", image: "/default-avatar-v2.jpg" });
     expect(result.data.name).toBe("Jan Kowalski");
     const english = await beforeUserCreate({ name: "Jan", email: "g@gmail.com" }, ctx("/one-tap/callback"));
     expect(english.data.language).toBe("en");

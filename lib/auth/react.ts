@@ -49,7 +49,7 @@ type SessionUser = {
   createdAt?: Date | string | null;
 };
 
-export const DEFAULT_AVATAR_PATH = "/default-avatar.jpg";
+export const DEFAULT_AVATAR_PATH = "/default-avatar-v2.jpg";
 
 export function toAuthUser(user: SessionUser): AuthUser {
   return {
