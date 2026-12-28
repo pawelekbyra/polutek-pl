@@ -9,6 +9,7 @@ import PremiumWrapper from './PremiumWrapper';
 import { PatronCheckoutHost } from './premium-pass/PatronCheckoutHost';
 import Link from 'next/link';
 import VideoPlayer from './VideoPlayer';
+import type { UpNextVideo } from './player/PlayerScreens';
 import { SafeAvatar } from './SafeAvatar';
 import { CREATOR_AVATAR_RING } from '@/lib/role-badge';
 import { getLocalizedHref, type Locale } from "@/lib/i18n/routing";
@@ -45,6 +46,7 @@ interface HeroProps {
   initialHasActivePremiumPass?: boolean;
   /** Whether the server accepts tips (lib/payments/tips-availability.ts). Off: a patron sees "Masz Premium", not a button. */
   tipsEnabled?: boolean;
+  upNext?: UpNextVideo | null;
 }
 
 // Fixed locale and time zone: the server and the browser format these the same way, so the first
@@ -95,7 +97,7 @@ async function sendVideoReaction(videoId: string, target: ReactionTarget): Promi
   return last;
 }
 
-const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false, tipsEnabled = false }) => {
+const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscribed, initialNotify, startWithSound = false, initialProgressSeconds, initialPremiumPassUserId, initialHasActivePremiumPass = false, tipsEnabled = false, upNext }) => {
   const { t, language, tx } = useLanguage();
   const toast = useToast();
   const { userId } = useAuth();
@@ -301,6 +303,7 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
               startWithSound={startWithSound}
               signedIn={Boolean(userId)}
               resumeSeconds={resumeSeconds}
+              upNext={upNext?.wall === 'premium' && hasActivePremiumPass ? { ...upNext, wall: null } : upNext}
               onViewCounted={() => setLocalViewsCount((views) => views + 1)}
             />
           </PremiumWrapper>

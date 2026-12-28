@@ -51,7 +51,7 @@ describe("public loading/access state UX contracts", () => {
     }
 
     expect(player).toContain("<MediaProvider>");
-    expect(player).toContain("<PolutekControls quietStart={autoPlayWanted} />");
+    expect(player).toContain("<PolutekControls quietStart={autoPlay} />");
 
     // The old "polutek-player-*" class names/pixel values below were replaced wholesale
     // by the "mc-*" (media-chrome style) rewrite in app/globals.css — confirmed via grep
