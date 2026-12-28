@@ -13,8 +13,8 @@ vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: 
 vi.mock('@/lib/ui-flags', () => ({ SHOW_SUBSCRIPTION_BELL: true }));
 
 const rows: MySubscriptionRow[] = [
-  { creatorId: 'c1', slug: 'one', handle: 'one', name: 'Channel One', imageUrl: null, notify: true, videosCount: 3, lastVideoAt: '2026-10-10T10:00:00.000Z', available: true },
-  { creatorId: 'c2', slug: 'two', handle: null, name: 'Channel Two', imageUrl: null, notify: false, videosCount: 0, lastVideoAt: null, available: false },
+  { creatorId: 'c1', slug: 'one', handle: 'one', name: 'Channel One', imageUrl: '/channel-avatar.jpg', notify: true, videosCount: 3, lastVideoAt: '2026-10-10T10:00:00.000Z', available: true },
+  { creatorId: 'c2', slug: 'two', handle: null, name: 'Channel Two', imageUrl: '/channel-avatar.jpg', notify: false, videosCount: 0, lastVideoAt: null, available: false },
 ];
 
 describe('MySubscriptionsList', () => {

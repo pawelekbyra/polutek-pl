@@ -4,10 +4,13 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { DEFAULT_AVATAR_URL } from "@/lib/auth/avatar";
+import { LetterAvatar, isDefaultAvatar } from "./LetterAvatar";
 
 interface SafeAvatarProps {
   src?: string | null;
   alt: string;
+  /** Nickname for the letter avatar when `alt` is empty (decorative). */
+  name?: string;
   size: number;
   /** Shown when `src` is missing or fails to load; defaults to our own local default avatar. */
   fallbackSrc?: string;
@@ -17,6 +20,7 @@ interface SafeAvatarProps {
 export function SafeAvatar({
   src,
   alt,
+  name,
   size,
   fallbackSrc = DEFAULT_AVATAR_URL,
   className
@@ -31,6 +35,10 @@ export function SafeAvatar({
   const showFallback = error || !src;
   const imageSrc = showFallback ? fallbackSrc : src!;
 
+  // "Avatar" is the callers' placeholder for an unknown name: no letter from it.
+  const nickname = name ?? (alt === "Avatar" ? "" : alt);
+  const letter = nickname.trim() !== "" && isDefaultAvatar(imageSrc);
+
   return (
     <div
       className={cn(
@@ -39,6 +47,9 @@ export function SafeAvatar({
       )}
       style={{ width: size, height: size }}
     >
+      {letter ? (
+        <LetterAvatar name={nickname} label={alt} />
+      ) : (
       <Image
         src={imageSrc}
         alt={alt}
@@ -49,6 +60,7 @@ export function SafeAvatar({
         // Our own avatar route has a version query string and is already a tiny image.
         unoptimized={imageSrc.startsWith("/api/avatars/")}
       />
+      )}
     </div>
   );
 }
