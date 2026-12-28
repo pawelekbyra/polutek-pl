@@ -15,7 +15,6 @@ import { getLocalizedHref, type Locale } from '@/lib/i18n/routing';
 import { redirect } from 'next/navigation';
 import ChannelHome from '@/app/components/ChannelHome';
 import Navbar from '@/app/components/Navbar';
-import { PageRevealGate } from '@/app/components/preload/PageRevealGate';
 import { ChannelLayoutService } from '@/lib/modules/channel';
 import {
   sidebarLayoutViewerKey,
@@ -288,7 +287,7 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
 
   return (
     <AuthSessionSeedProvider snapshot={sessionSnapshot}>
-    <PageRevealGate waitFor={['player', 'comments']}>
+    <>
       <div className="public-visual-shell min-h-screen bg-background text-foreground">
         <Navbar isHome />
         <main id="main" tabIndex={-1} className="relative focus:outline-none">
@@ -310,7 +309,7 @@ export default async function HomeExperience({ locale, videoId, q, t, list, i }:
         </main>
         <Footer />
       </div>
-    </PageRevealGate>
+    </>
     </AuthSessionSeedProvider>
   );
 }

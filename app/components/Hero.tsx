@@ -294,12 +294,10 @@ const Hero: React.FC<HeroProps> = ({ video, initialInteraction, initialIsSubscri
             videoId={video.id}
             requiredTier={video.tier}
             premiereAt={video.premiereAt}
-            revealKey="player"
             premiumPass={video.premiumPass} // patron zone (docs/architecture/patron-zone.md)
           >
             <VideoPlayer
               video={video}
-              revealKey="player"
               startWithSound={startWithSound}
               signedIn={Boolean(userId)}
               resumeSeconds={resumeSeconds}
