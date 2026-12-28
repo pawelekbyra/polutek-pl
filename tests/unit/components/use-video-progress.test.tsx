@@ -24,7 +24,6 @@ function setup(options: {
   signedIn?: boolean;
   server?: number | null | undefined;
   videoId?: string;
-  gateHeld?: boolean;
 }) {
   const player = options.player ?? makePlayer();
   const hook = renderHook(
@@ -34,7 +33,6 @@ function setup(options: {
         videoId: props.videoId,
         signedIn: options.signedIn ?? true,
         serverPositionSeconds: props.server,
-        isGateHeld: () => options.gateHeld ?? false,
       }),
     { initialProps: { server: options.server, videoId: options.videoId ?? "vid-1" } },
   );
@@ -146,16 +144,6 @@ describe("useVideoProgress: start position", () => {
     expect(result.current.notice).toBeNull();
   });
 
-  it("applies the start to the element the gate hands in", () => {
-    const { player, result } = setup({ server: 200, gateHeld: true });
-    const target = { currentTime: 0 };
-    act(() => {
-      result.current.applyStart(target);
-    });
-    expect(target.currentTime).toBe(200);
-    expect(player.current.currentTime).toBe(0);
-  });
-
   it("'From the beginning' goes back to zero and clears the notice", () => {
     const { player, result } = setup({ server: 300 });
     act(() => {
@@ -244,13 +232,6 @@ describe("useVideoProgress: position reports", () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
 
     expect(sent.send).toHaveBeenCalledWith("vid-1", 61, 600, { beacon: true });
-  });
-
-  it("nothing is reported while the entry gate holds the hero", () => {
-    const player = makePlayer({ currentTime: 61, paused: false });
-    setup({ player, server: null, gateHeld: true });
-    vi.advanceTimersByTime(10_000);
-    expect(sent.send).not.toHaveBeenCalled();
   });
 
   it("a guest keeps the position in the browser and sends nothing to the server", () => {
