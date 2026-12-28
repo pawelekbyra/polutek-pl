@@ -35,7 +35,7 @@ function count(markup: string, tag: string) {
 
 describe('legal documents consistency', () => {
   it('every document names the same operator, address and contact email', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
       expect(rendered, name).toContain('PAWEŁ PERFECT INC.');
@@ -174,7 +174,7 @@ describe('legal documents consistency', () => {
       const isTerms = /Regulamin|Terms/.test(name);
       expect(markup.includes('e-mail: <a'), name).toBe(!isTerms);
       // The Terms still print the address once, in point 3 (contact).
-      expect((markup.match(/support@pawelperfect\.com/g) ?? []).length >= 1, name).toBe(true);
+      expect((markup.match(/support@polutek\.com/g) ?? []).length >= 1, name).toBe(true);
     }
   });
 

@@ -22,7 +22,7 @@ describe('every automatic mail goes through one transport', () => {
 
   it('replies go to support@ by default, and EMAIL_REPLY_TO overrides it', async () => {
     await sendEmail(base);
-    expect(emailsSend.mock.calls[0][0]).toMatchObject({ replyTo: 'support@pawelperfect.com' });
+    expect(emailsSend.mock.calls[0][0]).toMatchObject({ replyTo: 'support@polutek.com' });
     process.env.EMAIL_REPLY_TO = ' team@pawelperfect.com ';
     await sendEmail(base);
     expect(emailsSend.mock.calls[1][0]).toMatchObject({ replyTo: 'team@pawelperfect.com' });

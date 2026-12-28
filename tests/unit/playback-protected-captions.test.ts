@@ -54,8 +54,8 @@ describe('protected captions in the playback plan', () => {
     const [, , token, id, version] = master.pathname.split('/');
     const tracks = result.player.textTracks!;
     expect(tracks.map((t) => t.language)).toEqual(['pl', 'en']);
-    expect(tracks[0].src).toBe(`https://video.pawelperfect.com/h/${token}/${id}/${version}/captions/pl-${HASH_PL}.vtt`);
-    expect(tracks[1].src).toBe(`https://video.pawelperfect.com/h/${token}/${id}/${version}/captions/en-${HASH_EN}.vtt`);
+    expect(tracks[0].src).toBe(`https://video.polutek.com/h/${token}/${id}/${version}/captions/pl-${HASH_PL}.vtt`);
+    expect(tracks[1].src).toBe(`https://video.polutek.com/h/${token}/${id}/${version}/captions/en-${HASH_EN}.vtt`);
     // The token on the caption URL is the one the Worker accepts for this video version.
     expect(await verifyToken(SECRET, id, version, token, Math.floor(Date.now() / 1000))).toBe(true);
     expect(JSON.stringify(result)).not.toContain('hlscap:');
@@ -114,7 +114,7 @@ describe('protected captions in the playback plan', () => {
 });
 
 describe('withDeliveryCaptions', () => {
-  const prefix = 'https://video.pawelperfect.com/h/1800000000.sig/vid-12345678/v1';
+  const prefix = 'https://video.polutek.com/h/1800000000.sig/vid-12345678/v1';
   const base = { autoplayAllowed: true, mutedAutoplay: true, controls: true, poster: '', title: 't' };
 
   it('resolves references, leaves URLs alone and removes the key when nothing is left', () => {

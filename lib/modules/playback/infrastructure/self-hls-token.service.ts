@@ -29,7 +29,7 @@ const PROTECTED_TTL_MIN_SECONDS = 5 * 60;
 const PROTECTED_TTL_MAX_SECONDS = 6 * 60 * 60;
 /** Never issue a token shorter than this, even when the grant ends sooner (the next renewal is then refused). */
 export const SELF_HLS_MIN_TTL_SECONDS = 30;
-export const SELF_HLS_DEFAULT_BASE_URL = 'https://video.pawelperfect.com';
+export const SELF_HLS_DEFAULT_BASE_URL = 'https://video.polutek.com';
 
 const ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const VERSION_RE = /^(?:[A-Za-z0-9_-]{1,32}|[A-Za-z0-9_-]{1,32}~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
