@@ -170,7 +170,7 @@ export function usePremiumPassStatus(enabled: boolean) {
     if (!enabled) return;
     void reload();
   }, [enabled, reload]);
-  // A purchase on this page: the account panel ("VIP · Premium", valid until) shows the new access without a reload.
+  // A purchase on this page: the account panel ("Premium", valid until) shows the new access without a reload.
   usePassActivated(() => void reload(), enabled);
   return { status, loaded, reload, setStatus };
 }

@@ -18,7 +18,7 @@ const ring = () => trigger().firstElementChild as HTMLElement;
 describe('top bar avatar role ring', () => {
   it.each([
     ['AUTHOR', 'Menu konta: Twórca', 'role-ring-author'],
-    ['VIP', 'Menu konta: Użytkownik VIP', 'ring-[var(--chan-amber-bright)]'],
+    ['VIP', 'Menu konta: Użytkownik Premium', 'ring-[var(--chan-amber-bright)]'],
     ['BASE', 'Menu konta: Normik', 'ring-[var(--chan-muted)]'],
   ] as const)('%s: ring colour from the shared token and the role in the accessible name', (role, name, token) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));

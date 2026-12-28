@@ -25,10 +25,10 @@ export function AuthorBadge({ kind, language }: { kind: CommentBadgeKind; langua
     TONE[kind],
   );
   if (kind === "VIP") {
-    const label = tx("Użytkownik VIP", "VIP user");
+    const label = tx("Użytkownik Premium", "Premium user");
     return (
       <span role="img" aria-label={label} title={label} data-badge="vip" className={className}>
-        VIP
+        Premium
       </span>
     );
   }
