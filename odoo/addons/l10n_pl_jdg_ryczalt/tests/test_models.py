@@ -37,16 +37,16 @@ class TestJdgModels(TransactionCase):
 
     # ----- reguły
     def test_rules_seeded_and_lookup(self):
-        rule = self.Rule._lookup("gus_avg_wage_q4", dt.date(2027, 1, 31))
+        rule = self.Rule._lookup("gus_avg_wage_q4", dt.date(2026, 12, 31))
         self.assertAlmostEqual(rule.value_num, 9228.64)
         self.assertEqual(rule.state, "active")
-        draft = self.Rule._lookup("gus_avg_wage_q4", dt.date(2027, 2, 1))
+        draft = self.Rule._lookup("gus_avg_wage_q4", dt.date(2027, 1, 1))
         self.assertEqual(draft.state, "draft")
         self.assertEqual(draft.confidence, "N")
 
-    def test_t12_january_2028_uses_q4_2026(self):
-        rule = self.Rule._lookup("gus_avg_wage_q4", dt.date(2028, 1, 31))
-        self.assertEqual(rule.valid_from, dt.date(2027, 2, 1))
+    def test_t12_whole_2027_uses_q4_2026(self):
+        rule = self.Rule._lookup("gus_avg_wage_q4", dt.date(2027, 12, 31))
+        self.assertEqual(rule.valid_from, dt.date(2027, 1, 1))
 
     def test_t24_missing_rule_raises(self):
         with self.assertRaises(UserError):
@@ -163,9 +163,9 @@ class TestJdgModels(TransactionCase):
         self.assertEqual(data["today"]["revenue"], 3000.0)
         rows = {r["key"]: r["amount"] for r in data["free"]["rows"]}
         self.assertEqual(rows["pit"], 255.0)
-        self.assertEqual(rows["health"], 498.35)
+        self.assertEqual(rows["health"], 529.20)
         self.assertEqual(rows["zus"], 0.0)
-        self.assertEqual(rows["free"], 2246.65)
+        self.assertEqual(rows["free"], 2215.8)
 
     def test_dashboard_quarter_advance_q1(self):
         self._entry(3000)
@@ -205,10 +205,10 @@ class TestJdgModels(TransactionCase):
         self._entry(60000.01)
         self.profile.health_threshold_mode = "crossing_month"
         calc = CalcContext(self.env, self.profile, JAN)
-        self.assertEqual(calc.health_for_month(JAN).amount, D("830.58"))
+        self.assertEqual(calc.health_for_month(JAN).amount, D("882.00"))
         self.profile.health_threshold_mode = "next_month"
         calc = CalcContext(self.env, self.profile, JAN)
-        self.assertEqual(calc.health_for_month(JAN).amount, D("498.35"))
+        self.assertEqual(calc.health_for_month(JAN).amount, D("529.20"))
 
     def test_zus_after_ulga_window(self):
         calc = CalcContext(self.env, self.profile, dt.date(2027, 7, 15))

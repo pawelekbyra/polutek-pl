@@ -266,11 +266,11 @@ class TestPeriods(JdgCase):
         self.assertEqual(jan.entry_count, 1)
         self.assertAlmostEqual(jan.revenue, 10000.0)
         self.assertAlmostEqual(jan.cum_revenue, 10000.0)
-        self.assertAlmostEqual(jan.health_due, 498.35)
+        self.assertAlmostEqual(jan.health_due, 529.20)
         self.assertAlmostEqual(jan.social_due, 0.0)  # ulga na start
         self.assertEqual(len(jan.totals_hash), 64)
         self.assertTrue(jan.rules_snapshot_json)
-        self.assertEqual(jan.totals_json["months"][0]["health"], "498.35")
+        self.assertEqual(jan.totals_json["months"][0]["health"], "529.20")
         self.assertFalse(jan.advance_ids)  # rytm kwartalny: zaliczka dopiero po kwartale
         self.assertEqual(self.Period._hash(jan._compute_snapshot()[0]), jan.totals_hash)
         self.assertEqual(jan.action_verify()["params"]["type"], "success")
@@ -520,7 +520,7 @@ class TestDeadlines(JdgCase):
         self.assertEqual(health.date_due, dt.date(2027, 2, 22))
         self.assertEqual(health.date_original, dt.date(2027, 2, 20))
         self.assertFalse(self._dl("zus:2027-01"))  # ulga na start: brak składek społecznych
-        self.assertAlmostEqual(health.amount_estimate, 498.35)
+        self.assertAlmostEqual(health.amount_estimate, 529.20)
 
     def test_kinds_generated(self):
         self.Deadline._generate(self.company, dt.date(2027, 6, 10))

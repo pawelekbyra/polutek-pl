@@ -14,7 +14,7 @@ Moduł dla jednoosobowej działalności gospodarczej na ryczałcie (Polska), Odo
 
 Wszystkie kwoty to SZACUNEK, NIE PORADA PODATKOWA. Parametry musi potwierdzić księgowy.
 """,
-    "version": "19.0.3.0.0",
+    "version": "19.0.3.0.1",
     "category": "Accounting/Localizations",
     "author": "Paweł Perfect",
     "website": "https://www.pawelperfect.com",

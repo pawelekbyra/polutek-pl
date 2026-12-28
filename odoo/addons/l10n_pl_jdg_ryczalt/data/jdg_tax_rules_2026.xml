@@ -64,16 +64,16 @@
 
         <record id="rule_gus_wage_q4_2025_v1" model="jdg.tax.rule">
             <field name="key">gus_avg_wage_q4</field>
-            <field name="label">Przeciętne wynagrodzenie z IV kw. 2025 (W; składka zdrowotna luty 2026 - styczeń 2027)</field>
+            <field name="label">Przeciętne wynagrodzenie z IV kw. 2025 (W; składka zdrowotna ryczałtu w 2026)</field>
             <field name="group">zdrowotna</field>
-            <field name="valid_from">2026-02-01</field>
-            <field name="valid_to">2027-01-31</field>
+            <field name="valid_from">2026-01-01</field>
+            <field name="valid_to">2026-12-31</field>
             <field name="value_num">9228.64</field>
             <field name="unit">PLN</field>
             <field name="confidence">PR</field>
             <field name="state">active</field>
             <field name="source_url">https://poradnikprzedsiebiorcy.pl/-wyliczenie-skladki-zdrowotnej-u-ryczaltowca</field>
-            <field name="source_note">Źródło: raport PRAWO.md (2026-11-02). Komunikat Prezesa GUS (Monitor Polski). Rok składkowy zdrowotnej trwa od lutego do stycznia, więc styczeń 2027 liczy się jeszcze z tej wartości.</field>
+            <field name="source_note">Źródło: raport PRAWO.md (2026-11-02). Komunikat Prezesa GUS (Monitor Polski). Na ryczałcie obowiązuje przez cały rok kalendarzowy (biznes.gov.pl/pl/portal/001052); okres luty-styczeń dotyczy tylko skali i podatku liniowego.</field>
             <field name="description">Baza składki zdrowotnej ryczałtowca: 9% x próg (60/100/180%) x W. Kontrola: 498,35 / 830,58 / 1 495,04 zł.</field>
         </record>
 
