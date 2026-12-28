@@ -50,10 +50,8 @@ interface CommentItemProps {
   onReport: (id: string, reason: CommentReportReasonDto, note?: string) => Promise<void> | void;
   isReactionPending: boolean;
   isReply?: boolean;
-  /** The thread's "show replies" button: it sits in the action row, next to the reactions (owner, 2026-12-28). */
   repliesToggle?: React.ReactNode;
 }
-
 
 /** A reply looks exactly like a comment; only the thread's indent sets it apart (owner decision 2026-12-26). */
 const AVATAR_SIZE = 44;
@@ -490,7 +488,6 @@ function CommentItemComponent({
               {t.reply || "Odpowiedz"}
             </button>
           )}
-
           {repliesToggle}
         </div>
       </div>
