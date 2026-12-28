@@ -140,7 +140,7 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
       >
         {skipLabel}
       </a>
-      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible py-[3px] pl-2 pr-4 max-[339px]:gap-0 max-[339px]:pl-1 max-[339px]:pr-2 md:gap-5 md:px-6 lg:px-8">
+      <nav aria-label={navLabel} className="flex w-full items-center justify-between gap-2 overflow-visible py-[3px] pl-2 pr-2 max-[339px]:gap-0 max-[339px]:pl-1 max-[339px]:pr-2 md:gap-5 md:px-6 lg:mx-auto lg:max-w-[1180px] lg:px-[47px]">
         {isMobileSearchOpen ? (
           <div
             className="flex-1 flex items-center gap-2 px-1 animate-in slide-in-from-top-4 duration-200"
@@ -181,9 +181,9 @@ const Navbar = ({ initialQuery = "", isHome = false }: { initialQuery?: string; 
               <BrandHomeLink
                 language={language}
                 isHome={isHome}
-                className="ml-2 max-[339px]:ml-1 flex min-h-10 shrink-0 items-center gap-0 py-1 leading-none rounded-md transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 active:opacity-70 motion-reduce:transition-none md:ml-0"
+                className="flex min-h-10 shrink-0 items-center gap-0 py-1 leading-none rounded-md transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] focus-visible:ring-offset-2 active:opacity-70 motion-reduce:transition-none md:ml-0"
               >
-                {/* The link box is 44px tall for touch but contributes 38px to the bar (-my-[3px]); ml-2 on phones lines the logo up with the 16px page gutter. */}
+                {/* The link box is 44px tall for touch but contributes 38px to the bar (-my-[3px]). */}
                 <BrandName decorative />
               </BrandHomeLink>
             </div>

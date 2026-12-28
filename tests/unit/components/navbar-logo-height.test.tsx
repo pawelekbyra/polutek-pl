@@ -96,18 +96,18 @@ describe("the top bar: even margins, and the logo decides its height", () => {
     expect(cls.some((c) => /^(?:m|mt|mb|my|p|pt|pb|py|min-h)-/.test(c) && !/^m-0$|^p-0$/.test(c))).toBe(false);
   });
 
-  it("on phones the logo starts on the page gutter: nav pl-2 + link ml-2 = 16px = the content wrapper's px-4", () => {
+  it("on phones the bar uses narrow 8px margins on both sides, so the bigger logo fits (owner 2026-12-28)", () => {
     const nav = navbarSource.match(/<nav aria-label=\{navLabel\} className="([^"]+)"/)?.[1].split(/\s+/) ?? [];
     const link = navbarSource.match(/<BrandHomeLink[\s\S]*?className="([^"]+)"/)?.[1].split(/\s+/) ?? [];
     const wrapper = channelHomeSource.match(/className="(mx-auto max-w-\[1180px\][^"]*)"/)?.[1].split(/\s+/) ?? [];
     const rem = (classes: string[], prefix: string) => Number(classes.find((c) => c.startsWith(`${prefix}-`))?.slice(prefix.length + 1)) * 4;
 
-    expect(rem(nav, "pl") + rem(link, "ml")).toBe(16);
-    // the right side mirrors it: 16px to the avatar ring / sign-in circle (the avatar box is 36px with a 36px ring)
-    expect(rem(nav, "pr")).toBe(16);
+    expect(rem(nav, "pl")).toBe(8);
+    expect(link.some((c) => c.startsWith("ml-"))).toBe(false);
+    // the right side mirrors it
+    expect(rem(nav, "pr")).toBe(8);
     expect(rem(wrapper, "px")).toBe(16);
-    // from md up the nav padding alone is the gutter (the link has md:ml-0), as in the wrapper
-    expect(link).toContain("md:ml-0");
+    // from md up the nav padding alone is the gutter (the link has no margin), as in the wrapper
     expect(nav).toContain("md:px-6");
     expect(wrapper).toContain("md:px-6");
   });

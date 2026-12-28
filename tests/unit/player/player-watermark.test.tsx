@@ -150,8 +150,8 @@ describe("PlayerWatermark in PolutekControls", () => {
       expect(start).toBeGreaterThan(css.indexOf("@container (min-width: 600px)"));
       const old = css.slice(start, css.indexOf("/* Fullscreen on a phone", start));
       expect(old).toContain("--pp-wm-font: clamp(11px, 1.4vw, 30px);");
-      expect(old).toContain("--pp-wm-inset-top: max(6.5px, .9vw);");
-      expect(old).toContain("--pp-wm-inset-right: max(9.5px, 1.3vw);");
+      expect(old).toContain("--pp-wm-inset-top: max(3px, .45vw);");
+      expect(old).toContain("--pp-wm-inset-right: max(5px, .7vw);");
       expect(old.slice(old.indexOf("{"))).not.toMatch(/\dcq/);
       expect(css).toMatch(/bottom: 12px;[^\n]*\r?\n\s*bottom: max\(12px, 3cqmin\);/);
     });
@@ -181,28 +181,28 @@ describe("PlayerWatermark in PolutekControls", () => {
     it("letters follow the player height, the gap the shorter side; players 600px+ get bigger letters and gaps", () => {
       const r = rule("  .mc-controls");
       expect(r).toContain("--pp-wm-font: clamp(11px, 2.5cqh, 30px);");
-      expect(r).toContain("--pp-wm-inset-top: max(6.5px, 1.6cqmin);");
-      expect(r).toContain("--pp-wm-inset-right: max(9.5px, 2.3cqmin);");
+      expect(r).toContain("--pp-wm-inset-top: max(3px, .8cqmin);");
+      expect(r).toContain("--pp-wm-inset-right: max(5px, 1.2cqmin);");
       expect(r).toContain("container-type: size;");
       const wide = css.slice(css.indexOf("@container (min-width: 600px)"));
       expect(wide).toMatch(/^@container \(min-width: 600px\) \{\s*\.pp-wm \{/);
       expect(wide.slice(0, 260)).toContain("--pp-wm-font: clamp(13px, 3.3cqh, 31px);");
-      expect(wide.slice(0, 260)).toContain("--pp-wm-inset-top: max(9px, 2.25cqmin);");
-      expect(wide.slice(0, 260)).toContain("--pp-wm-inset-right: max(13px, 3.25cqmin);");
+      expect(wide.slice(0, 260)).toContain("--pp-wm-inset-top: max(6px, 1.4cqmin);");
+      expect(wide.slice(0, 260)).toContain("--pp-wm-inset-right: max(9px, 2cqmin);");
       const size = (w: number, h: number) => {
         const big = w >= 600;
         const m = Math.min(w, h);
         return {
           font: big ? Math.min(31, Math.max(13, h * 0.033)) : Math.min(30, Math.max(11, h * 0.025)),
-          top: big ? Math.max(9, m * 0.0225) : Math.max(6.5, m * 0.016),
-          right: big ? Math.max(13, m * 0.0325) : Math.max(9.5, m * 0.023),
+          top: big ? Math.max(6, m * 0.014) : Math.max(3, m * 0.008),
+          right: big ? Math.max(9, m * 0.02) : Math.max(5, m * 0.012),
         };
       };
-      expect(size(390, 219)).toEqual({ font: 11, top: 6.5, right: 9.5 }); // phone
+      expect(size(390, 219)).toEqual({ font: 11, top: 3, right: 5 }); // phone
       expect(size(708, 398).font).toBeCloseTo(13.13, 2); // desktop window
-      expect([size(708, 398).top, size(708, 398).right]).toEqual([9, 13]);
+      expect([size(708, 398).top, size(708, 398).right]).toEqual([6, 9]);
       expect(size(1920, 1080).font).toBe(31); // 1080p fullscreen
-      expect(size(1920, 1080).right).toBeCloseTo(35.1, 6);
+      expect(size(1920, 1080).right).toBeCloseTo(21.6, 6);
       // the right gap is always larger than the top one (rounded corner)
       for (const [w, h] of [[708, 398], [390, 219], [1920, 1080]]) expect(size(w, h).right).toBeGreaterThan(size(w, h).top);
     });
