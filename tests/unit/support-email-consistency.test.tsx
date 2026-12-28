@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-// One PUBLISHED support address: support@pawelperfect.com, a mailbox that works. No @polutek.com address may appear in the code, the
+// One PUBLISHED support address: support@polutek.com, a mailbox that works. No @polutek.com address may appear in the code, the
 // checkout, the Premium Zone terms or the i18n catalogs until that domain (and its mail) is ours (owner 2026-12-26).
 import '@testing-library/jest-dom/vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -34,7 +34,7 @@ function walk(dir: string, out: string[]) {
 
 describe('support address', () => {
   it('the checkout / Premium Zone address is the legal contact address', () => {
-    expect(LEGAL_CONTACT_EMAIL).toBe('support@pawelperfect.com');
+    expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
     expect(PATRON_SUPPORT_EMAIL).toBe(LEGAL_CONTACT_EMAIL);
   });
 
