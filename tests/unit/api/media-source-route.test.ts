@@ -66,7 +66,7 @@ describe('Media-Source Route Access', () => {
       source: {
         provider: 'SELF_HLS',
         kind: 'self_hls',
-        playbackUrl: 'https://video.pawelperfect.com/h/1790000000.sig/v1/v1/master.m3u8',
+        playbackUrl: 'https://video.polutek.com/h/1790000000.sig/v1/v1/master.m3u8',
         isSignedUrl: true,
         asset: {
           provider: 'SELF_HLS',
@@ -86,8 +86,8 @@ describe('Media-Source Route Access', () => {
     expect(data.access.allowed).toBe(true);
     expect(data.canPlay).toBe(true);
     expect(data.source.provider).toBe('SELF_HLS');
-    expect(data.playbackUrl).toBe('https://video.pawelperfect.com/h/1790000000.sig/v1/v1/master.m3u8');
-    expect(data.source.playbackUrl).toBe('https://video.pawelperfect.com/h/1790000000.sig/v1/v1/master.m3u8');
+    expect(data.playbackUrl).toBe('https://video.polutek.com/h/1790000000.sig/v1/v1/master.m3u8');
+    expect(data.source.playbackUrl).toBe('https://video.polutek.com/h/1790000000.sig/v1/v1/master.m3u8');
     expect(data.embedUrl).toBeUndefined();
     expect(data.tracking.playbackSessionId).toBe('s-cf-1');
   });
@@ -138,7 +138,7 @@ describe('Media-Source Route Access', () => {
       access: { allowed: false, reason: 'LOGIN_REQUIRED' },
       source: {
         kind: 'self_hls',
-        playbackUrl: 'https://video.pawelperfect.com/h/1790000000.sig/v1/v1/master.m3u8?should-not-leak',
+        playbackUrl: 'https://video.polutek.com/h/1790000000.sig/v1/v1/master.m3u8?should-not-leak',
       },
       diagnostics: { warnings: ['LOGIN_REQUIRED'] },
       tracking: { playbackSessionId: 'should-not-count', heartbeatIntervalSeconds: 15 },

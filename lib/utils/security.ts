@@ -28,6 +28,8 @@ export function generateCSP({ embeddable = false }: CspOptions = {}) {
 
   // Own HLS delivery (Worker on video.<domain>): manifests/segments via XHR/fetch (hls.js) and media-src.
   const selfHlsHosts = Array.from(new Set([
+    'video.polutek.com',
+    // Streams and thumbnails saved before the move to polutek.com (2026-12-28). Remove with the old domain.
     'video.pawelperfect.com',
     ...parseMediaHosts(process.env.HLS_DELIVERY_BASE_URL),
   ]));
@@ -50,6 +52,7 @@ export function generateCSP({ embeddable = false }: CspOptions = {}) {
     ...parseMediaHosts(process.env.ALLOWED_COMMENT_IMAGE_HOSTS),
     ...parseMediaHosts(process.env.ALLOWED_THUMBNAIL_HOSTS),
     // Public thumbnails of published videos are served straight from the public R2 bucket.
+    'thumbs.polutek.com',
     'thumbs.pawelperfect.com',
     ...parseMediaHosts(process.env.NEXT_PUBLIC_R2_PUBLIC_HOST),
     // The player's first-frame cover comes from the HLS delivery Worker, under the stream's token (VIDEO-PIPELINE.md §11).

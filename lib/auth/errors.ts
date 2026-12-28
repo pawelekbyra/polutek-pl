@@ -63,7 +63,7 @@ const PASSKEY_MESSAGES: Record<string, (tx: Tx) => string> = {
   INVALID_EMAIL: (tx) => tx("Podaj poprawny adres e-mail.", "Enter a valid email address."),
   PASSKEY_USER_VERIFICATION_REQUIRED: (tx) => tx("Urządzenie nie potwierdziło, że to Ty (odcisk palca, twarz lub PIN). Spróbuj ponownie.", "Your device did not confirm it is you (fingerprint, face or PIN). Please try again."),
   ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: (tx) => tx("Ten klucz dostępu jest już dodany do Twojego konta.", "This passkey is already added to your account."),
-  ERROR_INVALID_DOMAIN: (tx) => tx("Klucze dostępu działają tylko na stronie www.pawelperfect.com.", "Passkeys only work on www.pawelperfect.com."),
+  ERROR_INVALID_DOMAIN: (tx) => tx("Klucze dostępu działają tylko na stronie www.polutek.com.", "Passkeys only work on www.polutek.com."),
   AUTHENTICATION_FAILED: (tx) => tx("Nie udało się zalogować kluczem dostępu. Spróbuj ponownie.", "Passkey sign-in failed. Please try again."),
   CHALLENGE_NOT_FOUND: (tx) => tx("Prośba wygasła. Spróbuj ponownie.", "The request expired. Please try again."),
   FAILED_TO_VERIFY_REGISTRATION: (tx) => tx("Nie udało się dodać klucza dostępu. Spróbuj ponownie.", "Could not add the passkey. Please try again."),

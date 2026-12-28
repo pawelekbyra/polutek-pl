@@ -35,19 +35,11 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "black-translucent",
       title: "POLUTEK.COM", // the name under the home-screen icon, same as in public/manifest.json
     },
-    // The site's icon is the owner's sunglasses logo (public/icon-glasses*.svg|png|ico, from logo-glasses.svg): a vector
-    // for browsers that take SVG (light on dark tabs), PNG and ICO fallbacks, and the 180 px
-    // home-screen icon iOS asks for (solid background: iOS paints transparency black). The rabbit
-    // is only the entry gate's picture, not an icon.
+    // No browser-tab icon: the owner removed the glasses from the tab (2026-12-28), so public/favicon.ico is gone too.
+    // The home-screen icons stay: the 180 px one iOS asks for has a solid background (iOS paints transparency black).
     // The app icons (180 here, 192/512 in public/manifest.json) are the glasses at 90% of the width on a light tile, so they
     // never sit bare on a dark taskbar; `?v=` goes up when the drawing changes, so installed apps fetch the new one.
     icons: {
-      icon: [
-        { url: '/icon-glasses.svg', type: 'image/svg+xml', sizes: 'any' },
-        { url: '/icon-glasses-32.png', type: 'image/png', sizes: '32x32' },
-        { url: '/icon-glasses.ico', sizes: 'any' },
-      ],
-      shortcut: ['/icon-glasses-32.png'],
       apple: [
         { url: '/icon-glasses-180.png?v=2', type: 'image/png', sizes: '180x180' },
       ],
