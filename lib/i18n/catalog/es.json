@@ -1154,5 +1154,11 @@
   "Send tip": "Enviar propina",
   "Check the tip amount.": "Revisa el importe de la propina.",
   "Tips will open when sales start.": "Las propinas se abrirán con el inicio de las ventas.",
-  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo."
+  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo.",
+  "You have reached the daily upload limit. Try again tomorrow.": "Has alcanzado el límite diario de subidas. Inténtalo mañana.",
+  "Wait until your previous videos finish processing before adding another.": "Espera a que terminen de procesarse tus vídeos anteriores antes de añadir otro.",
+  "Could not restore the channel.": "No se pudo restaurar el canal.",
+  "Deleted channel": "Canal eliminado",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "El canal «{0}» se eliminó. Puedes restaurarlo hasta el {1}.",
+  "Restore channel": "Restaurar canal"
 }

@@ -1154,5 +1154,11 @@
   "Send tip": "Trinkgeld senden",
   "Check the tip amount.": "Prüfe den Trinkgeldbetrag.",
   "Tips will open when sales start.": "Trinkgeld startet mit dem Verkaufsstart.",
-  "Your account can't comment on this video.": "Dein Konto kann dieses Video nicht kommentieren."
+  "Your account can't comment on this video.": "Dein Konto kann dieses Video nicht kommentieren.",
+  "You have reached the daily upload limit. Try again tomorrow.": "Du hast das tägliche Upload-Limit erreicht. Versuche es morgen erneut.",
+  "Wait until your previous videos finish processing before adding another.": "Warte, bis deine vorherigen Videos fertig verarbeitet sind, bevor du ein weiteres hinzufügst.",
+  "Could not restore the channel.": "Der Kanal konnte nicht wiederhergestellt werden.",
+  "Deleted channel": "Gelöschter Kanal",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "Der Kanal „{0}“ wurde gelöscht. Du kannst ihn bis zum {1} wiederherstellen.",
+  "Restore channel": "Kanal wiederherstellen"
 }

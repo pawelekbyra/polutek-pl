@@ -1154,5 +1154,11 @@
   "Send tip": "Envoyer un pourboire",
   "Check the tip amount.": "Vérifie le montant du pourboire.",
   "Tips will open when sales start.": "Les pourboires ouvriront avec le lancement des ventes.",
-  "Your account can't comment on this video.": "Votre compte ne peut pas commenter cette vidéo."
+  "Your account can't comment on this video.": "Votre compte ne peut pas commenter cette vidéo.",
+  "You have reached the daily upload limit. Try again tomorrow.": "Vous avez atteint la limite quotidienne de mise en ligne. Réessayez demain.",
+  "Wait until your previous videos finish processing before adding another.": "Attendez la fin du traitement de vos vidéos précédentes avant d'en ajouter une autre.",
+  "Could not restore the channel.": "Impossible de restaurer la chaîne.",
+  "Deleted channel": "Chaîne supprimée",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "La chaîne « {0} » a été supprimée. Vous pouvez la restaurer jusqu'au {1}.",
+  "Restore channel": "Restaurer la chaîne"
 }

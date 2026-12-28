@@ -1154,5 +1154,11 @@
   "Send tip": "发送小费",
   "Check the tip amount.": "请检查小费金额。",
   "Tips will open when sales start.": "小费功能将随销售启动一同开放。",
-  "Your account can't comment on this video.": "你的账号无法评论此视频。"
+  "Your account can't comment on this video.": "你的账号无法评论此视频。",
+  "You have reached the daily upload limit. Try again tomorrow.": "已达到每日上传上限。请明天再试。",
+  "Wait until your previous videos finish processing before adding another.": "请等之前的视频处理完成后再添加新视频。",
+  "Could not restore the channel.": "无法恢复频道。",
+  "Deleted channel": "已删除的频道",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "频道“{0}”已删除。你可以在 {1} 之前恢复它。",
+  "Restore channel": "恢复频道"
 }
