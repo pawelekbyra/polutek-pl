@@ -6,6 +6,7 @@ import { DurableJobRepository } from "@/lib/modules/shared/durable-job.repositor
 import { runDurableJobs, type EnqueueInput, type JobHandler, type RunJobsResult } from "@/lib/modules/shared/durable-job";
 import { applyNewVideoTemplate, buildNewVideoCopy, buildNewVideoParams, buildPremiereCopy, newVideoHref, newVideoLockKey } from "../domain/new-video";
 import type { NotificationParams, NotificationTemplateKey } from "../domain/notification-render";
+import { READ_NOTIFICATION_RETENTION_DAYS } from "./prune-notifications.use-case";
 
 /**
  * NEW_VIDEO fan-out (CLAUDE.md 4.18): when a video becomes publicly available as PUBLISHED, the
@@ -39,7 +40,7 @@ export const NEW_VIDEO_FANOUT_KIND = "NEW_VIDEO_FANOUT" as const;
 export type NewVideoVariant = "publish" | "premiere";
 
 export type NewVideoFanOutResult =
-  | { status: "skipped"; reason: "NOT_FOUND" | "NOT_PUBLISHED" | "UPCOMING_PREMIERE" | "NOT_VISIBLE" }
+  | { status: "skipped"; reason: "NOT_FOUND" | "NOT_PUBLISHED" | "UPCOMING_PREMIERE" | "NOT_VISIBLE" | "ALREADY_ANNOUNCED" }
   | { status: "queued" }
   | { status: "error" };
 
@@ -59,6 +60,7 @@ type Announceable = {
   titleEn: string | null;
   slug: string;
   channel: { id: string; name: string; userId: string };
+  premiereNotifiedAt: Date | null;
 };
 
 type Skipped = Extract<NewVideoFanOutResult, { status: "skipped" }>;
@@ -74,6 +76,7 @@ async function evaluateNewVideo(db: Pick<Prisma.TransactionClient, "video">, vid
       slug: true,
       status: true,
       premiereAt: true,
+      premiereNotifiedAt: true,
       publishedAt: true,
       moderationStatus: true,
       creatorId: true,
@@ -92,7 +95,7 @@ async function evaluateNewVideo(db: Pick<Prisma.TransactionClient, "video">, vid
   if (notDue || !channelPublic || !(ANNOUNCEABLE_MODERATION as readonly string[]).includes(video.moderationStatus)) {
     return { skipped: { status: "skipped", reason: "NOT_VISIBLE" } };
   }
-  return { video: { id: video.id, title: video.title, titleEn: video.titleEn, slug: video.slug, channel: { id: channel.id, name: channel.name, userId: channel.userId } } };
+  return { video: { id: video.id, title: video.title, titleEn: video.titleEn, slug: video.slug, channel: { id: channel.id, name: channel.name, userId: channel.userId }, premiereNotifiedAt: video.premiereNotifiedAt } };
 }
 
 /** Puts the fan-out of one video in the durable queue (no-op while one is pending). `reopen` = finished states to run again. */
@@ -235,6 +238,12 @@ export async function notifyNewVideoPublished(videoId: string, deps: NewVideoFan
     const db = deps.db ?? prisma;
     const evaluated = await evaluateNewVideo(db, videoId, (deps.now ?? (() => new Date()))());
     if ("skipped" in evaluated) return evaluated.skipped;
+    // Read notifications are pruned after the retention window, so the "already got it" check no longer knows who was
+    // told: announcing such an old video again would repeat it to them.
+    const announcedAt = evaluated.video.premiereNotifiedAt;
+    if (announcedAt && (deps.now ?? (() => new Date()))().getTime() - announcedAt.getTime() >= READ_NOTIFICATION_RETENTION_DAYS * 86_400_000) {
+      return { status: "skipped", reason: "ALREADY_ANNOUNCED" };
+    }
     // A publication after an earlier (finished or dead) fan-out of the same video runs it again: new followers get it, old ones are deduped.
     await enqueueNewVideoFanOut(videoId, "publish", ["DONE", "DEAD"], db);
     (deps.kick ?? kickRunner)();

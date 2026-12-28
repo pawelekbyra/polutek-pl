@@ -64,6 +64,20 @@ describe('notification feed consistency', () => {
   });
 });
 
+describe('filter change while a write is in flight', () => {
+  it('loads the new filter as soon as the write ends instead of staying on the skeleton', async () => {
+    const write = deferred();
+    vi.stubGlobal('fetch', vi.fn((url: string, options?: RequestInit) => options?.method === 'POST' ? write.promise : Promise.resolve(json(url.includes('unread-count') ? { unreadCount: 1 } : page()))));
+    const { result, rerender } = renderHook(({ filter }: { filter: 'all' | 'unread' }) => useNotificationFeed(true, 'pl', filter), { initialProps: { filter: 'all' as 'all' | 'unread' } });
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    act(() => { void result.current.markRead('n1'); });
+    rerender({ filter: 'unread' });
+    expect(result.current.status).toBe('loading');
+    await act(async () => write.resolve(json({ unreadCount: 0 })));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+  });
+});
+
 describe('notification center history and recovery', () => {
   const older = { ...item, id: 'older', createdAt: '2026-10-27T10:00:00Z' };
   const newest = { ...item, id: 'new', createdAt: '2026-10-28T10:30:00Z' };

@@ -3,6 +3,7 @@ import { APP_NAME } from "@/lib/constants";
 import { buildContentUnsubscribeUrl, buildOneClickUnsubscribeUrl } from "@/lib/modules/subscriptions";
 import {
   BROADCAST_BATCH_SIZE,
+  BROADCAST_IN_FLIGHT,
   BROADCAST_LEASE_MS,
   BROADCAST_RUN_BUDGET_MS,
   BROADCAST_SEND_INTERVAL_MS,
@@ -10,10 +11,10 @@ import {
   classifySendFailure,
 } from "../domain/broadcast-queue.policy";
 import { renderBroadcastMessage } from "../domain/broadcast-message";
-import type { EmailSendResult } from "../domain/email-provider";
+import { SEND_OUTCOME_UNKNOWN, type EmailSendResult } from "../domain/email-provider";
 import { prisma } from "@/lib/prisma";
 import { BroadcastQueueRepository, type BroadcastQueueStore, type ClaimedBroadcast, type QueuedRecipient } from "../infrastructure/broadcast-queue.repository";
-import { EMAIL_SENDER_NAME, sendEmail } from "../infrastructure/resend-email.transport";
+import { EMAIL_SENDER_NAME, getEmailProvider, sendEmail } from "../infrastructure/resend-email.transport";
 
 export type BroadcastRunResult = {
   broadcastId: string | null;
@@ -37,6 +38,8 @@ export type BroadcastQueueDeps = {
   sleep?: (ms: number) => Promise<void>;
   budgetMs?: number;
   sendTimeoutMs?: number;
+  /** True when a repeated send of the same recipient is a no-op at the provider (Resend idempotency keys). */
+  providerDedupes?: boolean;
 };
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -44,6 +47,7 @@ const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 /**
  * One broadcast mail. The idempotency key makes a resend of the same recipient (a run that died
  * after Resend accepted the mail but before the database said so) a no-op at Resend for 24 h.
+ * SES ignores it: the queue then never resends a recipient whose outcome is unknown.
  */
 export const sendBroadcastMail: SendBroadcastMail = async (broadcast, recipient, nickname) => {
   const userId = recipient.userId;
@@ -77,13 +81,13 @@ export const sendBroadcastMail: SendBroadcastMail = async (broadcast, recipient,
 
 /**
  * A send that hangs (provider not answering) must not hold the run past its lease: after the timeout the
- * recipient is treated like a network error and retried later. If the provider did accept the mail after all,
- * the idempotency key of the retry makes it a no-op there, and the recipient status is only ever written from PENDING.
+ * recipient is treated like a network error and retried later when the provider deduplicates (Resend), and given up
+ * otherwise (SES may still deliver the first attempt). The recipient status is only ever written from PENDING.
  */
-async function sendWithTimeout(send: SendBroadcastMail, timeoutMs: number, broadcast: ClaimedBroadcast, recipient: QueuedRecipient, nickname: string | null): Promise<EmailSendResult> {
+async function sendWithTimeout(send: SendBroadcastMail, timeoutMs: number, broadcast: ClaimedBroadcast, recipient: QueuedRecipient, nickname: string | null, timeoutName: string): Promise<EmailSendResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<EmailSendResult>((resolve) => {
-    timer = setTimeout(() => resolve({ ok: false, error: { name: "send_timeout", message: "Send timed out" } }), timeoutMs);
+    timer = setTimeout(() => resolve({ ok: false, error: { name: timeoutName, message: "Send timed out" } }), timeoutMs);
   });
   try {
     return await Promise.race([send(broadcast, recipient, nickname), timeout]);
@@ -106,6 +110,7 @@ export async function processBroadcastQueue(deps: BroadcastQueueDeps): Promise<B
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const budgetMs = deps.budgetMs ?? BROADCAST_RUN_BUDGET_MS;
   const sendTimeoutMs = deps.sendTimeoutMs ?? BROADCAST_SEND_TIMEOUT_MS;
+  const providerDedupes = deps.providerDedupes ?? getEmailProvider() === "resend";
   const startedAt = now();
   const result: BroadcastRunResult = { broadcastId: null, sent: 0, skipped: 0, failed: 0, retried: 0, pausedUntil: null, finished: false, leaseLost: false };
 
@@ -125,6 +130,13 @@ export async function processBroadcastQueue(deps: BroadcastQueueDeps): Promise<B
       for (const recipient of batch) {
         if (now() - startedAt >= budgetMs) break outer;
 
+        // A previous run died between handing the mail over and recording it: it may have been delivered.
+        if (!providerDedupes && recipient.error === BROADCAST_IN_FLIGHT) {
+          await store.markFailed(recipient.id, SEND_OUTCOME_UNKNOWN, recipient.attemptCount + 1);
+          result.failed++;
+          continue;
+        }
+
         const current = recipient.userId ? eligible.get(recipient.userId) : undefined;
         if (!current) {
           await store.markSkipped(recipient.id, "NO_LONGER_ELIGIBLE");
@@ -141,7 +153,8 @@ export async function processBroadcastQueue(deps: BroadcastQueueDeps): Promise<B
         }
 
         const attempt = recipient.attemptCount + 1;
-        const outcome = await sendWithTimeout(send, sendTimeoutMs, broadcast, recipient, current.name);
+        if (!providerDedupes) await store.markSending(recipient.id);
+        const outcome = await sendWithTimeout(send, sendTimeoutMs, broadcast, recipient, current.name, providerDedupes ? "send_timeout" : SEND_OUTCOME_UNKNOWN);
         if (outcome.ok) {
           await store.markSent(recipient.id, outcome.id);
           result.sent++;
@@ -149,7 +162,9 @@ export async function processBroadcastQueue(deps: BroadcastQueueDeps): Promise<B
           const verdict = classifySendFailure(outcome.error, attempt);
           if (verdict.kind === "pause") {
             pauseUntil = new Date(now() + verdict.delayMs);
-            logger.warn(`[broadcast] Resend refused (${verdict.reason}); pausing broadcast ${broadcast.id}`);
+            // Refused, so certainly not sent: clear the in-flight mark.
+            if (!providerDedupes) await store.scheduleRetry(recipient.id, verdict.reason, recipient.attemptCount, pauseUntil);
+            logger.warn(`[broadcast] provider refused (${verdict.reason}); pausing broadcast ${broadcast.id}`);
             break outer;
           }
           if (verdict.kind === "retry") {

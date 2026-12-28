@@ -1,4 +1,4 @@
-import type { EmailSendError } from "./email-provider";
+import { SEND_OUTCOME_UNKNOWN, type EmailSendError } from "./email-provider";
 
 /**
  * Pacing and retry rules of the broadcast queue (no I/O).
@@ -17,6 +17,8 @@ export const BROADCAST_RUN_BUDGET_MS = 50_000;
 export const BROADCAST_LEASE_MS = 5 * 60_000;
 /** One send call may take this long; a hanging provider call is cut and the recipient retried (well inside the lease). */
 export const BROADCAST_SEND_TIMEOUT_MS = 20_000;
+/** `BroadcastEmailRecipient.error` of a PENDING row whose mail was handed to a provider that cannot deduplicate. */
+export const BROADCAST_IN_FLIGHT = "SENDING";
 /** Recipients loaded per round trip. */
 export const BROADCAST_BATCH_SIZE = 25;
 /** A recipient whose send keeps failing with a temporary error is given up after this many tries. */
@@ -43,6 +45,9 @@ export function classifySendFailure(error: EmailSendError, attemptCount: number)
   if (error.statusCode === 429 || name === "rate_limit_exceeded") {
     return { kind: "pause", delayMs: 60_000, reason };
   }
+
+  // It may have been delivered: a retry could send it twice.
+  if (name === SEND_OUTCOME_UNKNOWN) return { kind: "fail", reason };
 
   const temporary =
     error.statusCode == null || // network error, timeout: no HTTP status at all

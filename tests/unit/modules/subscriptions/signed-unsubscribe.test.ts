@@ -209,6 +209,12 @@ describe('SignedContentUnsubscribeUseCase', () => {
     await expect(SignedContentUnsubscribeUseCase.execute(makeCtx(db) as any, createContentUnsubscribeToken('user_opaque_1'))).rejects.toThrow();
   });
 
+  it('talks English to every non-Polish owner, like the mails', async () => {
+    const { db } = makeDb();
+    (db as any).user.findUnique = vi.fn().mockResolvedValue({ language: 'de' });
+    expect(await SignedContentUnsubscribeUseCase.inspect(makeCtx(db) as any, createContentUnsubscribeToken('user_opaque_1'))).toEqual({ valid: true, language: 'en' });
+  });
+
   it('inspect() reads the owner language without changing anything', async () => {
     const { db, tx } = makeDb();
     (db as any).user.findUnique = vi.fn().mockResolvedValue({ language: 'en' });

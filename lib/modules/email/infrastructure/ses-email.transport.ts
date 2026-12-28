@@ -126,6 +126,16 @@ export function isSesUnavailable(error: EmailSendError): boolean {
   return /not verified|sandbox|suspend|paus|quota|rate exceeded|throttl|credentials/i.test(error.message);
 }
 
+/**
+ * True when the message may have reached SES although we got no answer (socket died or timed out mid-send). SMTP has no
+ * idempotency key, so sending it again can deliver it twice. Failures that happen before anything is handed over are not.
+ */
+export function isSesOutcomeUnknown(error: EmailSendError): boolean {
+  if (error.statusCode != null || error.name === "SesNotConfigured") return false;
+  if (/^ses_(edns|etls|eauth|eenvelope)$/.test(error.name ?? "")) return false;
+  return !/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|Connection timeout|Greeting never received/i.test(error.message);
+}
+
 export async function sendViaSes(
   message: SesMessage,
   config: SesConfig | null = getSesConfig(),

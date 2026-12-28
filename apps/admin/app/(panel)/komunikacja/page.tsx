@@ -61,22 +61,24 @@ async function Overview() {
   const bounceKind = d.bounceRate === null ? "info" : d.bounceRate >= d.limits.bounceTarget ? "crit" : d.bounceRate >= d.limits.bounceTarget / 2 ? "warn" : "ok";
   const complaintKind = d.complaintRate === null ? "info" : d.complaintRate >= d.limits.complaintTarget ? "crit" : d.complaintRate >= d.limits.complaintTarget / 2 ? "warn" : "ok";
   const dayPct = (d.sentToday / d.limits.perDay) * 100;
-  const monthPct = (d.sentMonth / d.limits.perMonth) * 100;
+  const ses = d.limits.provider === "ses";
   return (
     <div className="grid">
       <div className="span-12">
         <div className="tiles" role="group" aria-label="Dostarczalność (30 dni)">
-          <Tile label="Wysłane (30 dni)" value={fmtInt(d.sent)} hint="Zdarzenia email.sent od Resend dla maili tej aplikacji (webhook). Otwarć i kliknięć nie śledzimy." />
-          <Tile label="Doręczone" value={d.sent ? fmtOne((d.delivered / d.sent) * 100) : "—"} unit={d.sent ? "%" : undefined} delta={<span className="delta-ctx">{fmtInt(d.delivered)} z {fmtInt(d.sent)}</span>} />
+          <Tile label="Wysłane (30 dni)" value={fmtInt(d.sent)} hint="Maile tej aplikacji przyjęte przez SES oraz zgłoszone przez webhook Resend. Otwarć i kliknięć nie śledzimy." />
+          <Tile label="Doręczone (Resend)" value={d.sentResend ? fmtOne((d.delivered / d.sentResend) * 100) : "—"} unit={d.sentResend ? "%" : undefined} delta={<span className="delta-ctx">{fmtInt(d.delivered)} z {fmtInt(d.sentResend)}</span>} />
           <Tile label="Odbicia" value={pct(d.bounceRate)} unit={d.bounceRate === null ? undefined : "%"} delta={<State kind={bounceKind}>{`cel poniżej ${d.limits.bounceTarget}%`}</State>} />
           <Tile label="Skargi na spam" value={d.complaintRate === null ? "—" : d.complaintRate.toFixed(2).replace(".", ",")} unit={d.complaintRate === null ? undefined : "%"} delta={<State kind={complaintKind}>{`cel poniżej ${String(d.limits.complaintTarget).replace(".", ",")}%`}</State>} />
         </div>
       </div>
       <div className="span-5 stack">
-        <Card id="h-rl" title="Limit wysyłki Resend">
-          <div className="limit"><div className="limit-head"><span className="limit-name">Dziś (doba UTC)</span><span className="limit-val">{d.sentToday} / {d.limits.perDay}</span></div><Meter percent={dayPct} label="E-maile dziś" valueText={`${d.sentToday} z ${d.limits.perDay}`} warnAt={70} critAt={90} /></div>
-          <div className="limit"><div className="limit-head"><span className="limit-name">Ten miesiąc</span><span className="limit-val">{fmtInt(d.sentMonth)} / {fmtInt(d.limits.perMonth)}</span></div><Meter percent={monthPct} label="E-maile w miesiącu" valueText={`${d.sentMonth} z ${d.limits.perMonth}`} warnAt={70} critAt={90} /></div>
-          <p className="limit-note">Plan Free; zmiana planu: RESEND_DAILY_LIMIT / RESEND_MONTHLY_LIMIT w admin.env. Liczone ze zdarzeń webhooka{d.lastEventAt ? `, ostatnie ${fmtRelative(d.lastEventAt, now)}` : ", brak zdarzeń"}.</p>
+        <Card id="h-rl" title={`Limit wysyłki ${ses ? "SES" : "Resend"}`}>
+          <div className="limit"><div className="limit-head"><span className="limit-name">Dziś (doba UTC)</span><span className="limit-val">{fmtInt(d.sentToday)} / {fmtInt(d.limits.perDay)}</span></div><Meter percent={dayPct} label="E-maile dziś" valueText={`${d.sentToday} z ${d.limits.perDay}`} warnAt={70} critAt={90} /></div>
+          {d.limits.perMonth === null ? null : (
+            <div className="limit"><div className="limit-head"><span className="limit-name">Ten miesiąc</span><span className="limit-val">{fmtInt(d.sentMonth)} / {fmtInt(d.limits.perMonth)}</span></div><Meter percent={(d.sentMonth / d.limits.perMonth) * 100} label="E-maile w miesiącu" valueText={`${d.sentMonth} z ${d.limits.perMonth}`} warnAt={70} critAt={90} /></div>
+          )}
+          <p className="limit-note">{ses ? "Amazon SES, Resend jako zapas. Odbicia i skargi z SES widać dopiero po podłączeniu SNS." : "Plan Free; zmiana planu: RESEND_DAILY_LIMIT / RESEND_MONTHLY_LIMIT w admin.env."}{d.lastEventAt ? ` Ostatnie zdarzenie webhooka ${fmtRelative(d.lastEventAt, now)}.` : " Brak zdarzeń webhooka."}</p>
         </Card>
         <Card id="h-pps" title="PP Support" foot={<ExternalLink className="btn btn-sm" href="https://support.pawelperfect.com" hint="skrzynka za Cloudflare Access, nowa karta">Otwórz skrzynkę</ExternalLink>}>
           <p className="text-2">Poczta przychodząca (support@, hello@) trafia do PP Support. Liczby wątków pojawią się na tym ekranie z kolektorem (API wymaga tokenu agenta, którego panel nie przechowuje).</p>
@@ -136,7 +138,7 @@ async function Broadcasts({ wizard }: { wizard: boolean }) {
           </div>
         )}
       </Card>
-      <p className="foot-note"><Icon name="info" />Rozsyłka trafia do kolejki, którą opróżnia zadanie na stronie (partie, ponowienia po błędzie, limit Resend). Termin wysyłki w przyszłości nie jest obsługiwany: rozsyłka rusza od razu po utworzeniu.</p>
+      <p className="foot-note"><Icon name="info" />Rozsyłka trafia do kolejki, którą opróżnia zadanie na stronie (partie, ponowienia po błędzie, limit dostawcy poczty). Termin wysyłki w przyszłości nie jest obsługiwany: rozsyłka rusza od razu po utworzeniu.</p>
     </div>
   );
 }

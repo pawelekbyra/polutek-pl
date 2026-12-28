@@ -129,7 +129,7 @@ export async function sendPurchaseConfirmationEmail(
     html,
     language: input.language,
     kind: "purchase-confirmation",
-    // Resend deduplicates a repeat of the same send for 24 h (a crash between sending and recording it).
+    // Resend deduplicates a repeat of the same send for 24 h (a crash between sending and recording it); SES does not.
     idempotencyKey: `purchase-confirmation-${input.orderNumber}`,
   });
   if (!res.ok) {

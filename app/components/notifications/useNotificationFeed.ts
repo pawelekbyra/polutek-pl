@@ -139,6 +139,9 @@ export function useNotificationFeed(open: boolean, language: string, filter: Not
 
   useEffect(() => { if (open) void refreshRef.current(); }, [open]);
 
+  // A filter/language change during a write or a pagination clears the list but cannot fetch yet: fetch once it ends.
+  const resumeInitial = () => { if (mounted.current && !initialized.current && openRef.current) void refreshRef.current(); };
+
   const loadMore = async () => {
     if (!nextCursor || moreLock.current || pending.current > 0) return;
     moreLock.current = true; setLoadingMore(true); setMoreError(false);
@@ -150,7 +153,7 @@ export function useNotificationFeed(open: boolean, language: string, filter: Not
       setItems((current) => mergeNotifications(current, overlay(page.items))); setNextCursor(page.nextCursor);
     } catch {
       if (mounted.current && generation === epoch.current && request === pageRequest.current) setMoreError(true);
-    } finally { moreLock.current = false; if (mounted.current) setLoadingMore(false); }
+    } finally { moreLock.current = false; if (mounted.current) setLoadingMore(false); resumeInitial(); }
   };
 
   const showNew = async (): Promise<boolean> => {
@@ -180,7 +183,7 @@ export function useNotificationFeed(open: boolean, language: string, filter: Not
       setUnread(head.unreadCount); setCountReady(true);
       return true;
     } catch { if (mounted.current && generation === epoch.current) setRefreshError(true); return false; }
-    finally { moreLock.current = false; if (mounted.current) setRefreshing(false); }
+    finally { moreLock.current = false; if (mounted.current) setRefreshing(false); resumeInitial(); }
   };
 
   const runReadAction = (action: ReadAction): Promise<void> => {
@@ -220,6 +223,7 @@ export function useNotificationFeed(open: boolean, language: string, filter: Not
             epoch.current++; setWriting(false);
             // Count reconciliation is enough after writes; it must never reset loaded history.
             void pollCount();
+            resumeInitial();
           }
         }
       }
