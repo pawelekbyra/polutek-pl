@@ -27,14 +27,14 @@ export class MediaPolicy {
 
   /**
    * Our own HLS delivery (the token-checked Cloudflare Worker): https, the configured delivery host
-   * (HLS_DELIVERY_BASE_URL, default https://video.pawelperfect.com), path /h/<token>/<videoId>/<version>/master.m3u8.
+   * (HLS_DELIVERY_BASE_URL, default https://video.polutek.com), path /h/<token>/<videoId>/<version>/master.m3u8.
    * It is a signed, short-lived URL meant for the player, so it is not treated as a raw URL.
    */
   static isSelfHlsDeliveryUrl(url: string, env: NodeJS.ProcessEnv = process.env): boolean {
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== 'https:') return false;
-      const base = new URL((env.HLS_DELIVERY_BASE_URL?.trim() || 'https://video.pawelperfect.com').replace(/\/+$/, ''));
+      const base = new URL((env.HLS_DELIVERY_BASE_URL?.trim() || 'https://video.polutek.com').replace(/\/+$/, ''));
       if (parsed.hostname.toLowerCase() !== base.hostname.toLowerCase()) return false;
       return /^\/h\/[^/]+\/[^/]+\/[^/]+\/master\.m3u8$/i.test(parsed.pathname);
     } catch {

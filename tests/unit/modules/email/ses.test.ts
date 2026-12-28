@@ -28,12 +28,12 @@ import {
 } from '@/lib/modules/email/infrastructure/ses-email.transport';
 
 const message: SesMessage = {
-  from: 'Pawel Perfect <no-reply@pawelperfect.com>',
+  from: 'POLUTEK.COM <no-reply@polutek.com>',
   to: 'a@example.com',
   subject: 'Temat',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'Feedback-ID': 'welcome:tx:pp:ppmail', 'List-Unsubscribe': '<https://x/u>' },
   kind: 'welcome-email',
 };
@@ -80,7 +80,7 @@ describe('sendViaSes', () => {
     const r = await sendViaSes(message, getSesConfig(env));
     expect(r).toEqual({ ok: true, id: '0102abc-def-000000' });
     const sent = sendMail.mock.calls[0][0];
-    expect(sent).toMatchObject({ from: message.from, to: 'a@example.com', replyTo: 'support@pawelperfect.com', subject: 'Temat' });
+    expect(sent).toMatchObject({ from: message.from, to: 'a@example.com', replyTo: 'support@polutek.com', subject: 'Temat' });
     expect(sent.headers['X-SES-MESSAGE-TAGS']).toContain('kind=welcome-email');
   });
 
@@ -112,7 +112,7 @@ describe('sendEmail with EMAIL_PROVIDER=ses', () => {
     vi.clearAllMocks();
     resetSesTransportForTests();
     process.env.RESEND_API_KEY = 're_test';
-    process.env.EMAIL_FROM = 'Pawel Perfect <no-reply@pawelperfect.com>';
+    process.env.EMAIL_FROM = 'POLUTEK.COM <no-reply@polutek.com>';
     process.env.EMAIL_PROVIDER = 'ses';
     process.env.SES_SMTP_USER = 'AKIAEXAMPLE';
     process.env.SES_SMTP_PASS = 'secret';
@@ -132,7 +132,7 @@ describe('sendEmail with EMAIL_PROVIDER=ses', () => {
     const r = await sendEmail(base);
     expect(r).toEqual({ ok: true, id: '0102abc-000000' });
     expect(emailsSend).not.toHaveBeenCalled();
-    expect(sendMail.mock.calls[0][0].from).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
+    expect(sendMail.mock.calls[0][0].from).toBe('POLUTEK.COM <no-reply@polutek.com>');
   });
 
   it('falls back to Resend when SES cannot send (sandbox, throttling, outage)', async () => {

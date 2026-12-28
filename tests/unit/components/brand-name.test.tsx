@@ -210,7 +210,7 @@ describe("BrandName (the header logo, one switch: BRAND_LOGO_VARIANT)", () => {
   describe("glasses variant (kept, hidden, restorable)", () => {
     it("renders the glasses-mark logo image", () => {
       render(<BrandName variant="glasses" />);
-      const img = screen.getByAltText("www.pawelperfect.com");
+      const img = screen.getByAltText("www.polutek.com");
 
       expect(img.getAttribute("src")).toBe("/logo-glasses.svg");
     });

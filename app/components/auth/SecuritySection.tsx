@@ -123,7 +123,7 @@ function BackupCodesBox({ codes, tx }: { codes: string[]; tx: Tx }) {
     const url = URL.createObjectURL(new Blob([`${text}\n`],{ type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "pawelperfect-backup-codes.txt";
+    link.download = "polutek-backup-codes.txt";
     link.click();
     URL.revokeObjectURL(url);
   }

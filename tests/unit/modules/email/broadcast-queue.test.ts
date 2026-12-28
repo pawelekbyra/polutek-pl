@@ -219,7 +219,7 @@ describe('broadcast message', () => {
     nickname: '<b>Jan</b>',
     email: 'jan@example.com',
     appName: 'www.pawelperfect.com',
-    brandName: 'Pawel Perfect',
+    brandName: 'POLUTEK.COM',
     appUrl: 'https://www.pawelperfect.com',
     unsubscribePageUrl: 'https://www.pawelperfect.com/unsubscribe?token=a&b',
   };

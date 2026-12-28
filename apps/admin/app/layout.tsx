@@ -15,7 +15,7 @@ import "./phase3.css";
 
 export const metadata: Metadata = {
   title: { default: "Panel PP", template: "%s · Panel PP" },
-  description: "Panel administratora pawelperfect.com",
+  description: "Panel administratora polutek.com",
   robots: { index: false, follow: false, nocache: true },
   referrer: "same-origin",
   icons: { icon: "/icon.svg" },
