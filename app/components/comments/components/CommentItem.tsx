@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { formatDistance, intlFormatDistance } from "date-fns";
-import { dateFnsLocale } from "@/lib/i18n/date-locale";
+import { formatAge, formatShortAge } from "@/lib/i18n/relative-time";
 import type { Locale } from "@/lib/i18n/routing";
 import { useOptionalTx } from "@/lib/i18n/language-context";
 import { Pin } from "lucide-react";
@@ -62,20 +61,6 @@ const AVATAR_BOX = "h-[41px] w-[41px] md:h-11 md:w-11";
  * lines up with the top of the nick's capital letters. The badge under the avatar goes with it.
  */
 const AVATAR_COLUMN_NUDGE = "mt-[6.75px] md:mt-[7.5px]";
-
-function formatCommentAge(date: Date, language: Locale, now: Date) {
-  const formatted = formatDistance(date, now, {
-    addSuffix: true,
-    locale: dateFnsLocale(language),
-  });
-
-  return language === "pl" ? formatted.replace("około", "ok.") : formatted;
-}
-
-/** Replies are narrow on phones (two avatars deep): the short form ("2 mies. temu") leaves the room to the name. */
-function formatReplyAge(date: Date, language: Locale, now: Date) {
-  return intlFormatDistance(date, now, { locale: language, style: "short", numeric: "always" });
-}
 
 function CommentItemComponent({
   comment,
@@ -209,7 +194,7 @@ function CommentItemComponent({
       : null;
   const relativeCreatedAt = now
     ? validCreatedAt
-      ? (isReply ? formatReplyAge : formatCommentAge)(validCreatedAt, language, now)
+      ? (isReply ? formatShortAge : formatAge)(validCreatedAt, now, language)
       : isReply
         ? t.justNow
         : tx("niedawno", "recently")

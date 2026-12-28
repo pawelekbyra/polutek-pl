@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { formatDistance } from "date-fns";
 import Image from "next/image";
 import { AlertCircle } from "../icons";
 import { PublicVideoDTO } from "@/app/types/video";
@@ -17,7 +16,7 @@ import { NajsIcon } from "../najs/primitives";
 import { useAppPreload } from "../preload/AppPreloadProvider";
 import type { WarmupInput } from "../preload/media-warmup";
 import { getLocalizedHref, type Locale } from "@/lib/i18n/routing";
-import { dateFnsLocale } from "@/lib/i18n/date-locale";
+import { formatAge } from "@/lib/i18n/relative-time";
 import { countedNoun } from "@/lib/i18n/plurals";
 import { intlLocale } from "@/lib/i18n/ui";
 import { useOptionalTx } from "@/lib/i18n/language-context";
@@ -315,10 +314,7 @@ export function SidebarPlaylist({
                 </span>
                 {video.publishedAt && now && (
                   <span>
-                    {formatDistance(new Date(video.publishedAt), now, {
-                      addSuffix: true,
-                      locale: dateFnsLocale(language),
-                    }).replace("około", "ok.")}
+                    {formatAge(new Date(video.publishedAt), now, language)}
                   </span>
                 )}
               </div>
