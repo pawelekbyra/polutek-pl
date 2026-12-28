@@ -27,7 +27,6 @@ import {
 } from "./preload/AppPreloadProvider";
 import { VideoAccessContext, useVideoAccess } from "./VideoAccessContext";
 import { useOptionalTx } from "@/lib/i18n/language-context";
-import { usePageRevealReady } from "./preload/PageRevealGate";
 import { usePlaybackTokenRenewal } from "./player/usePlaybackTokenRenewal";
 import { clearLastFrame } from "./player/last-frame-handoff";
 import {
@@ -90,11 +89,6 @@ interface PremiumWrapperProps {
    * omit it and rely on the server plan, which lets admins through.
    */
   premiereAt?: string | Date | null;
-  /**
-   * Reports to an enclosing PageRevealGate under this key once the player area
-   * has settled into its final first state (player, lock, error or coming soon).
-   */
-  revealKey?: string;
   /** patron zone: the video may be behind the demo pass (PublicVideoDTO.premiumPass): guests ask the server too. */
   premiumPass?: boolean;
 }
@@ -105,7 +99,6 @@ export default function PremiumWrapper({
   requiredTier: initialTier,
   variant = "default",
   premiereAt,
-  revealKey,
   onAccessLoad,
   premiumPass,
 }: PremiumWrapperProps) {
@@ -314,7 +307,6 @@ export default function PremiumWrapper({
     resolvedViewerKey === viewerKey &&
     isPlayablePlaybackPlan(playbackPlan, videoId);
   const settledWithoutPlayer = showsComingSoon || showsGuestLock || (!safeIsLoading && !rendersPlayer);
-  usePageRevealReady(revealKey, settledWithoutPlayer);
   // A lock, countdown or error replaces the player: the previous video's last frame must not wait for a later one.
   useEffect(() => {
     if (settledWithoutPlayer && variant === "default") clearLastFrame();

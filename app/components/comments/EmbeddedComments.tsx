@@ -34,7 +34,6 @@ import { CommentMotionItem, AnimatedCount } from "./components/comment-motion";
 import { useComments } from "./hooks/useComments";
 import { CommentThread } from "./components/CommentThread";
 import { CommentLoadingSkeleton } from "@/components/skeletons";
-import { usePageRevealReady } from "../preload/PageRevealGate";
 import type { InitialCommentsPage } from "./initial-comments";
 import { commentErrorText } from "./comment-errors";
 
@@ -162,7 +161,6 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
     reportMutation,
     isPlaceholderData,
   } = useComments(videoId, sortBy, language, userProfile, initialComments);
-  usePageRevealReady("comments", !isLoading);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

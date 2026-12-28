@@ -31,7 +31,6 @@ import { resolvePlaybackSource } from './playback-source';
 import { shouldSendViewForPlaybackPosition } from './video-view-threshold';
 import { usePlaybackTelemetry } from '@/lib/hooks/usePlaybackTelemetry';
 import { usePlaybackQoe } from '@/lib/telemetry/client/use-playback-qoe';
-import { shouldSkipGate, usePageRevealReady } from './preload/PageRevealGate';
 import { buildSelfHlsConfig, createTokenFreshener, loadHlsLibrary, streamIdentity } from './player/self-hls';
 import { writeCaptionsEnabled } from './player/captions';
 import { useOptionalTx } from "@/lib/i18n/language-context";
@@ -47,8 +46,6 @@ if (typeof window !== 'undefined') void loadHlsLibrary().catch(() => undefined);
 interface VideoPlayerProps {
     video: VideoType;
     onViewCounted?: () => void;
-    /** PageRevealGate key to report once the stream can play (first frames buffered). */
-    revealKey?: string;
     /**
      * The viewer picked this video with a click or tap. That gesture lets the browser start it
      * with sound, so it does, unless the viewer muted the player themselves earlier in this
@@ -95,7 +92,7 @@ const PLAYER_KEY_SHORTCUTS = { ...MEDIA_KEY_SHORTCUTS, speedUp: '', slowDown: ''
 // attaches its own MediaSource, Safari's native HLS gets `src` + preload from the provider).
 const PLAYER_MEDIA_PROPS = { preload: 'none' } as React.HTMLAttributes<HTMLMediaElement>;
 
-export default function VideoPlayer({ video, onViewCounted, revealKey, startWithSound = false, signedIn = false, resumeSeconds, autoPlay = true }: VideoPlayerProps) {
+export default function VideoPlayer({ video, onViewCounted, startWithSound = false, signedIn = false, resumeSeconds, autoPlay = true }: VideoPlayerProps) {
     const { playbackPlan, refreshPlaybackPlan, renewPlaybackPlan, isLoading } = useVideoAccess();
     // The player never receives admin status from the session (the server decides); admin-only
     // diagnostics in the overlays stay off for viewers.
@@ -127,9 +124,6 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     const playStartedSentRef = useRef(false);
 
     const player = useRef<MediaPlayerInstance>(null);
-    // From the click on the entry gate until its flash the hero must stay paused at its start (the
-    // warp has its own sound): any play in between (a resumed autoplay, a buffering restart) is undone.
-    const gateHoldRef = useRef(false);
     // Resume watching and the ?t= start (player/useVideoProgress.ts): the start position, the position
     // reports (every ~10 s, pause, tab close) (resuming is silent, like YouTube: no on-screen notice).
     const progress = useVideoProgress({
@@ -137,9 +131,6 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         videoId: video.id,
         signedIn,
         serverPositionSeconds: signedIn ? resumeSeconds : null,
-        // Not while the entry gate is up or holds the hero: the muted loop behind the gate is not "watching",
-        // and the start position is applied in the entry flash (handleGateEnter).
-        isGateHeld: () => gateHoldRef.current || !shouldSkipGate(),
     });
     const progressRef = useRef(progress);
     useEffect(() => {
@@ -173,12 +164,6 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
     });
     const { keepFrameForReload } = startCover;
     const [autoPlayFailed, setAutoPlayFailed] = useState(false);
-    // True once the browser has buffered at least TARGET_BUFFER_SECONDS of video.
-    // The preloader waits for this alongside the first rendered frame so the page
-    // is revealed onto a player that already has a few seconds queued.
-    const TARGET_BUFFER_SECONDS = 3;
-    const [bufferedEnoughForReveal, setBufferedEnoughForReveal] = useState(false);
-    const bufferedEnoughRef = useRef(false);
     const hasReached10s = useRef(false);
     const viewCountRequestInFlight = useRef(false);
 
@@ -271,8 +256,6 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         setCanPlay(false);
         setHasRenderedFrame(false);
         setAutoPlayFailed(false);
-        setBufferedEnoughForReveal(false);
-        bufferedEnoughRef.current = false;
         setLoadError(null);
         setIsPlaying(false);
         // Read here, not during render: sessionStorage does not exist on the server.
@@ -280,14 +263,13 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         const chosenMute = preference.muted === true;
         setUserMuted(chosenMute);
         setStartVolume(preference.volume ?? 1);
-        // With sound when the viewer picked this video by click, or when they had sound on before
-        // and no entry gate is waiting for its click (a reload, Back/Forward, a later page of the
-        // same session) and the browser does not rule sound autoplay out: then the browser decides
-        // (onAutoPlayFail falls back to muted + the unmute button). Under the gate it stays muted.
+        // With sound when the viewer picked this video by click, or when they had sound on before and the
+        // browser does not rule sound autoplay out: then the browser decides (onAutoPlayFail falls back to
+        // muted + the unmute button).
         const audibleStart =
             !chosenMute &&
             (startWithSoundRef.current ||
-                (preference.muted === false && shouldSkipGate() && mayTryAudibleAutoplay()));
+                (preference.muted === false && mayTryAudibleAutoplay()));
         if (startWithSoundRef.current && !chosenMute) writeUserMuted(false);
         setMuted(!audibleStart);
         setPlayerKey((key) => key + 1);
@@ -319,78 +301,6 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
         playbackUrl: videoUrl,
     });
     const showsErrorState = isMounted && !isLoading && (!playbackPlan || resolvedSource.mode === 'unavailable');
-    // Settled = what the viewer should see from now on is already on screen: a playing
-    // frame, or (no autoplay / autoplay blocked) the ready, paused player. The first-load
-    // preloader waits for this, so the page is revealed with the player already stable
-    // instead of switching from poster to video right after the reveal.
-    // When autoplay is running we also require a few seconds of video buffered so the
-    // page is revealed onto a player that won't stall immediately (falls back via
-    // bufferingOverlayTimedOut / PAGE_REVEAL_MAX_WAIT_MS if buffering is slow).
-    // Gate: preloader stays up until the stream has a few seconds buffered (or falls
-    // back). Requires bufferedEnoughForReveal when autoplaying so the page is revealed
-    // onto a player that won't stall immediately.
-    const playbackSettled =
-        (hasRenderedFrame && (!autoPlayWanted || bufferedEnoughForReveal)) ||
-        (canPlay && (!autoPlayWanted || autoPlayFailed));
-    usePageRevealReady(revealKey, playbackSettled || !!loadError || bufferingOverlayTimedOut || showsErrorState);
-
-    // The entry gate. Its click is a user gesture: the hero, which autoplayed muted under the gate,
-    // is paused at its start right away and given the gesture's permission to play with sound
-    // ("polutek:gate-unlock": play + pause unmuted inside the click, what iOS/Safari require). It then
-    // waits, paused at 0, through the entry warp (which has its own sound) and starts FROM THE
-    // BEGINNING when the warp's flash covers the screen ("polutek:gate-enter"): with sound, unless the
-    // viewer chose mute (then muted, still from 0). Without the warp (reduced motion) both come at
-    // the click. A player that is not mounted yet starts with sound when it mounts.
-    //
-    // Both act on the <video> element itself: it is the source of truth, and the player library
-    // follows its events. (Pausing it through the library right after the raw play+pause left the
-    // library's state at "playing" while the element stood still, so a later play() was a no-op and
-    // the hero never started after the warp.)
-    useEffect(() => {
-        const mediaOf = () => player.current?.el?.querySelector("video") ?? null;
-        const handleGateEnter = () => {
-            gateHoldRef.current = false;
-            const viewerMuted = readUserMuted();
-            if (!viewerMuted) {
-                // The gate click is the viewer's own: the sound they get now is remembered.
-                writeUserMuted(false);
-                setMuted(false);
-            }
-            const current = player.current;
-            if (!current) return;
-            const target: { currentTime: number; muted: boolean; play: () => Promise<void> } = mediaOf() ?? current;
-            target.currentTime = 0;
-            // The hero starts from the beginning, unless the address names a time (?t=) or the viewer
-            // has a saved position in it: then it starts there.
-            progressRef.current.applyStart(target);
-            target.muted = viewerMuted;
-            // Refused with sound (the gesture's permission did not carry over): play muted with the
-            // unmute hint rather than stay paused.
-            void target.play().catch(() => {
-                setMuted(true);
-                target.muted = true;
-                void target.play().catch(() => setAutoPlayFailed(true));
-            });
-        };
-        const handleGateUnlock = () => {
-            gateHoldRef.current = true;
-            const media = mediaOf();
-            if (!media) return;
-            if (!readUserMuted()) {
-                media.muted = false;
-                void media.play()?.catch(() => undefined);
-            }
-            media.pause();
-            media.currentTime = 0;
-        };
-        window.addEventListener("polutek:gate-enter", handleGateEnter);
-        window.addEventListener("polutek:gate-unlock", handleGateUnlock);
-        return () => {
-            window.removeEventListener("polutek:gate-enter", handleGateEnter);
-            window.removeEventListener("polutek:gate-unlock", handleGateUnlock);
-        };
-    }, []);
-
     // The browser refused to start with sound (no gesture it accepts, e.g. Back/Forward, or a
     // stricter policy): play muted instead and show the unmute hint, never a silent failure.
     // A refused muted start leaves the paused player with its play button.
@@ -501,38 +411,12 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                                 resumeRef.current = null;
                                 if (resume.time > 0) player.current.currentTime = resume.time;
                                 if (resume.play) void player.current.play().catch(() => undefined);
-                            } else if (shouldSkipGate() && !gateHoldRef.current) {
-                                // No entry gate pending: start where the address or the saved position says.
-                                // (Under the gate this happens in the entry flash, see handleGateEnter.)
+                            } else {
+                                // Start where the address or the saved position says.
                                 progressRef.current.applyStart();
                             }
-                            // Check buffered amount immediately at canPlay too.
-                            if (!bufferedEnoughRef.current) {
-                                try {
-                                    const buf = (player.current as unknown as { buffered?: TimeRanges } | null)?.buffered;
-                                    if (buf && buf.length > 0 && buf.end(0) >= TARGET_BUFFER_SECONDS) {
-                                        bufferedEnoughRef.current = true;
-                                        setBufferedEnoughForReveal(true);
-                                    }
-                                } catch {}
-                            }
-                        }}
-                        onProgress={() => {
-                            if (bufferedEnoughRef.current) return;
-                            try {
-                                const buf = (player.current as unknown as { buffered?: TimeRanges } | null)?.buffered;
-                                if (buf && buf.length > 0 && buf.end(0) >= TARGET_BUFFER_SECONDS) {
-                                    bufferedEnoughRef.current = true;
-                                    setBufferedEnoughForReveal(true);
-                                }
-                            } catch {}
                         }}
                         onPlay={() => {
-                            // Held for the entry warp: undo the start, nothing is counted.
-                            if (gateHoldRef.current) {
-                                player.current?.el?.querySelector("video")?.pause();
-                                return;
-                            }
                             setHasStartedPlayback(true);
                             qoe.playRequested();
                             // First play starts the watch clock, every later play resumes it
@@ -590,8 +474,8 @@ export default function VideoPlayer({ video, onViewCounted, revealKey, startWith
                             setHasRenderedFrame(true);
                             recoveryAttemptedRef.current = false;
                             qoe.playing();
-                            // Safety net: a start position not applied yet (late saved position, gate left).
-                            if (!gateHoldRef.current && shouldSkipGate()) progressRef.current.applyStart();
+                            // Safety net: a start position not applied yet (late saved position).
+                            progressRef.current.applyStart();
                         }}
                         onTimeUpdate={(event: any) => {
                             const detail = typeof event.detail === 'number'
