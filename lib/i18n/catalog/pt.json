@@ -1154,5 +1154,7 @@
   "Send tip": "Enviar gorjeta",
   "Check the tip amount.": "Confira o valor da gorjeta.",
   "Tips will open when sales start.": "As gorjetas abrem com o início das vendas.",
-  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo."
+  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo.",
+  "Could not save the change. Try again.": "Não foi possível salvar a alteração. Tente novamente.",
+  "Your change is waiting for review before others can see it.": "Sua alteração aguarda revisão antes que outras pessoas possam vê-la."
 }

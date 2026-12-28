@@ -1154,5 +1154,7 @@
   "Send tip": "Invia mancia",
   "Check the tip amount.": "Controlla l’importo della mancia.",
   "Tips will open when sales start.": "Le mance si apriranno con l’avvio delle vendite.",
-  "Your account can't comment on this video.": "Il tuo account non può commentare questo video."
+  "Your account can't comment on this video.": "Il tuo account non può commentare questo video.",
+  "Could not save the change. Try again.": "Impossibile salvare la modifica. Riprova.",
+  "Your change is waiting for review before others can see it.": "La tua modifica è in attesa di revisione prima che gli altri possano vederla."
 }

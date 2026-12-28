@@ -1154,5 +1154,7 @@
   "Send tip": "Enviar propina",
   "Check the tip amount.": "Revisa el importe de la propina.",
   "Tips will open when sales start.": "Las propinas se abrirán con el inicio de las ventas.",
-  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo."
+  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo.",
+  "Could not save the change. Try again.": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+  "Your change is waiting for review before others can see it.": "Tu cambio está pendiente de revisión antes de que otros puedan verlo."
 }
