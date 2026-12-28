@@ -8,7 +8,7 @@ import { CONTENT_LOCALES, getLocaleAlternates, type RouteKey } from '@/lib/i18n/
 // the channel or any video. Crawlers fetch it rarely, so the two small queries cost nothing.
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_BASE_URL = 'https://www.pawelperfect.com';
+const DEFAULT_BASE_URL = 'https://www.polutek.com';
 function getBaseUrl() { try { return new URL(process.env.NEXT_PUBLIC_APP_URL || DEFAULT_BASE_URL).origin; } catch { return DEFAULT_BASE_URL; } }
 
 /**

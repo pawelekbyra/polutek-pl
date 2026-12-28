@@ -32,7 +32,7 @@ export type OverviewDeps = {
 type Env = Record<string, string | undefined>;
 
 export function createOverviewDeps(ctx: AppContext, env: Env = process.env): OverviewDeps {
-  const publicBase = (env.NEXT_PUBLIC_APP_URL || "https://www.pawelperfect.com").replace(/\/+$/, "");
+  const publicBase = (env.NEXT_PUBLIC_APP_URL || "https://www.polutek.com").replace(/\/+$/, "");
   const internalApp = env.ADMIN_INTERNAL_APP_URL?.trim();
   const kvUrl = env.KV_REST_API_URL?.trim() || env.UPSTASH_REDIS_REST_URL?.trim();
   const kvToken = env.KV_REST_API_TOKEN?.trim() || env.UPSTASH_REDIS_REST_TOKEN?.trim();

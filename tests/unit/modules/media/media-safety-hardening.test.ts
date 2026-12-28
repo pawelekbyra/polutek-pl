@@ -32,8 +32,8 @@ describe('Media Safety Hardening', () => {
     });
 
     it('allows only our own signed HLS delivery URL on the configured delivery host', () => {
-      expect(MediaPolicy.isProbablyRawMediaUrl('https://video.pawelperfect.com/h/1790000000.sig/video-id-0001/v1/master.m3u8')).toBe(false);
-      expect(MediaPolicy.isProbablyRawMediaUrl('https://video.pawelperfect.com/clip.mp4')).toBe(true);
+      expect(MediaPolicy.isProbablyRawMediaUrl('https://video.polutek.com/h/1790000000.sig/video-id-0001/v1/master.m3u8')).toBe(false);
+      expect(MediaPolicy.isProbablyRawMediaUrl('https://video.polutek.com/clip.mp4')).toBe(true);
       expect(MediaPolicy.isProbablyRawMediaUrl('https://evil.example/h/1790000000.sig/video-id-0001/v1/master.m3u8')).toBe(true);
     });
 
@@ -72,7 +72,7 @@ describe('Media Safety Hardening', () => {
     it('allows our own signed HLS URL as the playback descriptor, rejects former provider manifests', () => {
       expect(() => MediaPolicy.assertPublicMediaDescriptorSafe({
         videoId: 'v1',
-        playbackUrl: 'https://video.pawelperfect.com/h/1790000000.sig/video-id-0001/v1/master.m3u8'
+        playbackUrl: 'https://video.polutek.com/h/1790000000.sig/video-id-0001/v1/master.m3u8'
       })).not.toThrow();
       expect(() => MediaPolicy.assertPublicMediaDescriptorSafe({
         videoId: 'v1',

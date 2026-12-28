@@ -21,7 +21,7 @@ export function buildNewUserNotice(user: NewUserNotice): { subject: string; html
   return {
     subject: `Nowy użytkownik: ${nick.replace(/[\r\n]+/g, " ").slice(0, 60)}`,
     html:
-      `<p>Ktoś właśnie założył konto na pawelperfect.com.</p>` +
+      `<p>Ktoś właśnie założył konto na polutek.com.</p>` +
       `<table>${row("Nick", nick)}${row("E-mail", user.email)}${row("Język", user.language || "—")}${row("Kiedy", user.createdAt.toISOString().replace("T", " ").slice(0, 16) + " UTC")}</table>` +
       `<p style="color:#666">Szczegóły i moderacja: panel administratora → Użytkownicy.</p>`,
   };
