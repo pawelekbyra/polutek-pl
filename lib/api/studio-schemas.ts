@@ -133,7 +133,7 @@ export const STUDIO_VIDEO_ORDER_BY: Record<(typeof STUDIO_VIDEO_SORTS)[number], 
  * `archive`, `cancel_auto_publish`. PUBLISHED <-> UNLISTED <-> DRAFT are all allowed; each entry into PUBLISHED or
  * UNLISTED goes through the publication blockers.
  */
-export const publishVideoSchema = z.object({ action: z.enum(["publish", "unlist", "unpublish", "archive", "cancel_auto_publish"]) });
+export const publishVideoSchema = z.object({ action: z.enum(["publish", "unlist", "unpublish", "archive", "cancel_auto_publish", "auto_publish", "auto_unlist"]) });
 
 export const commentActionSchema = z.object({
   action: z.enum(["hide", "approve", "restore", "hold", "delete", "heart", "unheart", "pin", "unpin", "reply"]),
