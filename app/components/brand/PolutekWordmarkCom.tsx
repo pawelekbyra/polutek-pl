@@ -17,6 +17,10 @@ import {
   WORDMARK_COM_STROKE,
   WORDMARK_COM_VIEWBOX,
 } from "./polutek-wordmark-com-paths";
+import { BADGE_PATH, PLAY_PATH } from "./polutek-wordmark-paths";
+
+/** The play button in front of the lettering (owner 2026-12-28): 146 units wide, 29 units of air after it. */
+const MARK_SPACE = 175;
 
 export default function PolutekWordmarkCom({
   className,
@@ -26,12 +30,13 @@ export default function PolutekWordmarkCom({
   /** The parent already supplies the accessible name (for example a labelled link). */
   decorative?: boolean;
 }) {
-  const [, , vbWidth, vbHeight] = WORDMARK_COM_VIEWBOX.split(" ").map(Number);
+  const [, , textWidth, vbHeight] = WORDMARK_COM_VIEWBOX.split(" ").map(Number);
+  const vbWidth = textWidth + MARK_SPACE;
   const blue = `var(--chan-blue, ${WORDMARK_COM_BLUE})`;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={WORDMARK_COM_VIEWBOX}
+      viewBox={`${-MARK_SPACE} 0 ${vbWidth} ${vbHeight}`}
       // reserved box (no layout shift): the real size comes from the height class, the ratio from the viewBox
       width={Math.round((vbWidth / vbHeight) * 18)}
       height={18}
@@ -42,6 +47,11 @@ export default function PolutekWordmarkCom({
       data-brand-logo="wordmark-com"
       className={cn("m-0 block h-[16px] w-auto shrink-0 select-none overflow-visible p-0 max-[350px]:h-[14px] md:h-[18px]", className)}
     >
+      {/* The badge path spans y -10..110: scaled to the letters' height and moved down into the box. */}
+      <g transform={`translate(${-MARK_SPACE} 8.67) scale(0.867)`} data-brand-mark="play">
+        <path style={{ fill: blue }} d={BADGE_PATH} />
+        <path fill="#fff" d={PLAY_PATH} />
+      </g>
       <path style={{ fill: `var(--brand-ink, ${WORDMARK_COM_INK})` }} d={WORDMARK_COM_LETTERS} />
       <g style={{ fill: blue }}>
         <circle cx={WORDMARK_COM_DOT.cx} cy={WORDMARK_COM_DOT.cy} r={WORDMARK_COM_DOT.r} />

@@ -35,13 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "black-translucent",
       title: "POLUTEK.COM", // the name under the home-screen icon, same as in public/manifest.json
     },
-    // No browser-tab icon (owner, 2026-12-28). The empty `data:,` icon is needed: without it the browser takes the
-    // glasses of the home-screen icon below for the tab.
+    // The browser tab shows the blue play button of the top-bar logo (owner, 2026-12-28).
     // The home-screen icons stay: the 180 px one iOS asks for has a solid background (iOS paints transparency black).
     // The app icons (180 here, 192/512 in public/manifest.json) are the glasses at 90% of the width on a light tile, so they
     // never sit bare on a dark taskbar; `?v=` goes up when the drawing changes, so installed apps fetch the new one.
     icons: {
-      icon: [{ url: 'data:,' }],
+      icon: [{ url: '/icon-play.svg', type: 'image/svg+xml' }],
       apple: [
         { url: '/icon-glasses-180.png?v=2', type: 'image/png', sizes: '180x180' },
       ],
