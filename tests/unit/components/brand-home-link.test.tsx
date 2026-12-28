@@ -26,14 +26,14 @@ describe("BrandHomeLink (the logo in the top bar)", () => {
 
   it("is a real link to the Polish home page with a Polish accessible name", () => {
     render(<BrandHomeLink language="pl"><span /></BrandHomeLink>);
-    const link = screen.getByRole("link", { name: "pawelperfect.com, strona główna" });
+    const link = screen.getByRole("link", { name: "polutek.com, strona główna" });
     expect(link.getAttribute("href")).toBe("/");
     expect(link.getAttribute("aria-current")).toBeNull();
   });
 
   it("links to the English home page in English", () => {
     render(<BrandHomeLink language="en"><span /></BrandHomeLink>);
-    const link = screen.getByRole("link", { name: "pawelperfect.com, home page" });
+    const link = screen.getByRole("link", { name: "polutek.com, home page" });
     expect(link.getAttribute("href")).toBe("/en");
   });
 

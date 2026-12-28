@@ -29,7 +29,7 @@ vi.mock("@/lib/modules/playback", async () => ({
 
 import { loadHeroPlaybackPlan, loadInitialComments, shouldRenderHeroPlan } from "@/app/components/home/home-viewer-data";
 
-const MANIFEST = "https://video.pawelperfect.com/h/1.sig/v1/a/master.m3u8";
+const MANIFEST = "https://video.polutek.com/h/1.sig/v1/a/master.m3u8";
 const video = (tier: PublicVideoDTO["tier"], premiereAt: string | null = null) =>
   ({ id: "v1", tier, status: "PUBLISHED", premiereAt }) as unknown as PublicVideoDTO;
 const guest = { type: "guest" } as const;
@@ -65,7 +65,7 @@ describe("hero playback plan in the server render", () => {
     expect(result?.viewerKey).toBe("anonymous");
     expect(result?.plan.source?.playbackUrl).toBe(MANIFEST);
     expect(mocks.preload).toHaveBeenCalledWith(MANIFEST, { as: "fetch", crossOrigin: "anonymous" });
-    expect(mocks.preconnect).toHaveBeenCalledWith("https://video.pawelperfect.com", { crossOrigin: "anonymous" });
+    expect(mocks.preconnect).toHaveBeenCalledWith("https://video.polutek.com", { crossOrigin: "anonymous" });
   });
 
   it("binds the session to the keyed fingerprint that /api/media-source and /playback-event use (not a plain SHA-256)", async () => {

@@ -76,7 +76,7 @@ describe('SELF_HLS playback plan', () => {
     expect(result.status).toBe('READY');
     expect(result.source?.kind).toBe('self_hls');
     const url = new URL(result.source!.playbackUrl!);
-    expect(url.origin).toBe('https://video.pawelperfect.com');
+    expect(url.origin).toBe('https://video.polutek.com');
     const [, , token, id, version, file] = url.pathname.split('/');
     expect(id).toBe(VIDEO_ID);
     expect(version).toBe('v1');
@@ -118,7 +118,7 @@ describe('SELF_HLS playback plan', () => {
     expect(result.status).toBe('LOGIN_REQUIRED');
     expect(result.canPlay).toBe(false);
     expect(result.source).toBeUndefined();
-    expect(JSON.stringify(result)).not.toMatch(/video\.pawelperfect\.com|self_hls|\/h\/|raw\.example\.com/);
+    expect(JSON.stringify(result)).not.toMatch(/video\.polutek\.com|self_hls|\/h\/|raw\.example\.com/);
     expect(prisma.videoPlaybackSession.create).not.toHaveBeenCalled();
   });
 

@@ -25,7 +25,7 @@ export function formatCount(count: number, language?: Locale): string {
 }
 
 export function getBaseUrl() {
-  const DEFAULT_BASE_URL = 'https://www.pawelperfect.com';
+  const DEFAULT_BASE_URL = 'https://www.polutek.com';
   const configuredUrl = process.env.NEXT_PUBLIC_APP_URL || DEFAULT_BASE_URL;
 
   try {

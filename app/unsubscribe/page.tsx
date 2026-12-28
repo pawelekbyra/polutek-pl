@@ -17,7 +17,7 @@ type UnsubscribePageProps = {
   searchParams?: Promise<SearchParams>;
 };
 
-const SUPPORT_EMAIL = 'support@pawelperfect.com';
+const SUPPORT_EMAIL = 'support@polutek.com';
 
 function asString(value: unknown) {
   return typeof value === 'string' ? value : '';

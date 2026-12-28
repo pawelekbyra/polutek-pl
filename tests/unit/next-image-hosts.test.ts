@@ -18,7 +18,7 @@ describe("next/image remote hosts (SEC-08)", () => {
       vi.stubEnv(name, "");
     }
     const hosts = (await loadPatterns()).map((p) => p.hostname).sort();
-    expect(hosts).toEqual(["img.clerk.com", "thumbs.pawelperfect.com"]);
+    expect(hosts).toEqual(["img.clerk.com", "thumbs.pawelperfect.com", "thumbs.polutek.com"]);
   });
 
   it("adds an explicitly configured host, https only", async () => {
