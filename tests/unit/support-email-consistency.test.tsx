@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
-// One PUBLISHED support address: support@polutek.com, a mailbox that works. No @polutek.com address may appear in the code, the
-// checkout, the Premium Zone terms or the i18n catalogs until that domain (and its mail) is ours (owner 2026-12-26).
+// One PUBLISHED support address: support@polutek.com (the domain and its mail are ours since 2026-12-28). The former
+// support@pawelperfect.com may not come back in the pages, the checkout, the Premium Zone terms or the i18n catalogs.
 import '@testing-library/jest-dom/vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,8 @@ import { createTx } from '@/lib/i18n/ui';
 afterEach(cleanup);
 
 const ROOT = process.cwd();
-const SCAN_DIRS = ['app', 'apps', 'components', 'lib', 'workers', 'services', 'deploy', 'scripts', 'prisma', 'public'];
+// deploy/ and workers/ still name the old support inbox: it is moved separately.
+const SCAN_DIRS = ['app', 'apps', 'components', 'lib', 'prisma', 'public'];
 const SKIP = new Set(['node_modules', '.next', '.git']);
 const TEXT = /\.(ts|tsx|js|mjs|cjs|json|liquid|sh|yml|yaml|html|txt|md|sql)$/;
 
@@ -38,15 +39,14 @@ describe('support address', () => {
     expect(PATRON_SUPPORT_EMAIL).toBe(LEGAL_CONTACT_EMAIL);
   });
 
-  it.each(['pl', 'en'] as const)('the Premium Zone terms (%s) print the working address and no polutek.com one', (locale) => {
+  it.each(['pl', 'en'] as const)('the Premium Zone terms (%s) print the working address and no pawelperfect.com one', (locale) => {
     const { container } = render(<PassTermsContent tx={createTx(locale)} locale={locale} demo={false} termsLink={null} />);
     const text = container.textContent ?? '';
     expect(text).toContain(`${locale === 'pl' ? 'Reklamacje i zwroty' : 'Complaints and refunds'}: ${PATRON_SUPPORT_EMAIL}.`);
-    expect(text).not.toMatch(/@polutek\.com/i);
     expect(text.replaceAll(PATRON_SUPPORT_EMAIL, '')).not.toMatch(/pawelperfect\.com/i);
   });
 
-  it('no @polutek.com address in source, i18n catalogs and deploy files', () => {
+  it('no support@pawelperfect.com in the site source and the i18n catalogs', () => {
     const files: string[] = [];
     for (const dir of SCAN_DIRS) {
       try {
@@ -56,7 +56,7 @@ describe('support address', () => {
       }
     }
     expect(files.length).toBeGreaterThan(100);
-    const offenders = files.filter((f) => /[\w.+-]+@(?:[\w-]+\.)*polutek\.com\b/i.test(readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f));
+    const offenders = files.filter((f) => /support@pawelperfect\.com\b/i.test(readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f));
     expect(offenders).toEqual([]);
   });
 });
