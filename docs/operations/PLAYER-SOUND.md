@@ -1,26 +1,15 @@
-# Dźwięk w odtwarzaczu i przycisk logo (stan 2026-10-05)
+# Dźwięk w odtwarzaczu i przycisk logo (stan 2026-12-29)
 
 ## Co robi odtwarzacz
 
 - **Pamięć wyboru** (`app/components/player/sound-preference.ts`, `localStorage`, klucz `polutek:player-sound`): `muted` (`true` = widz sam wyciszył, `false` = widz słyszał dźwięk i go zostawił, brak = jeszcze nie wybierał) oraz `volume` ustawiona suwakiem lub strzałkami. Zapisują to tylko działania widza: przycisk wyciszenia, klawisz "m", przycisk "Włącz dźwięk", suwak, wybór filmu z playlisty. Wyciszony start wymuszony przez przeglądarkę nigdy nic nie zapisuje.
-- **Po przeładowaniu**: jeśli widz miał dźwięk włączony, odtwarzacz próbuje wystartować Z dźwiękiem, z zapamiętaną głośnością. Jeśli przeglądarka odmówi (`play()` odrzucone z `NotAllowedError`, w Vidstack zdarzenie `onAutoPlayFail`), film startuje wyciszony i pokazuje się jeden przycisk "Włącz dźwięk" (`UnmuteHint`); pierwszy gest widza gdziekolwiek na stronie (`useUnmuteOnFirstGesture`) włącza dźwięk bez zapisywania go jako wyboru.
-- **Widz, który wyciszył sam**: zostaje wyciszony po przeładowaniu, w nowej karcie i przy kolejnych odwiedzinach, bez przycisku zachęcającego.
-- Gdy przeglądarka sama mówi, że dźwięk nie jest dozwolony (`navigator.getAutoplayPolicy("mediaelement") !== "allowed"`, Firefox i nowsze Chromium), próba z dźwiękiem jest pomijana (start wyciszony od razu, bez błysku ikony blokady w Firefoksie).
+- **Nic nie startuje wyciszone samo** (decyzja właściciela 2026-12-29): po wejściu na stronę i po przeładowaniu film czeka na przycisk „Oglądaj” (`player/PlayerScreens.tsx`), więc każdy start następuje po geście i ma dźwięk. Film kliknięty na liście rusza od razu z dźwiękiem. Gdy przeglądarka mimo to odmówi (`onAutoPlayFail` albo odrzucone `play()`), wraca ekran z przyciskiem.
+- **Widz, który wyciszył sam**: zostaje wyciszony po przeładowaniu, w nowej karcie i przy kolejnych odwiedzinach.
 - Prędkość (0,5-2x) i jakość zmienia się w menu „Ustawienia” (`player/PlayerSettingsMenu.tsx`, wybór w `localStorage`). Skróty prędkości Vidstack (`<` i `>`) zostają wyłączone: menu jest jedynym miejscem zmiany (skróty zmieniałyby prędkość po cichu i schodziły do 0,25x); nie ma konfliktu klawiszy z dźwiękiem (`m`, strzałki).
 
-## Czego nie da się zrobić (zasady przeglądarek)
+## Zasady przeglądarek
 
-Nie omijamy ich i nie próbujemy żadnych sztuczek.
-
-| Przeglądarka | Dźwięk bez gestu po przeładowaniu |
-|---|---|
-| Chrome / Edge (desktop) | Tylko gdy widz wcześniej wchodził w interakcję z domeną albo ma wysoki wskaźnik zaangażowania w media (MEI), albo zainstalował stronę jako PWA. Inaczej `play()` jest odrzucone. Przeładowanie zeruje aktywację użytkownika, więc po reloadzie często zadziała tylko MEI. |
-| Chrome na Androidzie | Podobnie; dodatkowo dla stron dodanych na ekran główny. |
-| Safari (macOS) | Domyślnie blokuje dźwięk bez gestu; widz może zezwolić dla witryny w ustawieniach Safari. |
-| Safari (iOS) | Film z dźwiękiem wymaga gestu; wyciszony autoplay z `playsinline` jest dozwolony. Odciszenie bez gestu pauzuje wideo. |
-| Firefox | Domyślnie blokuje dźwięk bez gestu (z listą wyjątków per witryna), `getAutoplayPolicy` pozwala to wykryć. |
-
-Skutek: u widza, którego przeglądarka na to nie pozwala, po reloadzie film nadal startuje wyciszony. Najlepsze, co można zrobić uczciwie, to właśnie: spróbować z dźwiękiem, a przy odmowie wyciszony start, widoczny przycisk "Włącz dźwięk" i włączenie dźwięku przy pierwszym geście. Czego nie zweryfikowano w prawdziwych przeglądarkach: zachowania `play()` w Chrome/Safari/Firefox (testy podstawiają odrzucenie `play()` i zdarzenia Vidstack).
+Dźwięk bez gestu widza przeglądarki w większości blokują (Chrome, Safari, Firefox; na iOS zawsze). Dlatego po wejściu na stronę jest przycisk, a nie autostart. Na iOS liczy się `play()` wywołane w samym naciśnięciu: przycisk woła je na elemencie `<video>`, jeśli ma już strumień, inaczej odtwarzacz startuje w `onCanPlay`. Czego nie zweryfikowano na prawdziwych telefonach: tego startu w Safari przy wolnym łączu (testy podstawiają zdarzenia Vidstack).
 
 Źródła: Chrome Autoplay policy (developer.chrome.com/blog/autoplay), MDN Autoplay guide (developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay), WebKit "New <video> Policies for iOS" (webkit.org/blog/6784).
 

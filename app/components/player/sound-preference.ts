@@ -3,10 +3,8 @@
  * later visit restores it: `muted` (true = the viewer muted the player, false = the viewer heard
  * the sound and kept it, null = no choice yet) and the `volume` they set.
  *
- * Written only by actions the viewer took (mute button, "m", unmute hint or slider, the click on
- * the entry gate, picking a video from the playlist). A muted start forced by the browser's
- * autoplay policy never writes it. What the browser then allows is a separate matter (see
- * docs/operations/PLAYER-SOUND.md): a remembered "sound on" is only a request to TRY sound first.
+ * Written only by actions the viewer took (mute button, "m", slider, picking a video from the
+ * list). Nothing on the site starts muted by itself (docs/operations/PLAYER-SOUND.md).
  */
 const STORAGE_KEY = "polutek:player-sound";
 
@@ -40,16 +38,6 @@ function update(patch: Partial<SoundPreference>): void {
   }
 }
 
-/** True when the viewer muted the player themselves. */
-export function readUserMuted(): boolean {
-  return readSoundPreference().muted === true;
-}
-
-/** True when the viewer has heard the sound and kept it (not just "no choice yet"). */
-export function readSoundWanted(): boolean {
-  return readSoundPreference().muted === false;
-}
-
 export function writeUserMuted(muted: boolean): void {
   update({ muted });
 }
@@ -68,20 +56,5 @@ export function resetSoundPreferenceForTests(): void {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Nothing to clear.
-  }
-}
-
-/**
- * False only when the browser says outright that sound autoplay is not allowed
- * (`navigator.getAutoplayPolicy`, Firefox and newer Chromium): trying would only fail, and in
- * Firefox flash its "autoplay blocked" icon. Browsers without the API are simply tried.
- */
-export function mayTryAudibleAutoplay(): boolean {
-  try {
-    const nav = navigator as Navigator & { getAutoplayPolicy?: (type: "mediaelement") => string };
-    if (typeof nav.getAutoplayPolicy !== "function") return true;
-    return nav.getAutoplayPolicy("mediaelement") === "allowed";
-  } catch {
-    return true;
   }
 }

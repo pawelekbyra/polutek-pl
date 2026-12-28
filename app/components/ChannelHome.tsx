@@ -12,6 +12,7 @@ import { getLocalizedHref } from "@/lib/i18n/routing";
 import { useLanguage } from "./LanguageContext";
 import { GO_HOME_EVENT } from "./BrandHomeLink";
 import { SidebarPlaylist } from "./channel/SidebarPlaylist";
+import { buildUpNext } from "./channel/up-next";
 import { SidebarTipGate } from "./channel/SidebarTipGate";
 import type { SidebarLayout } from "./channel/sidebar-layout-request";
 import { AlertCircle } from "./icons";
@@ -78,9 +79,6 @@ interface ChannelHomeProps {
   /** Whether the server accepts tips right now (lib/payments/tips-availability.ts). Off by default. */
   tipsEnabled?: boolean;
 }
-
-
-
 
 export default function ChannelHome({
   mainVideo,
@@ -212,7 +210,7 @@ function ChannelHomeContent({
       if (!videoId) return;
       const target = event.state?.[NOTIFICATION_COMMENT_HISTORY_KEY];
       if (typeof target === "string") requestCommentDeepLink(target);
-      // Back/Forward is not a gesture on the player: the video starts muted (unmute hint shown).
+      // Back/Forward is not a gesture on the player: the start screen waits for a press.
       setSelectionState((current) => ({ ...current, selectedVideoId: videoId, activeTab: "comments", startWithSound: false }));
     };
     window.addEventListener("popstate", onPopState);
@@ -420,6 +418,7 @@ function ChannelHomeContent({
                 initialPremiumPassUserId={userProfile?.id ?? null}
                 initialHasActivePremiumPass={userProfile?.hasActivePremiumPass ?? false}
                 tipsEnabled={tipsEnabled}
+                upNext={buildUpNext({ layout: initialSidebarLayout, fallback: sortedVideos, selectedId: selectedVideo.id, queue, signedIn: Boolean(userProfile), language, open: handleContinueWatchingSelect })}
               />
             </div>
 

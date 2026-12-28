@@ -98,6 +98,8 @@ export default function PolutekControls({ className, quietStart = false }: { cla
     const el = player?.el;
     if (!quietStart || !el) return;
     const onAction = (event: Event) => {
+      // The press on the start screen's own button starts the film; it is not a wish to see the controls.
+      if (event.type !== "focusin" && event.target instanceof Element && event.target.closest(".pp-screen")) return;
       if (isReleasingEvent(event as Event & { pointerType?: string })) release();
     };
     for (const type of QUIET_RELEASE_EVENTS) el.addEventListener(type, onAction, true);

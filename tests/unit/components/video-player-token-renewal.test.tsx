@@ -206,3 +206,75 @@ describe("VideoPlayer captions", () => {
     expect(readCaptionsEnabled()).toBe(true);
   });
 });
+
+describe("VideoPlayer start and end screens", () => {
+  const play = vi.fn(async () => undefined);
+  const fire = (name: string) => act(async () => (mocks.lastProps?.[name] as () => void)());
+  const player = (props: { startWithSound?: boolean; autoPlay?: boolean; id?: string }) => (
+    <VideoAccessContext.Provider value={ctx(plan("1800000000.a"))}>
+      <VideoPlayer video={{ ...(VIDEO as object), id: props.id ?? VIDEO_ID } as never} {...props} />
+    </VideoAccessContext.Provider>
+  );
+
+  beforeEach(() => {
+    mocks.lastProps = null;
+    mocks.instance.currentTime = 0;
+    mocks.instance.paused = true;
+    mocks.instance.play = play;
+    play.mockClear();
+  });
+  afterEach(() => cleanup());
+
+  it("does not start by itself; one press starts the film with sound as soon as the media can play", async () => {
+    const view = render(player({}));
+    await act(async () => {});
+    expect(mocks.lastProps?.autoPlay).toBe(false);
+    expect(mocks.lastProps?.muted).toBe(false);
+    await act(async () => view.getByRole("button", { name: /Oglądaj|Watch/ }).click());
+    expect(view.queryByRole("button", { name: /Oglądaj|Watch/ })).toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    await fire("onCanPlay");
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a film picked from the list by itself, without the start screen", async () => {
+    const view = render(player({ startWithSound: true }));
+    await act(async () => {});
+    expect(mocks.lastProps?.autoPlay).toBe(true);
+    expect(view.queryByRole("button", { name: /Oglądaj|Watch/ })).toBeNull();
+  });
+
+  it("brings the start screen back when the browser refuses to start", async () => {
+    const view = render(player({ startWithSound: true }));
+    await act(async () => {});
+    await fire("onAutoPlayFail");
+    expect(view.getByRole("button", { name: /Oglądaj|Watch/ })).toBeTruthy();
+  });
+
+  it("follows the pick when the same player is given another film", async () => {
+    const view = render(player({}));
+    await act(async () => {});
+    view.rerender(player({ startWithSound: true, id: "other" }));
+    await act(async () => {});
+    expect(view.queryByRole("button", { name: /Oglądaj|Watch/ })).toBeNull();
+    view.rerender(player({ startWithSound: false, id: VIDEO_ID }));
+    await act(async () => {});
+    expect(view.getByRole("button", { name: /Oglądaj|Watch/ })).toBeTruthy();
+  });
+
+  it("offers a replay after the film", async () => {
+    const view = render(player({ startWithSound: true }));
+    await act(async () => {});
+    await fire("onEnded");
+    await act(async () => view.getByRole("button", { name: /Jeszcze raz|Play again/ }).click());
+    expect(play).toHaveBeenCalled();
+  });
+
+  it("leaves the embedded player without screens", async () => {
+    const view = render(player({ autoPlay: false }));
+    await act(async () => {});
+    expect(view.queryByRole("button", { name: /Oglądaj|Watch/ })).toBeNull();
+    await fire("onEnded");
+    expect(view.queryByRole("button", { name: /Jeszcze raz|Play again/ })).toBeNull();
+  });
+});

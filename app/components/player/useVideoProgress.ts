@@ -71,6 +71,7 @@ interface Options {
  */
 export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionSeconds }: Options) {
   const [notice, setNotice] = useState<StartNotice | null>(null);
+  const [resumeSeconds, setResumeSeconds] = useState<number | null>(null);
   const appliedRef = useRef(false);
   const lastSentRef = useRef<number>(-1);
   const lastKnownRef = useRef<{ position: number; duration: number | null }>({ position: 0, duration: null });
@@ -131,6 +132,12 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
     const guest = guestStart(videoIdRef.current);
     return guest ? { seconds: guest.positionSeconds, source: "resume" } : null;
   }, [guestStart]);
+
+  // The place to resume at, for the player's start screen ("Continue watching"); a `?t=` start is not one.
+  useEffect(() => {
+    const start = resolveStart();
+    setResumeSeconds(start?.source === "resume" && start.seconds > 0 ? Math.floor(start.seconds) : null);
+  }, [videoId, serverPositionSeconds, signedIn, resolveStart]);
 
   /**
    * Moves the player to the start position once per video. `target` is where the position is written
@@ -215,11 +222,13 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
 
   const startOver = useCallback(() => {
     const player = playerRef.current;
+    // Also before the player is ready: the saved position must not be applied afterwards.
+    appliedRef.current = true;
     if (player) player.currentTime = 0;
     setNotice(null);
   }, [playerRef]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { notice, applyStart, noteTime, saveNow, startOver, dismissNotice };
+  return { notice, resumeSeconds, applyStart, noteTime, saveNow, startOver, dismissNotice };
 }

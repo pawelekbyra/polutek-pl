@@ -17,15 +17,12 @@ import { PlayerStateFrame } from './PlayerStateFrame';
 import { PlayerStartLoading } from './PlayerLoadingState';
 import { PlayerCover } from './player/PlayerCover';
 import { useStartCover } from './player/useStartCover';
-import { UnmuteHint } from './player/UnmuteHint';
+import { EndScreen, StartScreen, type UpNextVideo } from './player/PlayerScreens';
 import {
-    mayTryAudibleAutoplay,
     readSoundPreference,
-    readUserMuted,
     writeUserMuted,
     writeVolume,
 } from './player/sound-preference';
-import { useUnmuteOnFirstGesture } from './player/useUnmuteOnFirstGesture';
 import { useVideoProgress } from './player/useVideoProgress';
 import { resolvePlaybackSource } from './playback-source';
 import { shouldSendViewForPlaybackPosition } from './video-view-threshold';
@@ -49,7 +46,7 @@ interface VideoPlayerProps {
     /**
      * The viewer picked this video with a click or tap. That gesture lets the browser start it
      * with sound, so it does, unless the viewer muted the player themselves earlier in this
-     * session (sound-preference.ts). Without it the video starts muted (autoplay policy).
+     * session (sound-preference.ts). Without it the start screen waits for a press (never a silent start).
      */
     startWithSound?: boolean;
     /** The viewer is signed in: the position is saved on the server (guests: in the browser). */
@@ -60,10 +57,12 @@ interface VideoPlayerProps {
      */
     resumeSeconds?: number | null;
     /**
-     * Start playing by itself (muted, the site default). The embeddable player (app/embed) turns it off: a player
-     * inside another site's page must wait for the viewer's own play click.
+     * The site's player: starts by itself after a pick (`startWithSound`), else shows the start screen; the end screen
+     * after the film. The embeddable player (app/embed) turns it off: there it is a plain paused player with its controls.
      */
     autoPlay?: boolean;
+    /** The film offered on the end screen. */
+    upNext?: UpNextVideo | null;
 }
 
 
@@ -92,7 +91,7 @@ const PLAYER_KEY_SHORTCUTS = { ...MEDIA_KEY_SHORTCUTS, speedUp: '', slowDown: ''
 // attaches its own MediaSource, Safari's native HLS gets `src` + preload from the provider).
 const PLAYER_MEDIA_PROPS = { preload: 'none' } as React.HTMLAttributes<HTMLMediaElement>;
 
-export default function VideoPlayer({ video, onViewCounted, startWithSound = false, signedIn = false, resumeSeconds, autoPlay = true }: VideoPlayerProps) {
+export default function VideoPlayer({ video, onViewCounted, startWithSound = false, signedIn = false, resumeSeconds, autoPlay = true, upNext }: VideoPlayerProps) {
     const { playbackPlan, refreshPlaybackPlan, renewPlaybackPlan, isLoading } = useVideoAccess();
     // The player never receives admin status from the session (the server decides); admin-only
     // diagnostics in the overlays stay off for viewers.
@@ -135,16 +134,21 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
     const progressRef = useRef(progress);
     useEffect(() => {
         progressRef.current = progress;
+        startWithSoundRef.current = startWithSound;
     });
     // Sound. `muted` mirrors the player (and is what a remounted player starts with); until the
-    // per-video reset below decides, the player is not mounted yet. `userMuted`: the viewer's own
-    // mute choice this session. `isPlaying` drives the unmute hint.
+    // per-video reset below decides, the player is not mounted yet. `userMuted`: the viewer's own mute choice.
     const startWithSoundRef = useRef(startWithSound);
     const [muted, setMuted] = useState(true);
     const [userMuted, setUserMuted] = useState(false);
     // The volume the viewer last set (sound-preference.ts); the player is mounted with it.
     const [startVolume, setStartVolume] = useState(1);
-    const [isPlaying, setIsPlaying] = useState(false);
+    // Start screen (player/PlayerScreens.tsx): up until the viewer starts the film; a film picked by a click starts by itself.
+    const [startRequested, setStartRequested] = useState(startWithSound);
+    const awaitingStart = autoPlay && !startRequested;
+    // Pressed before the media could play: `onCanPlay` starts it.
+    const pendingPlayRef = useRef(false);
+    const [hasEnded, setHasEnded] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
@@ -163,7 +167,6 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
         hasRenderedFrame,
     });
     const { keepFrameForReload } = startCover;
-    const [autoPlayFailed, setAutoPlayFailed] = useState(false);
     const hasReached10s = useRef(false);
     const viewCountRequestInFlight = useRef(false);
 
@@ -209,7 +212,7 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
             // Renew silently and reload the stream from the same position, once.
             recoveryAttemptedRef.current = true;
             const current = player.current;
-            resumeRef.current = current ? { time: current.currentTime || 0, play: current.paused === false } : null;
+            resumeRef.current = current ? { time: current.currentTime || 0, play: current.paused === false || pendingPlayRef.current } : null;
             // The new <video> starts black: the frame on screen now covers it until it plays (taken before the await).
             keepFrameForReload();
             const fresh = await renewRef.current().catch(() => null);
@@ -255,23 +258,20 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
         setHasStartedPlayback(false);
         setCanPlay(false);
         setHasRenderedFrame(false);
-        setAutoPlayFailed(false);
+        setHasEnded(false);
         setLoadError(null);
-        setIsPlaying(false);
+        // A film picked from the list starts by itself; any other change (back button) shows the start screen again.
+        setStartRequested(startWithSoundRef.current);
+        setHasEnded(false);
+        pendingPlayRef.current = false;
         // Read here, not during render: sessionStorage does not exist on the server.
         const preference = readSoundPreference();
         const chosenMute = preference.muted === true;
         setUserMuted(chosenMute);
         setStartVolume(preference.volume ?? 1);
-        // With sound when the viewer picked this video by click, or when they had sound on before and the
-        // browser does not rule sound autoplay out: then the browser decides (onAutoPlayFail falls back to
-        // muted + the unmute button).
-        const audibleStart =
-            !chosenMute &&
-            (startWithSoundRef.current ||
-                (preference.muted === false && mayTryAudibleAutoplay()));
+        // Every start follows the viewer's press (here or on the video list), so it has sound unless they chose mute.
         if (startWithSoundRef.current && !chosenMute) writeUserMuted(false);
-        setMuted(!audibleStart);
+        setMuted(chosenMute);
         setPlayerKey((key) => key + 1);
         hasReached10s.current = false;
         viewCountRequestInFlight.current = false;
@@ -285,7 +285,7 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
         setBufferingOverlayTimedOut(false);
         const timer = setTimeout(() => setBufferingOverlayTimedOut(true), 15000);
         return () => clearTimeout(timer);
-    }, [video.id, streamKey]);
+    }, [video.id, streamKey, startRequested]);
 
     useEffect(() => {
         if (!isMounted || !tracking?.playbackSessionId) return;
@@ -295,62 +295,55 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
         return () => clearInterval(interval);
     }, [isMounted, tracking, sendEvent]);
 
-    const autoPlayWanted = autoPlay && (playerConfig ? (playerConfig.autoplayAllowed && playerConfig.mutedAutoplay) : true);
+    const autoPlayWanted = autoPlay && startWithSound && (playerConfig ? (playerConfig.autoplayAllowed && playerConfig.mutedAutoplay) : true);
     const resolvedSource = resolvePlaybackSource({
         kind: videoSourceKind,
         playbackUrl: videoUrl,
     });
     const showsErrorState = isMounted && !isLoading && (!playbackPlan || resolvedSource.mode === 'unavailable');
-    // The browser refused to start with sound (no gesture it accepts, e.g. Back/Forward, or a
-    // stricter policy): play muted instead and show the unmute hint, never a silent failure.
-    // A refused muted start leaves the paused player with its play button.
-    const handleAutoPlayFail = (detail: { muted?: boolean } | undefined) => {
-        const current = player.current;
-        if (detail?.muted === false && current) {
-            setMuted(true);
-            current.muted = true;
-            void current.play().catch(() => setAutoPlayFailed(true));
-            return;
-        }
-        setAutoPlayFailed(true);
+    const waitForPress = () => {
+        pendingPlayRef.current = false;
+        setStartRequested(false);
+    };
+    const play = () => void player.current?.play().catch(() => {
+        // Refused (no gesture the browser accepts, low power mode): the start screen comes back, never a silent start.
+        if (player.current?.paused !== false) waitForPress();
+    });
+    const moveFocusToPlayer = (keyboard: boolean) => {
+        if (keyboard) player.current?.el?.focus();
+    };
+    const handleStart = ({ fromBeginning, keyboard }: { fromBeginning: boolean; keyboard: boolean }) => {
+        if (fromBeginning) progress.startOver();
+        setStartRequested(true);
+        moveFocusToPlayer(keyboard);
+        if (canPlay) return play();
+        pendingPlayRef.current = true;
+        // Safari counts only a play() made inside the press itself, so ask the element now if it already has its stream.
+        const media = player.current?.el?.querySelector('video');
+        if (media?.getAttribute('src')) void media.play().catch(() => undefined);
+    };
+    const handleReplay = ({ keyboard }: { keyboard: boolean }) => {
+        moveFocusToPlayer(keyboard);
+        void player.current?.play().catch(() => undefined);
     };
 
-    const handleUnmuteHint = () => {
-        writeUserMuted(false);
-        setUserMuted(false);
-        setMuted(false);
-        const current = player.current;
-        if (!current) return;
-        current.muted = false;
-        if (current.volume === 0) current.volume = readSoundPreference().volume ?? 1;
-    };
-
-    // Muted only because the browser required it (reload or Back/Forward without a gesture, or
-    // sound refused), never because the viewer chose mute: the first gesture anywhere on the page
-    // turns the sound on, without recording it as the viewer's choice.
-    const unmuteAfterGesture = useCallback(() => {
-        if (readUserMuted()) return;
-        setMuted(false);
-        const current = player.current;
-        if (!current) return;
-        current.muted = false;
-        if (current.volume === 0) current.volume = readSoundPreference().volume ?? 1;
-    }, []);
-    useUnmuteOnFirstGesture(isMounted && muted && !userMuted, unmuteAfterGesture, playerKey);
-
-    // The start-up frame hides as soon as the first frame renders (independent of buffering).
-    const startOverlayHidden =
-        hasRenderedFrame ||
-        (canPlay && (!autoPlayWanted || autoPlayFailed));
+    // The spinner: from the start request to the first frame (independent of buffering).
+    const startOverlayHidden = hasRenderedFrame || awaitingStart || (!autoPlay && canPlay);
+    const startScreen = awaitingStart && (
+        <StartScreen duration={video.duration} resumeSeconds={progress.resumeSeconds} onStart={handleStart} />
+    );
 
     // PremiumWrapper owns the loading placeholder before this mounts. The pre-mount frame (also the server HTML) shows the
     // same cover + spinner, so no handoff flashes; the cover is fetched with high priority (the page's LCP picture).
-    const cover = { src: startCover.coverSrc, fallbackSrc: startCover.coverFallbackSrc, priority: true };
+    // Behind the start and end screens it is the film's thumbnail (chosen by the creator), else its first frame.
+    const coverSources = [startCover.coverSrc, startCover.coverFallbackSrc];
+    if (autoPlay && (!startWithSound || hasEnded)) coverSources.reverse();
+    const cover = { src: coverSources[0], fallbackSrc: coverSources[1], priority: true };
     if (!isMounted || isLoading) {
         return (
             <div className="relative h-full w-full">
                 <PlayerCover {...cover} />
-                <PlayerStartLoading waitKey={video.id} />
+                {startScreen || <PlayerStartLoading waitKey={video.id} />}
             </div>
         );
     }
@@ -383,13 +376,14 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                     onRetry={() => {
                         setLoadError(null);
                         setHasStartedPlayback(false);
+                        waitForPress();
                         setPlayerKey((key) => key + 1);
                         refreshPlaybackPlan?.();
                     }}
                     isAdmin={isAdmin}
                 />
             ) : (
-                <div className="relative h-full w-full" data-pp-starting={!startOverlayHidden && !bufferingOverlayTimedOut ? '' : undefined}>
+                <div className="relative h-full w-full" data-pp-starting={!startOverlayHidden && !bufferingOverlayTimedOut ? '' : undefined} data-pp-screen={awaitingStart ? 'start' : autoPlay && hasEnded ? 'end' : undefined}>
                     <MediaPlayer
                         key={playerKey}
                         ref={player}
@@ -399,7 +393,7 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                         muted={muted}
                         volume={startVolume}
                         autoPlay={autoPlayWanted}
-                        preload={autoPlayWanted ? 'auto' : undefined}
+                        preload={autoPlay ? 'auto' : undefined}
                         playsInline
                         aspectRatio="16/9"
                         controlsDelay={4000}
@@ -415,8 +409,14 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                                 // Start where the address or the saved position says.
                                 progressRef.current.applyStart();
                             }
+                            if (pendingPlayRef.current) {
+                                pendingPlayRef.current = false;
+                                play();
+                            }
                         }}
                         onPlay={() => {
+                            setStartRequested(true);
+                            setHasEnded(false);
                             setHasStartedPlayback(true);
                             qoe.playRequested();
                             // First play starts the watch clock, every later play resumes it
@@ -425,7 +425,6 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             playStartedSentRef.current = true;
                         }}
                         onPause={() => {
-                            setIsPlaying(false);
                             qoe.paused();
                             sendEvent('PLAY_PAUSED');
                             progress.saveNow(false);
@@ -455,7 +454,7 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             writeCaptionsEnabled(detail.mode === 'showing');
                         }}
                         onEnded={() => {
-                            setIsPlaying(false);
+                            setHasEnded(true);
                             qoe.ended();
                             void sendEvent('ENDED');
                             progress.saveNow(false);
@@ -463,13 +462,15 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             // The playlist queue on the watch page starts the next video from this (docs/architecture/playlists.md).
                             announceVideoEnded(video.id);
                         }}
-                        onSeeking={() => qoe.seekStarted()}
+                        onSeeking={() => {
+                            setHasEnded(false);
+                            qoe.seekStarted();
+                        }}
                         onWaiting={() => qoe.waiting()}
                         onQualityChange={(quality) => qoe.qualityChanged(quality?.height, quality?.bitrate)}
                         onHlsError={(detail) => qoe.error(`hls:${detail.type}:${detail.details}`, detail.fatal)}
-                        onAutoPlayFail={handleAutoPlayFail}
+                        onAutoPlayFail={waitForPress}
                         onPlaying={() => {
-                            setIsPlaying(true);
                             setHasStartedPlayback(true);
                             setHasRenderedFrame(true);
                             recoveryAttemptedRef.current = false;
@@ -478,6 +479,8 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             progressRef.current.applyStart();
                         }}
                         onTimeUpdate={(event: any) => {
+                            // The saved position set behind the start screen moves the time too: nothing was watched yet.
+                            if (awaitingStart) return;
                             const detail = typeof event.detail === 'number'
                                 ? { currentTime: event.detail, duration: player.current?.duration }
                                 : event.detail || {};
@@ -511,9 +514,11 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             ))}
                         </MediaProvider>
                         {/* Over the <video>, under gestures, centre button and controls (they show over it on refused autoplay). */}
-                        <PlayerCover {...cover} hidden={hasRenderedFrame} />
+                        <PlayerCover {...cover} hidden={hasRenderedFrame && !awaitingStart && !(autoPlay && hasEnded)} />
                         <ChaptersParts videoId={video.id} chapters={playerConfig?.chapters} />
-                        {(playerConfig ? playerConfig.controls : true) && <PolutekControls quietStart={autoPlayWanted} />}
+                        {(playerConfig ? playerConfig.controls : true) && <PolutekControls quietStart={autoPlay} />}
+                        {startScreen}
+                        {autoPlay && hasEnded && !awaitingStart && <EndScreen upNext={upNext} onReplay={handleReplay} />}
                     </MediaPlayer>
                     {!bufferingOverlayTimedOut && (
                         // The access check's spinner over the cover, until the first real frame (`canplay` comes before
@@ -522,7 +527,6 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
                             <PlayerStartLoading hidden={startOverlayHidden} waitKey={video.id} />
                         </div>
                     )}
-                    <UnmuteHint visible={isPlaying && muted && !userMuted} onUnmute={handleUnmuteHint} />
                 </div>
             )}
         </div>
