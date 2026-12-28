@@ -6,11 +6,15 @@ import { MainChannelPolicy, MainChannelService } from "@/lib/modules/channel";
 import { VideoRepository } from "../infrastructure/video.repository";
 import { VideoPolicy } from "../domain/video.policy";
 import { unlistAdminVideo } from "./unlist-admin-video.use-case";
-import { resolveReadyVisibility, type ReadyVisibility } from "./ready-visibility";
+import { parseReadyVisibility, resolveReadyVisibility, type ReadyVisibility } from "./ready-visibility";
 
 export type AutoPublishOutcome = "published" | "unlisted" | "waiting" | "skipped" | "refused" | "failed";
 
-export async function requestPublishAfterAssetReady(videoId: string, ctx: AppContext, visibility: ReadyVisibility = "PUBLISHED"): Promise<void> {
+/**
+ * Without `visibility` a pending auto-publication keeps the target chosen earlier (also an unknown one, which never
+ * publishes): finishing an upload must not turn a "Niepubliczny" film into a public one.
+ */
+export async function requestPublishAfterAssetReady(videoId: string, ctx: AppContext, visibility?: ReadyVisibility): Promise<void> {
   const now = new Date();
   await (ctx.prisma as any).$transaction(async (tx: any) => {
     const current = await tx.video.findUnique({ where: { id: videoId } });
@@ -23,7 +27,8 @@ export async function requestPublishAfterAssetReady(videoId: string, ctx: AppCon
         publishAfterAssetReadyCompletedAt: null,
         publishAfterAssetReadyError: null,
         // Same transaction as the flag: a failed write aborts the whole request.
-        publishAfterAssetReadyVisibility: visibility,
+        publishAfterAssetReadyVisibility:
+          visibility ?? (current.publishAfterAssetReady ? parseReadyVisibility(current.publishAfterAssetReadyVisibility) : "PUBLISHED"),
       },
     });
     if (!current.publishAfterAssetReady) {

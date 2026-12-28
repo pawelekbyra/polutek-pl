@@ -7,11 +7,12 @@ import { studioErrorText } from "./studio-errors";
 import { cancelStudioUpload, uploadOriginal, type UploadProgress } from "./upload-original";
 import { confirmLeave, setUnsavedWork } from "./unsaved-guard";
 import { DESCRIPTION_MAX, TITLE_MAX, titleFromFileName, validateCoverFile, visibilityToFields, type VisibilityMode } from "./video-form";
+import { applyChoicesToDraft, findDraftToReuse } from "./apply-draft-choices";
 import VideoMoreOptions from "./VideoMoreOptions";
 import StudioUploadStatus, { type UploadPhase } from "./StudioUploadStatus";
 import StudioUploadFileInfo from "./StudioUploadFileInfo";
 import type { VideoCommentsModeValue } from "@/lib/video-metadata";
-import { forgetStudioDraft, rememberStudioDraft, rememberedStudioDraft } from "@/lib/video-upload/studio-resume";
+import { forgetStudioDraft, rememberStudioDraft } from "@/lib/video-upload/studio-resume";
 import { Card, CharCounter, Field, Notice, buttonClass, ghostButtonClass, inputClass } from "./ui";
 
 type Step = 1 | 2 | 3;
@@ -153,25 +154,8 @@ export default function StudioUploadWizard({
       let reusedDraft = false;
       if (!id) {
         setPhase("creating");
-        id = await rememberedStudioDraft(file);
-        if (id) {
-          try {
-            const existing = await studioApi<{ id: string }>(`/api/studio/videos/${encodeURIComponent(id)}`);
-            if (existing.id !== id) {
-              await forgetStudioDraft(file);
-              id = null;
-            } else {
-              reusedDraft = true;
-            }
-          } catch (error) {
-            if (error instanceof StudioApiError && error.status === 404) {
-              await forgetStudioDraft(file);
-              id = null;
-            } else {
-              throw error;
-            }
-          }
-        }
+        id = await findDraftToReuse(file);
+        reusedDraft = id !== null;
         if (!id) {
           const draft = await studioApi<{ id: string }>("/api/studio/videos", {
             method: "POST",
@@ -193,7 +177,18 @@ export default function StudioUploadWizard({
         await rememberStudioDraft(file, id);
         draftIdRef.current = id;
         setDraftId(id);
-        if (cover && !reusedDraft) {
+        if (reusedDraft) {
+          await applyChoicesToDraft(id, {
+            title: title.trim() || titleFromFileName(file.name) || "Film",
+            description: description.trim() || null,
+            tier,
+            tags,
+            category: category || null,
+            commentsMode,
+            isAdult,
+          }, visibility.fields);
+        }
+        if (cover) {
           try {
             const body = new FormData();
             body.set("file", cover);
@@ -214,7 +209,6 @@ export default function StudioUploadWizard({
         file,
         fileName: file.name,
         contentType: file.type || undefined,
-        publishAfterReady: visibility.fields.publishAfterAssetReady,
         signal: controller.signal,
         onProgress: setProgress,
       });
