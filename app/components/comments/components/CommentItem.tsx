@@ -50,6 +50,8 @@ interface CommentItemProps {
   onReport: (id: string, reason: CommentReportReasonDto, note?: string) => Promise<void> | void;
   isReactionPending: boolean;
   isReply?: boolean;
+  /** The thread's "show replies" button: it sits in the action row, next to the reactions (owner, 2026-12-28). */
+  repliesToggle?: React.ReactNode;
 }
 
 
@@ -91,7 +93,8 @@ function CommentItemComponent({
   onEdit,
   onReport,
   isReactionPending,
-  isReply = false
+  isReply = false,
+  repliesToggle
 }: CommentItemProps) {
   const tx = useOptionalTx(language);
   const isDeletedForPublic = comment.status === 'DELETED';
@@ -453,7 +456,7 @@ function CommentItemComponent({
         />
 
         {/* -ml-2 cancels the buttons' own padding so the like icon lines up with the text. */}
-        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-1.5", isEditing ? "mt-1" : "-mt-[4.875px] md:-mt-[5.25px]")}>
+        <div className={cn("-ml-2 flex min-w-0 flex-wrap items-center gap-x-0.5", isEditing ? "mt-1" : "-mt-[4.875px] md:-mt-[5.25px]")}>
           <CommentReactions
             commentId={comment.id}
             likesCount={comment.likesCount}
@@ -482,11 +485,13 @@ function CommentItemComponent({
             <button
               type="button"
               onClick={() => userProfile && onReply(comment.id)}
-              className="h-8 rounded-lg px-3 text-[11.5px] md:text-[12px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
+              className="h-8 rounded-lg px-1.5 text-[11.5px] md:text-[12px] font-bold text-[var(--chan-ink)] transition-colors hover:bg-[var(--chan-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
             >
               {t.reply || "Odpowiedz"}
             </button>
           )}
+
+          {repliesToggle}
         </div>
       </div>
     </div>
