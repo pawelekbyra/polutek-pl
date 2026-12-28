@@ -63,6 +63,7 @@ export function UserProfileCard({
               <SafeAvatar
                 src={avatarSrc}
                 alt=""
+                name={displayName}
                 size={PROFILE_AVATAR_SIZE}
                 className={cn("ring-4 shadow-[0_14px_34px_-14px_rgba(15,23,42,0.5)]", badge === "AUTHOR" ? "ring-[var(--cm-blue-22)] border-2 border-[var(--chan-blue)]" : "ring-[var(--chan-card)]")}
               />

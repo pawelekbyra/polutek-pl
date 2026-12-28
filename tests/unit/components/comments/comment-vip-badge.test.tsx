@@ -17,7 +17,7 @@ function commentBy(badges: CommentAuthorBadgeDto[], name = 'Jurek'): CommentView
     parentId: null,
     text: 'Hej',
     status: 'VISIBLE',
-    author: { id: 'a1', displayName: name, username: null, imageUrl: null, badges },
+    author: { id: 'a1', displayName: name, username: null, imageUrl: '/api/avatars/a1?v=1', badges },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     editedAt: null,
