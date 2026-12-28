@@ -15,16 +15,16 @@ export type EmailVariableDefinition = {
 const VARIABLES = {
   firstName: { key: "firstName", label: "Pseudonim odbiorcy", sample: { pl: "Jan", en: "John" } },
   email: { key: "email", label: "E-mail odbiorcy", sample: { pl: "jan@example.com", en: "john@example.com" } },
-  appName: { key: "appName", label: "Adres serwisu", sample: { pl: "www.pawelperfect.com", en: "www.pawelperfect.com" } },
+  appName: { key: "appName", label: "Adres serwisu", sample: { pl: "www.polutek.com", en: "www.polutek.com" } },
   brandName: { key: "brandName", label: "Nazwa marki (tematy i treść)", sample: { pl: "Pawel Perfect", en: "Pawel Perfect" } },
-  appUrl: { key: "appUrl", label: "URL serwisu", sample: { pl: "https://www.pawelperfect.com", en: "https://www.pawelperfect.com" } },
-  actionUrl: { key: "actionUrl", label: "Link akcji (potwierdzenie / reset)", sample: { pl: "https://www.pawelperfect.com/api/auth/verify-email?token=…", en: "https://www.pawelperfect.com/api/auth/verify-email?token=…" } },
+  appUrl: { key: "appUrl", label: "URL serwisu", sample: { pl: "https://www.polutek.com", en: "https://www.polutek.com" } },
+  actionUrl: { key: "actionUrl", label: "Link akcji (potwierdzenie / reset)", sample: { pl: "https://www.polutek.com/api/auth/verify-email?token=…", en: "https://www.polutek.com/api/auth/verify-email?token=…" } },
   newEmail: { key: "newEmail", label: "Nowy adres e-mail (zmiana adresu)", sample: { pl: "nowy@example.com", en: "new@example.com" } },
   amount: { key: "amount", label: "Kwota", sample: { pl: "20.00", en: "5.00" } },
   currency: { key: "currency", label: "Waluta", sample: { pl: "PLN", en: "EUR" } },
   deleteAfterDate: { key: "deleteAfterDate", label: "Data trwałego usunięcia", sample: { pl: "30.12.2026", en: "30 December 2026" } },
-  preferencesLink: { key: "preferencesLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.pawelperfect.com/unsubscribe?token=…", en: "https://www.pawelperfect.com/unsubscribe?token=…" } },
-  unsubscribeLink: { key: "unsubscribeLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.pawelperfect.com/unsubscribe?token=…", en: "https://www.pawelperfect.com/unsubscribe?token=…" } },
+  preferencesLink: { key: "preferencesLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.polutek.com/unsubscribe?token=…", en: "https://www.polutek.com/unsubscribe?token=…" } },
+  unsubscribeLink: { key: "unsubscribeLink", label: "Link wypisu z powiadomień", sample: { pl: "https://www.polutek.com/unsubscribe?token=…", en: "https://www.polutek.com/unsubscribe?token=…" } },
 } satisfies Record<string, EmailVariableDefinition>;
 
 export type EmailVariableKey = keyof typeof VARIABLES;

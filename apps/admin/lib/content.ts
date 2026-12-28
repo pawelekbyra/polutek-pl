@@ -86,7 +86,7 @@ export function hlsOf(v: Pick<AdminVideoDto, "migrationStatus">, pipeline?: Pipe
 /** Thumbnail src for the panel: always the panel's own preview route (drafts included, CSP 'self'). */
 export const thumbSrc = (v: Pick<AdminVideoDto, "id" | "updatedAt">) => `/api/videos/${encodeURIComponent(v.id)}/thumbnail?v=${new Date(v.updatedAt).getTime()}`;
 
-export const publicBase = () => (process.env.NEXT_PUBLIC_APP_URL || "https://www.pawelperfect.com").replace(/\/+$/, "");
+export const publicBase = () => (process.env.NEXT_PUBLIC_APP_URL || "https://www.polutek.com").replace(/\/+$/, "");
 
 /** Where the viewer sees the film (the www home page takes ?v=<slug>). */
 export const publicFilmUrl = (slug: string) => `${publicBase()}/pl?v=${encodeURIComponent(slug)}`;
