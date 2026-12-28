@@ -11,6 +11,7 @@ export * from './application/create-admin-video.use-case';
 export * from './application/archive-admin-video.use-case';
 export * from './application/unpublish-admin-video.use-case';
 export * from './application/cancel-auto-publish.use-case';
+export * from './application/request-auto-publish.use-case';
 export * from './application/delete-admin-video.use-case';
 export * from './application/reorder-admin-videos.use-case';
 export * from './application/get-hero-video.use-case';

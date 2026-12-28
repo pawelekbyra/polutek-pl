@@ -193,7 +193,28 @@ export default function StudioUploadWizard({
         await rememberStudioDraft(file, id);
         draftIdRef.current = id;
         setDraftId(id);
-        if (cover && !reusedDraft) {
+        if (reusedDraft) {
+          // The draft is from an earlier, interrupted attempt: what was chosen now wins over what it was created with.
+          const videoPath = `/api/studio/videos/${encodeURIComponent(id)}`;
+          await studioApi(videoPath, {
+            method: "PATCH",
+            ...jsonBody({
+              title: title.trim() || titleFromFileName(file.name) || "Film",
+              description: description.trim() || null,
+              tier,
+              tags,
+              category: category || null,
+              commentsMode,
+              isAdult,
+              premiereAt: visibility.fields.premiereAt,
+            }),
+          });
+          const action = !visibility.fields.publishAfterAssetReady
+            ? "cancel_auto_publish"
+            : visibility.fields.publishAs === "UNLISTED" ? "auto_unlist" : "auto_publish";
+          await studioApi(`${videoPath}/publish`, { method: "POST", ...jsonBody({ action }) });
+        }
+        if (cover) {
           try {
             const body = new FormData();
             body.set("file", cover);
@@ -214,7 +235,6 @@ export default function StudioUploadWizard({
         file,
         fileName: file.name,
         contentType: file.type || undefined,
-        publishAfterReady: visibility.fields.publishAfterAssetReady,
         signal: controller.signal,
         onProgress: setProgress,
       });
