@@ -535,7 +535,7 @@ class TestDeadlines(JdgCase):
         self.assertFalse(self._dl("advance:2027-01"))  # dawny termin (ponad 45 dni temu) nie wraca
         self.assertTrue(self._dl("zus:2027-07"))  # po ulgach pojawia się ZUS
         self.assertEqual(self._dl("pit28:2027").date_due, dt.date(2028, 5, 2))  # 30.04 niedziela, 1.05 święto
-        self.assertEqual(self._dl("oss:2027-04").date_due, dt.date(2027, 8, 2))  # 31.07 to sobota
+        self.assertEqual(self._dl("oss:2027-04").date_due, dt.date(2027, 7, 31))  # sobota: OSS się nie przesuwa
         self.assertEqual(self._dl("ulga_end").date_due, dt.date(2027, 7, 1))
         self.assertEqual(self._dl("ulga_end_prep").date_due, dt.date(2027, 6, 1))
 

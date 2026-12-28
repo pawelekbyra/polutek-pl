@@ -3,6 +3,14 @@
 Wersjonowanie: `19.0.MAJOR.MINOR.PATCH`. Zmiana wzorów = MINOR + wpis tutaj. Reguły roczne to NOWE pliki `data/jdg_tax_rules_<rok>.xml`
 z nowymi `xml_id` (nigdy nadpisanie zweryfikowanej reguły).
 
+## 19.0.3.0.3 (2026-12-28): poprawki z audytu
+* Druga korekta nie powstaje, póki jest szkic pierwszej; pulpit po północy pokazuje nowy dzień.
+* Kurs wpisany ręcznie przetrwa edycję wpisu roboczego; zwrot bierze VAT z wpisu korygowanego, nie z dzisiejszego statusu.
+* Darowizny: suma od 1 stycznia (rok - 5), tekst o SD-3. Zdrowotna: szacunek dopłaty rocznej po przekroczeniu progu.
+* Zaliczki: niedopłata nie wchodzi drugi raz do następnego okresu, termin zamyka dopiero pełna kwota. Termin OSS bez przesunięć.
+* Stan, numery i pola wyliczane nie dają się zapisać przez RPC; pozycji nie da się dopisać do wystawionej faktury.
+* `run-tests.sh` i `deploy-odoo-addon.sh` sprawdzają kod wyjścia Odoo.
+
 ## 19.0.3.0.0 (2026-11-03): iteracja 4, faktury
 * Faktury NA ŻĄDANIE kupującego (`jdg.invoice`): przycisk „Wystaw fakturę” na zaksięgowanym wpisie sprzedaży tworzy szkic, nabywca podaje dane
   (B2C: imię i adres, B2B: NIP), „Wystaw fakturę” nadaje numer. Potwierdzenie zakupu e-mailem to nie faktura; darowizny (napiwki) nie mają faktur.

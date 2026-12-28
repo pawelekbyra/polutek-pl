@@ -26,6 +26,11 @@ _logger = logging.getLogger(__name__)
 
 # Po wystawieniu wolno zmienić wyłącznie te pola (notatka wewnętrzna, numer KSeF dopisany później).
 MUTABLE_AFTER_ISSUE = {"note", "ksef_number", "message_main_attachment_id"}
+# Numerację i stan nadaje tylko action_issue (przez super().write()), a kwoty wynikają z wpisu ewidencji: nie przyjmujemy
+# ich z zewnątrz (`readonly` działa tylko w interfejsie, nie przez RPC).
+ISSUE_FIELDS = {"state", "number", "seq_no", "seq_year", "issued_on", "issued_by"}
+COMPUTED_FIELDS = {"entry_id", "original_id", "doc_type", "vat_mode", "vat_rate_pct", "amount_net", "amount_vat",
+                   "amount_gross", "before_gross", "after_gross", "amount_net_pln", "amount_vat_pln", "amount_gross_pln"}
 
 FROZEN_COLUMNS = [
     "state", "number", "seq_no", "seq_year", "journal", "company_id", "doc_type", "entry_id", "original_id",
@@ -60,6 +65,12 @@ CREATE TRIGGER jdg_invoice_guard BEFORE UPDATE OR DELETE ON jdg_invoice
 LINE_GUARD_SQL = """
 CREATE OR REPLACE FUNCTION jdg_invoice_line_guard() RETURNS trigger AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF EXISTS (SELECT 1 FROM jdg_invoice WHERE id = NEW.invoice_id AND state = 'issued' AND NOT is_test) THEN
+            RAISE EXCEPTION 'jdg: nie mozna dopisac pozycji do wystawionej faktury (id=%).', NEW.invoice_id;
+        END IF;
+        RETURN NEW;
+    END IF;
     IF EXISTS (SELECT 1 FROM jdg_invoice WHERE id = OLD.invoice_id AND state = 'issued' AND NOT is_test) THEN
         RAISE EXCEPTION 'jdg: pozycja wystawionej faktury (id=%) jest niezmienna.', OLD.id;
     END IF;
@@ -68,7 +79,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS jdg_invoice_line_guard ON jdg_invoice_line;
-CREATE TRIGGER jdg_invoice_line_guard BEFORE UPDATE OR DELETE ON jdg_invoice_line
+CREATE TRIGGER jdg_invoice_line_guard BEFORE INSERT OR UPDATE OR DELETE ON jdg_invoice_line
     FOR EACH ROW EXECUTE FUNCTION jdg_invoice_line_guard();
 """
 
@@ -402,6 +413,8 @@ class JdgInvoice(models.Model):
         for vals in vals_list:
             if vals.get("state") == "issued":
                 raise UserError("Fakturę tworzymy jako szkic, a potem ją wystawiamy (przycisk „Wystaw fakturę”).")
+            for name in ISSUE_FIELDS - {"state"}:
+                vals.pop(name, None)
             if vals.get("buyer_tax_id"):
                 vals["buyer_tax_id"] = self._normalize_tax_id(vals["buyer_tax_id"], vals.get("buyer_country_id"))
         return super().create(vals_list)
@@ -413,8 +426,12 @@ class JdgInvoice(models.Model):
         return (value or "").strip().upper().replace(" ", "")
 
     def write(self, vals):
+        forbidden = (ISSUE_FIELDS | COMPUTED_FIELDS) & set(vals)
+        if forbidden:
+            raise UserError("Tych pól nie zmienia się ręcznie, nadaje je system (wystawienie: „Wystaw fakturę”): %s."
+                            % ", ".join(sorted(forbidden)))
         issued = self.filtered(lambda i: i.state == "issued")
-        if issued and not self.env.context.get("jdg_issuing"):
+        if issued:
             blocked = set(vals) - MUTABLE_AFTER_ISSUE - {"write_uid", "write_date"}
             if blocked:
                 raise UserError(
@@ -518,7 +535,7 @@ class JdgInvoice(models.Model):
                     "Data wystawienia (%s) jest wcześniejsza niż ostatnia wystawiona faktura w tej serii (%s). Numery mają "
                     "rosnąć razem z datami; ustaw datę nie wcześniejszą niż %s." % (issue_date, last_date, last_date))
             number = "%s%s/%d/%04d" % ("TEST-" if inv.is_test else "", inv.journal, year, seq_no)
-            inv.with_context(jdg_issuing=True).write({
+            super(JdgInvoice, inv).write({
                 "state": "issued", "number": number, "seq_no": seq_no, "seq_year": year, "issue_date": issue_date,
                 "issued_on": fields.Datetime.now(), "issued_by": self.env.user.id,
             })
@@ -580,15 +597,22 @@ class JdgInvoiceLine(models.Model):
     def init(self):
         self.env.cr.execute(LINE_GUARD_SQL)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        invoices = self.env["jdg.invoice"].browse([v["invoice_id"] for v in vals_list if v.get("invoice_id")])
+        if invoices.filtered(lambda i: i.state == "issued"):
+            raise UserError("Do wystawionej faktury nie dopisuje się pozycji. Wystaw fakturę korygującą.")
+        return super().create(vals_list)
+
     def write(self, vals):
-        if self.invoice_id.filtered(lambda i: i.state == "issued") and not self.env.context.get("jdg_issuing"):
+        if self.invoice_id.filtered(lambda i: i.state == "issued"):
             raise UserError("Pozycje wystawionej faktury są niezmienne. Wystaw fakturę korygującą.")
         if set(vals) - {"name", "unit", "sequence", "write_uid", "write_date"}:
             raise UserError("Kwoty pozycji wynikają z wpisu ewidencji i nie podlegają edycji (zmieniasz tylko nazwę i miarę).")
         return super().write(vals)
 
     def unlink(self):
-        if self.invoice_id.filtered(lambda i: i.state == "issued") and not self.env.context.get("jdg_issuing"):
+        if self.invoice_id.filtered(lambda i: i.state == "issued"):
             if any(not i.is_test for i in self.invoice_id):
                 raise UserError("Pozycje wystawionej faktury są niezmienne.")
         return super().unlink()

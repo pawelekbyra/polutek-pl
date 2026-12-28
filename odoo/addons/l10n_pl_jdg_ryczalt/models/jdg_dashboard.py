@@ -282,7 +282,8 @@ class JdgDashboard(models.AbstractModel):
              "why": "Stawka ryczałtu × podstawa, do pełnych złotych. Stawka %s%% jest %s: %s" % (
                  _pct(float(rate_rule.value_num)), CONF_TEXT[rate_rule.confidence].lower(), rate_rule.source_note or "")},
             {"kind": "minus", "label": "− zaliczki za poprzednie okresy", "amount": num(pa["previous"]),
-             "why": "Zaliczki z wcześniejszych okresów tego roku (zapłacone, a gdy ich nie zapisano: wyliczone)."},
+             "why": "Zaliczki z wcześniejszych okresów tego roku: wyliczone (albo zapłacone, gdy zapłacono więcej). "
+                    "Niedopłata zostaje przy swoim okresie."},
             {"kind": "result", "label": "Zaliczka do zapłaty do %s" % date_short(due_label), "amount": num(pa["advance"]),
              "why": "Podatek narastająco minus wcześniejsze zaliczki, nigdy poniżej zera (po zwrotach zaliczka może wyjść 0). "
                     "Termin: 20. dzień po okresie; sobota, niedziela i święto przesuwają go na dzień roboczy."},

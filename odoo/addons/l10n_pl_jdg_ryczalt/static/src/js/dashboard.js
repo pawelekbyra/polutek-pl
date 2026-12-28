@@ -20,6 +20,7 @@ export class JdgDashboard extends Component {
             error: null,
             data: null,
             onDate: "",
+            pickedDate: "",
             includeTest: false,
             openWhy: {},
             showTable: false,
@@ -38,7 +39,8 @@ export class JdgDashboard extends Component {
         }
         try {
             const data = await this.orm.call("jdg.dashboard", "get_data", [], {
-                on_date: this.state.onDate || false,
+                // tylko data wybrana ręcznie; bez niej serwer sam bierze dzisiejszą (karta otwarta przez noc)
+                on_date: this.state.pickedDate || false,
                 include_test: this.state.includeTest,
             });
             if (data.error) {
@@ -47,9 +49,7 @@ export class JdgDashboard extends Component {
             } else {
                 this.state.error = null;
                 this.state.data = data;
-                if (!this.state.onDate) {
-                    this.state.onDate = data.meta.date;
-                }
+                this.state.onDate = data.meta.date;
             }
         } catch (e) {
             if (!silent) {
@@ -61,7 +61,7 @@ export class JdgDashboard extends Component {
     }
 
     onDateChange(ev) {
-        this.state.onDate = ev.target.value;
+        this.state.onDate = this.state.pickedDate = ev.target.value;
         this.load();
     }
 
@@ -71,7 +71,7 @@ export class JdgDashboard extends Component {
     }
 
     resetDate() {
-        this.state.onDate = "";
+        this.state.onDate = this.state.pickedDate = "";
         this.load();
     }
 

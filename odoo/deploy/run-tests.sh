@@ -32,6 +32,7 @@ for _ in $(seq 1 30); do
 done
 
 # nice: serwer dzieli CPU z produkcją
+STATUS=0
 nice -n 10 docker run --rm --name "$ODOO_C" --network "$NET" --memory 1536m --cpus 2 \
   -e HOST="$DB_C" -e USER=odoo -e PASSWORD=test -e TZ=Europe/Warsaw \
   -v "$ADDONS_DIR":/mnt/extra-addons:ro \
@@ -40,11 +41,15 @@ nice -n 10 docker run --rm --name "$ODOO_C" --network "$NET" --memory 1536m --cp
     --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
     -i l10n_pl_jdg_ryczalt --without-demo=all --test-enable --test-tags "$TAGS" \
     --stop-after-init --no-http --workers=0 --max-cron-threads=0 --log-level=test 2>&1 \
-  | tee /tmp/jdg-test-run.log | grep -E "ERROR|FAIL|Ran [0-9]+ tests|tests in|jdg|WARNING" | grep -v "Cannot find translation" | tail -80 || true
+  >/tmp/jdg-test-run.log 2>&1 || STATUS=$?
+grep -E "ERROR|CRITICAL|FAIL|Ran [0-9]+ tests|tests in|jdg|WARNING" /tmp/jdg-test-run.log | grep -v "Cannot find translation" | tail -80 || true
 
 echo "--- podsumowanie ---"
 grep -E "Ran [0-9]+ tests|failed, [0-9]+ error|0 failed, 0 error" /tmp/jdg-test-run.log | tail -3 || true
-if grep -qE "(FAIL:|ERROR:|[1-9][0-9]* failed|[1-9][0-9]* error\(s\))" /tmp/jdg-test-run.log; then
-  echo "TESTY: BŁĄD (pełny log: /tmp/jdg-test-run.log)"; exit 1
+# sukces to nie "brak błędów w logu": kontener musi skończyć się kodem 0 I zgłosić co najmniej jeden test bez porażek
+if [ "$STATUS" -ne 0 ] \
+  || grep -qE "(FAIL:|ERROR:| CRITICAL |[1-9][0-9]* failed|[1-9][0-9]* error\(s\))" /tmp/jdg-test-run.log \
+  || ! grep -qE "0 failed, 0 error\(s\) of [1-9][0-9]* tests" /tmp/jdg-test-run.log; then
+  echo "TESTY: BŁĄD (kod wyjścia $STATUS, pełny log: /tmp/jdg-test-run.log)"; exit 1
 fi
 echo "TESTY: OK"
