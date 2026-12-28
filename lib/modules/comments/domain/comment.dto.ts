@@ -105,7 +105,8 @@ export function mapCommentToDto(comment: CommentRow, context: CommentDtoContext)
     reportsCount: canModerate ? comment.reportsCount : undefined,
     viewerReaction: reactions[0]?.type ?? null,
     viewerCanEdit: isAuthor && isVisible && hasVideoAccess,
-    viewerCanDelete: !isDeleted && (isAuthor || canModerate) && hasVideoAccess,
+    // The author may take their words back even after losing access to the video (e.g. Premium ran out).
+    viewerCanDelete: !isDeleted && (isAuthor || (canModerate && hasVideoAccess)),
     viewerCanReport: userId !== null && !isAuthor && isVisible && hasVideoAccess,
     viewerCanModerate: canModerate && hasVideoAccess,
     viewerCanPin: canModerate && !comment.parentId && isVisible && hasVideoAccess,

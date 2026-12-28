@@ -318,6 +318,16 @@ export class CommentRepository {
     return count > 0;
   }
 
+  /** Closes every pending report of a comment as dismissed and zeroes its counter. Returns the closed ids. */
+  async dismissPendingReports(commentId: string, data: { resolvedAt: Date; resolvedById: string }): Promise<string[]> {
+    const pending = await this.write.commentReport.findMany({ where: { commentId, status: CommentReportStatus.PENDING }, select: { id: true } });
+    if (!pending.length) return [];
+    const ids = pending.map((report) => report.id);
+    await this.write.commentReport.updateMany({ where: { id: { in: ids } }, data: { status: CommentReportStatus.DISMISSED, ...data } });
+    await this.refreshPendingReportsCount(commentId);
+    return ids;
+  }
+
   /** Recomputes `reportsCount` as the number of pending reports, so it always matches the queue. */
   async refreshPendingReportsCount(commentId: string): Promise<number> {
     const pending = await this.write.commentReport.count({ where: { commentId, status: CommentReportStatus.PENDING } });

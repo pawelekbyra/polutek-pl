@@ -30,12 +30,15 @@ export async function deleteComment(
     const comment = await repo.findCommentById(commentId);
     if (!comment) return fail({ type: "NOT_FOUND", message: "Komentarz nie istnieje." });
 
-    // Comments inherit the video's access rules.
-    const accessResult = await checkVideoAccess({ videoIdOrSlug: comment.videoId }, ctx);
-    if (!accessResult.ok) return fail(commentDatabaseError("COMMENT_DELETE_ACCESS_ERROR", accessResult.error));
-    if (!accessResult.data.hasAccess) return fail({ type: "FORBIDDEN", message: "Brak dostępu." });
-
     const isAuthor = comment.authorId === userId;
+    // Comments inherit the video's access rules, except for removing your own: it stays public after the author
+    // loses access (e.g. Premium ran out), so they must still be able to take it down.
+    if (!isAuthor) {
+      const accessResult = await checkVideoAccess({ videoIdOrSlug: comment.videoId }, ctx);
+      if (!accessResult.ok) return fail(commentDatabaseError("COMMENT_DELETE_ACCESS_ERROR", accessResult.error));
+      if (!accessResult.data.hasAccess) return fail({ type: "FORBIDDEN", message: "Brak dostępu." });
+    }
+
     const videoCreatorId = await repo.findVideoCreatorId(comment.videoId);
     const isModerator = await canModerateVideoComments(ctx, comment.videoId);
 

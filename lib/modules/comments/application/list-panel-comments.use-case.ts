@@ -35,7 +35,7 @@ function clampPage(page?: number, pageSize?: number, fallback = 25) {
   return { page: Math.max(1, Math.floor(page || 1)), pageSize: Math.max(1, Math.min(100, Math.floor(pageSize || fallback))) };
 }
 
-export function toPanelComment(c: PanelCommentRecord, now: Date): PanelComment {
+export function toPanelComment(c: PanelCommentRecord, now: Date, { showReporters = true } = {}): PanelComment {
   const authorDeleted = c.deletedReason === CommentDeletedReason.AUTHOR_DELETED;
   const author = c.author ? toPublicCommentAuthor(c.author) : null;
   const mutedUntil = c.author?.commentMutedUntil && c.author.commentMutedUntil > now ? c.author.commentMutedUntil.toISOString() : null;
@@ -55,7 +55,7 @@ export function toPanelComment(c: PanelCommentRecord, now: Date): PanelComment {
     isPinned: c.pinnedAt !== null && c.pinnedAt !== undefined,
     creatorReplied: c.replies.length > 0,
     isQuestion: c.parentId === null && c.text.includes("?"),
-    pendingReports: c.reports.map((r) => ({ id: r.id, reason: r.reason, note: r.note, createdAt: r.createdAt.toISOString(), reporter: r.reporter?.isDeleted ? "usunięte konto" : r.reporter?.name || "bez pseudonimu" })),
+    pendingReports: c.reports.map((r) => ({ id: r.id, reason: r.reason, note: showReporters ? r.note : null, createdAt: r.createdAt.toISOString(), reporter: !showReporters ? "" : r.reporter?.isDeleted ? "usunięte konto" : r.reporter?.name || "bez pseudonimu" })),
   };
 }
 
@@ -68,7 +68,7 @@ export async function listPanelComments(ctx: AppContext, input: PanelCommentFilt
     const where = panelCommentWhere({ ...input, channelId: scope.channelId ?? undefined });
     const { items, total } = await new PanelCommentRepository(ctx.prisma).list(where, page, pageSize, "newest");
     const now = ctx.now();
-    return ok({ items: items.map((c) => toPanelComment(c, now)), total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
+    return ok({ items: items.map((c) => toPanelComment(c, now, { showReporters: ctx.actor.type !== "user" })), total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
   } catch (error) {
     return fail(commentDatabaseError("COMMENT_PANEL_LIST_ERROR", error));
   }
@@ -83,7 +83,7 @@ export async function listModerationQueue(ctx: AppContext, input: { page?: numbe
     const where = scope.channelId ? { AND: [MODERATION_QUEUE_WHERE, { video: { creatorId: scope.channelId } }] } : MODERATION_QUEUE_WHERE;
     const { items, total } = await new PanelCommentRepository(ctx.prisma).list(where, page, pageSize, "oldest");
     const now = ctx.now();
-    return ok({ items: items.map((c) => toPanelComment(c, now)), total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
+    return ok({ items: items.map((c) => toPanelComment(c, now, { showReporters: ctx.actor.type !== "user" })), total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
   } catch (error) {
     return fail(commentDatabaseError("COMMENT_QUEUE_LIST_ERROR", error));
   }
@@ -108,7 +108,7 @@ export async function listResolvedReports(ctx: AppContext, input: { page?: numbe
         status: r.status,
         reason: r.reason,
         resolvedAt: r.resolvedAt?.toISOString() ?? null,
-        reporter: r.reporter?.isDeleted ? "usunięte konto" : r.reporter?.name || "bez pseudonimu",
+        reporter: ctx.actor.type === "user" ? "" : r.reporter?.isDeleted ? "usunięte konto" : r.reporter?.name || "bez pseudonimu",
         comment: {
           id: r.comment.id,
           text: r.comment.deletedReason === CommentDeletedReason.AUTHOR_DELETED ? null : r.comment.text,

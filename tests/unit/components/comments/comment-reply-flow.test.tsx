@@ -29,7 +29,7 @@ vi.mock('@/app/components/LanguageContext', () => ({
 vi.mock('@/app/components/auth/AuthModalProvider', () => ({
   useAuthModal: () => ({ open: vi.fn(), close: vi.fn(), isOpen: false }),
 }));
-vi.mock('@/app/hooks/useToast', () => ({ useToast: () => vi.fn() }));
+vi.mock('@/app/hooks/useToast', () => ({ useOptionalToast: () => vi.fn(), useToast: () => vi.fn() }));
 
 function makeComment(id: string, videoId = 'video-1'): CommentView {
   return {

@@ -38,9 +38,9 @@ describe("moderateCommentsAction", () => {
     expect(m.comments.moderateCommentsBulk).toHaveBeenCalledTimes(1);
     expect(m.comments.moderateCommentsBulk).toHaveBeenCalledWith(expect.objectContaining({ actor: { type: "admin", userId: "adm1" }, requestId: "ray1" }), { ids: ["c1", "c2", "c3"], action: "hide", reports: "action" });
   });
-  it("restore and approve leave reports alone", async () => {
+  it("restore and approve dismiss the pending reports", async () => {
     await moderateCommentsAction({ ids: ["c1"], op: "restore" });
-    expect(m.comments.moderateCommentsBulk).toHaveBeenCalledWith(expect.anything(), { ids: ["c1"], action: "restore", reports: "none" });
+    expect(m.comments.moderateCommentsBulk).toHaveBeenCalledWith(expect.anything(), { ids: ["c1"], action: "restore", reports: "dismiss" });
   });
   it("delete needs a fresh step-up and reaches the use case only with it", async () => {
     m.guard.hasFreshStepUp.mockResolvedValue(false);

@@ -150,6 +150,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     isLoading,
     isError,
     refetch,
@@ -167,7 +168,8 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+        // After a failed page only the button retries, or a failing server would be asked in a loop.
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
           fetchNextPage();
         }
       },
@@ -176,7 +178,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
 
     if (loadMoreRef.current) observer.observe(loadMoreRef.current);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -199,7 +201,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
 
   const { mutate: postComment } = postMutation;
 
-  const { error: deepLinkError, retry: retryDeepLink } = useCommentDeepLinkContext(videoId, sortBy, Boolean(data) && !isLoading && !isPlaceholderData && !isError);
+  const { error: deepLinkError, retry: retryDeepLink } = useCommentDeepLinkContext(videoId, sortBy, Boolean(data) && !isLoading && !isPlaceholderData);
   const comments = uniqueComments(data?.pages?.flatMap((page) => page.comments || []) ?? []);
   const totalCount = data?.pages?.[0]?.totalCount ?? 0;
   const viewer = data?.pages?.[0]?.viewer;
@@ -487,7 +489,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
       >
         {isLoading ? (
           <CommentsLoadingState language={language} />
-        ) : isError ? (
+        ) : isError && !data ? (
           <div className="py-12 flex flex-col items-center justify-center text-center space-y-4 bg-red-50/50 rounded-2xl border border-red-100">
             <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center">
               <AlertCircle size={24} />
@@ -567,7 +569,7 @@ const EmbeddedComments: React.FC<EmbeddedCommentsProps> = ({
                   />
                   {tx("Ładowanie...", "Loading...")}
                 </>
-              ) : tx("Pokaż więcej", "Show more")}
+              ) : isFetchNextPageError ? tx("Spróbuj ponownie", "Try again") : tx("Pokaż więcej", "Show more")}
             </Button>
           </div>
         )}

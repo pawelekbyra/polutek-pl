@@ -32,7 +32,7 @@ vi.mock('@/app/components/auth/AuthModalProvider', () => ({
 }));
 
 vi.mock('@/app/hooks/useToast', () => ({
-  useToast: () => vi.fn(),
+  useOptionalToast: () => vi.fn(), useToast: () => vi.fn(),
 }));
 
 function makeComment(id: string): CommentView {

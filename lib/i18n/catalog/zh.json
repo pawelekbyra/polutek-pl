@@ -1154,5 +1154,7 @@
   "Send tip": "发送小费",
   "Check the tip amount.": "请检查小费金额。",
   "Tips will open when sales start.": "小费功能将随销售启动一同开放。",
-  "Your account can't comment on this video.": "你的账号无法评论此视频。"
+  "Your account can't comment on this video.": "你的账号无法评论此视频。",
+  "Could not save the change. Try again.": "无法保存更改，请重试。",
+  "Your change is waiting for review before others can see it.": "你的修改正在等待审核，通过后其他人才能看到。"
 }

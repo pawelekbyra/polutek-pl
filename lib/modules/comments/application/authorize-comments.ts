@@ -17,11 +17,14 @@ function toCommentError(denied: AppError): CommentError {
 /**
  * Whether the signed-in viewer moderates the comments under `videoId` on the PUBLIC site: owner, manager or moderator
  * of that video's channel (role matrix, `comment.moderate`). The platform-wide ADMIN role is deliberately not enough
- * here: platform staff moderate in the admin panel, and a creator's comments are moderated by the creator.
+ * here: platform staff moderate in the admin panel, and a creator's comments are moderated by the creator. An account
+ * that has the ADMIN role AND a place in the channel (the owner) counts by that place, like anyone else.
  */
 export async function canModerateVideoComments(ctx: AppContext, videoId: string): Promise<boolean> {
-  if (ctx.actor.type !== "user") return false;
-  return (await authorize(ctx, "comment.moderate", { videoId })) === null;
+  const { actor } = ctx;
+  if (actor.type !== "user" && actor.type !== "admin") return false;
+  const asMember: AppContext = actor.type === "admin" ? { ...ctx, actor: { type: "user", userId: actor.userId } } : ctx;
+  return (await authorize(asMember, "comment.moderate", { videoId })) === null;
 }
 
 /** Returns an error when the actor may not do `action` on one of `commentIds` (comments that do not exist are left to the caller). */

@@ -89,6 +89,19 @@ export async function notifyCommentReply(input: { answeredCommentId: string; rep
 }
 
 /**
+ * Replies that waited for review have just become visible: tell the people they answer. Only for comments created
+ * held (never moderated, never edited); one held later (reports, "hold", an edit) was visible and announced before.
+ */
+export async function notifyApprovedReplies(
+  comments: { id: string; parentId: string | null; authorId: string; text: string; moderatedAt: Date | null; editedAt: Date | null }[],
+): Promise<void> {
+  for (const c of comments) {
+    if (!c.parentId || c.moderatedAt || c.editedAt) continue;
+    await notifyCommentReply({ answeredCommentId: c.parentId, replyCommentId: c.id, replierId: c.authorId, replyText: c.text });
+  }
+}
+
+/**
  * The creator of the channel put a HEART on a comment (the creator's "like" is the heart only, never a plain like):
  * its author hears about it, once per comment (a heart that is taken back and given again does not notify twice).
  */

@@ -16,7 +16,7 @@ Stan 2026-10-05. Kod: `lib/modules/comments/`, `app/api/comments/`, `app/api/vid
 - Moderacja (ukrycie, przywrócenie, serce twórcy, odpowiedź twórcy) jest wyłącznie w panelu. Publiczny `CommentItem` ma tylko zwykłe funkcje (zgłoszenie, usunięcie i edycja własnego, przypięcie przez twórcę filmu, polubienie, odpowiedź)
   i pokazuje serce twórcy tylko do odczytu.
 - Zgłoszenia: jedno na użytkownika i komentarz; `reportsCount` = oczekujące zgłoszenia (przeliczane przy zgłoszeniu i rozstrzygnięciu); 3 oczekujące zgłoszenia wstrzymują komentarz widza do przeglądu
-  (`HOLD_THRESHOLD` w `report-comment.use-case.ts`), nigdy komentarz administratora ani twórcy filmu.
+  (`HOLD_THRESHOLD` w `report-comment.use-case.ts`), nigdy komentarz administratora ani twórcy filmu. Zatwierdzenie lub przywrócenie komentarza oddala jego oczekujące zgłoszenia. Zgłaszającego i jego notatkę widzi tylko personel platformy (nie Studio). Autor może usunąć własny komentarz także po utracie dostępu do filmu. Właściciel i moderatorzy kanału z rolą ADMIN liczą się na stronie według roli w kanale.
 - Wątki: lista osadza pierwsze 3 odpowiedzi; reszta przez `GET /api/comments/[id]/replies` (publiczne, także dla gości).
 - Pisać i reagować mogą tylko zalogowani (wszystkie poziomy dostępu zachowują się tak samo); konto w trakcie onboardingu nie może komentować (`ONBOARDING_REQUIRED`).
 - Komentarze są renderowane na serwerze z pierwszą stroną (bez `ssr:false`); szkielet `EmbeddedComments` to tylko zapas, gdy serwer nie zdołał ich załadować.
