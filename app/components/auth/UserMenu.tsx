@@ -13,6 +13,7 @@ import AccountModal from "./AccountModal";
 import { cn } from "@/lib/utils";
 import { roleRingClass, type RoleBadgeKind } from "@/lib/role-badge";
 import { roleLabel } from "@/lib/role-label";
+import { LetterAvatar, isDefaultAvatar } from "@/app/components/LetterAvatar";
 
 interface UserMenuProps {
   isAdmin: boolean;
@@ -198,8 +199,12 @@ export default function UserMenu({ isAdmin, role = null }: UserMenuProps) {
   const iconClass = "h-5 w-5 shrink-0";
   const sectionTitleClass = "px-3 text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--chan-muted)]";
 
+  // The nickname, never the e-mail address: the same letter and colour as next to the comments.
+  const nickname = user.fullName || "";
   const avatarImage = (size: number) =>
-    avatar ? (
+    nickname && isDefaultAvatar(avatar) ? (
+      <LetterAvatar name={nickname} />
+    ) : avatar ? (
       <Image src={avatar} alt="" width={size} height={size} className="h-full w-full object-cover" unoptimized />
     ) : (
       <span className="text-[13px] font-bold text-[var(--chan-ink)]">{initial}</span>

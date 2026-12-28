@@ -94,11 +94,12 @@ describe('comment author badge and avatar', () => {
     expect(screen.queryByText('PATRON')).not.toBeInTheDocument();
   });
 
-  it('falls back to our own local default avatar, never a third-party service', () => {
+  it('shows the first letter of the nickname when there is no picture, with no request to anyone', () => {
     renderItem(commentBy([]));
-    const img = screen.getByAltText('Jurek') as HTMLImageElement;
-    expect(decodeURIComponent(img.getAttribute('src') || '')).toContain('/default-avatar-v2.jpg');
-    expect(img.getAttribute('src')).not.toContain('dicebear');
+    const avatar = screen.getByRole('img', { name: 'Jurek' });
+    expect(avatar.getAttribute('data-letter-avatar')).toBe('J');
+    expect(avatar.querySelector('text')?.textContent).toBe('J');
+    expect(screen.queryByAltText('Jurek')).not.toBeInTheDocument();
   });
 
   it("shows the viewer's CURRENT avatar under their own earlier comments, others keep theirs", () => {
