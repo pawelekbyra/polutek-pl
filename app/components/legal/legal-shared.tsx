@@ -9,7 +9,7 @@ import { sellerCompanyData, SELLER_ADDRESS, SELLER_NAME } from '@/lib/legal/sell
  * Name, address and register data are edited ONLY in seller.ts.
  */
 // The polutek.com mailbox does not exist until that domain is ours; switch back together with the domain move.
-export const LEGAL_CONTACT_EMAIL = 'support@pawelperfect.com';
+export const LEGAL_CONTACT_EMAIL = 'support@polutek.com';
 
 export function LegalSection({ nr, title, children }: { nr: string; title: string; children: React.ReactNode }) {
   return (

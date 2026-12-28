@@ -49,7 +49,7 @@ export default function BrandHomeLink({
       href={getLocalizedHref(language, "home")}
       onClick={handleClick}
       className={className}
-      aria-label={tx("pawelperfect.com, strona główna", "pawelperfect.com, home page")}
+      aria-label={tx("polutek.com, strona główna", "polutek.com, home page")}
       aria-current={isHome ? "page" : undefined}
     >
       {children}

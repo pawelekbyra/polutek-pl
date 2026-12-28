@@ -16,15 +16,15 @@ import { getSesConfig, isSesUnavailable, sendViaSes } from "./ses-email.transpor
 
 /**
  * Display name every automatic email shows as its sender, and the brand name used in subjects and
- * bodies ({{brandName}}). Normal case on purpose: an all-caps, domain-looking sender name and a
+ * bodies ({{brandName}}). POLUTEK.COM is the owner's decision (2026-12-28). Watch the spam folder: an all-caps, domain-looking sender name and a
  * "www.…" in the subject are classic spam/phishing signals (Hotmail/Outlook sent our first
- * verification mail to Junk on a new domain). The address is @pawelperfect.com, the domain verified
+ * verification mail to Junk on a new domain). The address is @polutek.com, the domain verified
  * for sending in Resend.
  */
-export const EMAIL_SENDER_NAME = 'Pawel Perfect';
+export const EMAIL_SENDER_NAME = 'POLUTEK.COM';
 
 /** Physical identity line under every automatic mail (same entity as the Terms and Privacy Policy, art. 206 KSH data). */
-export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} · support@pawelperfect.com`;
+export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} · support@polutek.com`;
 
 /**
  * Tag on every mail this app sends. The Resend account is shared with PP Support, and webhooks are
@@ -33,12 +33,12 @@ export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} 
 export const APP_EMAIL_TAG = { name: 'app', value: 'pawelperfect' } as const;
 
 /**
- * Sender address. EMAIL_FROM may be a bare address ("no-reply@pawelperfect.com"); then inboxes
+ * Sender address. EMAIL_FROM may be a bare address ("no-reply@polutek.com"); then inboxes
  * showed "no-reply" as the sender, so a bare address gets the brand display name added.
  */
 export function getEmailFrom(): string {
   const raw = (process.env.EMAIL_FROM || '').trim();
-  if (!raw) return `${EMAIL_SENDER_NAME} <no-reply@pawelperfect.com>`;
+  if (!raw) return `${EMAIL_SENDER_NAME} <no-reply@polutek.com>`;
   if (raw.includes('<')) return raw;
   return `${EMAIL_SENDER_NAME} <${raw}>`;
 }
@@ -62,7 +62,7 @@ export function getNewsEmailFrom(): string {
  * the real support mailbox (support@, routed to PP Support), so every send carries this Reply-To.
  */
 function getEmailReplyTo(): string {
-  return process.env.EMAIL_REPLY_TO?.trim() || 'support@pawelperfect.com';
+  return process.env.EMAIL_REPLY_TO?.trim() || 'support@polutek.com';
 }
 
 export type EmailUnsubscribe = {

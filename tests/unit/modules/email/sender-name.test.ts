@@ -16,8 +16,8 @@ describe('email sender display name', () => {
   });
 
   it('adds the brand name to a bare EMAIL_FROM address', () => {
-    vi.stubEnv('EMAIL_FROM', 'no-reply@pawelperfect.com');
-    expect(getEmailFrom()).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
+    vi.stubEnv('EMAIL_FROM', 'no-reply@polutek.com');
+    expect(getEmailFrom()).toBe('POLUTEK.COM <no-reply@polutek.com>');
   });
 
   it('keeps an EMAIL_FROM that already has a display name', () => {
@@ -26,6 +26,6 @@ describe('email sender display name', () => {
   });
 
   it('falls back to the brand sender when EMAIL_FROM is unset', () => {
-    expect(getEmailFrom()).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
+    expect(getEmailFrom()).toBe('POLUTEK.COM <no-reply@polutek.com>');
   });
 });

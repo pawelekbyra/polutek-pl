@@ -14,12 +14,12 @@ import { buildPostmarkPayload, isProviderUnavailable, postmarkStream, sendViaPos
 import { checkBasicAuth, normalizePostmarkEvent } from '@/lib/modules/email/infrastructure/postmark-webhook';
 
 const message: PostmarkMessage = {
-  from: 'Pawel Perfect <no-reply@pawelperfect.com>',
+  from: 'POLUTEK.COM <no-reply@polutek.com>',
   to: 'a@example.com',
   subject: 'Temat',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'Feedback-ID': 'welcome:tx:pp:ppmail', 'List-Unsubscribe': '<https://x/u>' },
   tag: 'welcome',
   metadata: { app: 'pawelperfect', kind: 'welcome' },
@@ -32,7 +32,7 @@ describe('Postmark payload', () => {
   it('maps the message to the Email API: streams, no tracking, metadata, no foreign Feedback-ID', () => {
     const p = buildPostmarkPayload(message, env);
     expect(p).toMatchObject({
-      From: message.from, To: 'a@example.com', Subject: 'Temat', HtmlBody: '<p>x</p>', TextBody: 'x', ReplyTo: 'support@pawelperfect.com',
+      From: message.from, To: 'a@example.com', Subject: 'Temat', HtmlBody: '<p>x</p>', TextBody: 'x', ReplyTo: 'support@polutek.com',
       Tag: 'welcome', Metadata: { app: 'pawelperfect', kind: 'welcome' }, MessageStream: 'outbound', TrackOpens: false, TrackLinks: 'None',
     });
     expect(p.Headers).toEqual([{ Name: 'Auto-Submitted', Value: 'auto-generated' }, { Name: 'List-Unsubscribe', Value: '<https://x/u>' }]);
@@ -86,7 +86,7 @@ describe('sendEmail provider switch', () => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     process.env.RESEND_API_KEY = 're_test';
-    process.env.EMAIL_FROM = 'no-reply@pawelperfect.com';
+    process.env.EMAIL_FROM = 'no-reply@polutek.com';
     delete process.env.EMAIL_PROVIDER;
     delete process.env.POSTMARK_SERVER_TOKEN;
     delete process.env.EMAIL_FROM_NEWS;

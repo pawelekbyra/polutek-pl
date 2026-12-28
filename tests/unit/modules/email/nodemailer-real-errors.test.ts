@@ -86,12 +86,12 @@ afterEach(async () => {
 });
 
 const ownMessage = {
-  from: 'Pawel Perfect <no-reply@pawelperfect.com>',
+  from: 'POLUTEK.COM <no-reply@polutek.com>',
   to: 'a@example.com',
   subject: 'Temat z polskimi znakami: zażółć gęślą jaźń',
   html: '<p>x</p>',
   text: 'x',
-  replyTo: 'support@pawelperfect.com',
+  replyTo: 'support@polutek.com',
   headers: { 'Auto-Submitted': 'auto-generated', 'List-Unsubscribe': '<https://www.pawelperfect.com/unsubscribe?t=abc>' },
   kind: 'welcome-email',
 };
@@ -158,7 +158,7 @@ describe('sendEmail falls back to Resend when the real Nodemailer path fails', (
     emailsSend.mockReset();
     emailsSend.mockResolvedValue({ data: { id: 'rs_1' }, error: null });
     process.env.RESEND_API_KEY = 're_test';
-    process.env.EMAIL_FROM = 'Pawel Perfect <no-reply@pawelperfect.com>';
+    process.env.EMAIL_FROM = 'POLUTEK.COM <no-reply@polutek.com>';
     delete process.env.EMAIL_PROVIDER;
     delete process.env.SES_SMTP_USER;
     delete process.env.SES_SMTP_PASS;
