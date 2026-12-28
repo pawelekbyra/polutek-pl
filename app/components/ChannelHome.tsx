@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTipGateStart } from "./channel/use-tip-gate-start";
+import { useServerSnapshot } from "./channel/use-server-snapshot";
 import dynamic from "next/dynamic";
 import Hero from "./Hero";
 import { PublicVideoDTO } from "../types/video";
@@ -167,6 +168,7 @@ function ChannelHomeContent({
   // The server computed the viewer's like/dislike only for the video it rendered;
   // after a shallow switch Hero fetches it for the newly selected video itself.
   const serverInteractionVideoId = resolveVideoId(currentVideoId);
+  const snapshotFresh = useServerSnapshot(serverInteractionVideoId, selectedVideo?.id);
   const activeTab = selectionState.activeTab;
   const preloader = useAppPreload();
   useNotificationVideoNavigation({ videos: [mainVideo, extraVideo, ...allVideos], language, onSelect: (id, comment) => {
@@ -408,17 +410,13 @@ function ChannelHomeContent({
             <div key={selectedVideo.id}>
               <Hero
                 video={selectedVideo}
-                initialInteraction={
-                  selectedVideo.id === serverInteractionVideoId ? userProfile?.initialInteraction : undefined
-                }
+                initialInteraction={snapshotFresh ? userProfile?.initialInteraction : undefined}
                 // The server resolved the subscription for the video it selected; another video may belong
                 // to another channel, so the button asks the API for that one.
-                initialIsSubscribed={selectedVideo.id === serverInteractionVideoId ? userProfile?.initialIsSubscribed : undefined}
-                initialNotify={selectedVideo.id === serverInteractionVideoId ? userProfile?.initialNotify : undefined}
+                initialIsSubscribed={snapshotFresh ? userProfile?.initialIsSubscribed : undefined}
+                initialNotify={snapshotFresh ? userProfile?.initialNotify : undefined}
                 startWithSound={selectionState.startWithSound}
-                initialProgressSeconds={
-                  selectedVideo.id === serverInteractionVideoId ? userProfile?.initialProgressSeconds : undefined
-                }
+                initialProgressSeconds={snapshotFresh ? userProfile?.initialProgressSeconds : undefined}
                 initialPremiumPassUserId={userProfile?.id ?? null}
                 initialHasActivePremiumPass={userProfile?.hasActivePremiumPass ?? false}
                 tipsEnabled={tipsEnabled}
