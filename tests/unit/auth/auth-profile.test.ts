@@ -55,7 +55,7 @@ describe("updateAvatar", () => {
     expect(saved.create.data).toBeInstanceOf(Uint8Array);
     expect(user.update).toHaveBeenCalledWith({ where: { id: "u1" }, data: { imageUrl: result.imageUrl } });
 
-    expect(await updateAvatar(ctx, { userId: "u1", dataUrl: null })).toEqual({ imageUrl: "/default-avatar.jpg" });
+    expect(await updateAvatar(ctx, { userId: "u1", dataUrl: null })).toEqual({ imageUrl: "/default-avatar-v2.jpg" });
     expect(userAvatar.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
   });
 

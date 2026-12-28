@@ -27,7 +27,7 @@ describe('PATCH /api/user/language (the one place a signed-in language is saved)
   });
 
   it('stores the language on the user row without touching the rest of the profile', async () => {
-    const stored = { id: userId, email: 'a@example.com', name: 'Ania', imageUrl: '/default-avatar.jpg', language: 'en', isDeleted: false };
+    const stored = { id: userId, email: 'a@example.com', name: 'Ania', imageUrl: '/default-avatar-v2.jpg', language: 'en', isDeleted: false };
     vi.mocked(prisma.user.findUnique).mockResolvedValue(stored as never);
     vi.mocked(prisma.user.upsert).mockResolvedValue({ ...stored, language: 'pl' } as never);
 
