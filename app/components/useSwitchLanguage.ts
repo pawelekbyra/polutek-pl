@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLanguage } from "./LanguageContext";
+import { confirmLeave, leaveMessage } from "./studio/unsaved-guard";
 import { isHomePathname, switchLocaleHref, type Locale } from "@/lib/i18n/routing";
 import { readRealLocation } from "@/lib/i18n/real-location";
 
@@ -17,7 +18,7 @@ export function useSwitchLanguage() {
   const router = useRouter();
 
   return (locale: Locale) => {
-    if (locale === language) return;
+    if (locale === language || !confirmLeave(leaveMessage())) return;
     setLanguage(locale);
     const real = readRealLocation();
     const target = switchLocaleHref(real.pathname, real.search, locale);

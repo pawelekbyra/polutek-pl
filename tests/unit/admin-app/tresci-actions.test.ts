@@ -26,6 +26,7 @@ vi.mock("@/lib/modules/video-pipeline", () => ({ enqueueEncode: vi.fn(), cancelE
 vi.mock("@/lib/modules/admin-content", async () => ({ ...m.content, slugify: (await vi.importActual<typeof import("@/lib/modules/admin-content/domain/files")>("@/lib/modules/admin-content/domain/files")).slugify }));
 vi.mock("@admin/lib/auth/guard", () => m.guard);
 
+import { filmFormVersion } from "@admin/lib/film-version";
 import { createFilmAction, deleteFilmAction, filmStatusAction, saveFilmAction } from "@admin/app/(panel)/tresci/actions";
 
 const UPDATED = new Date("2026-10-04T10:00:00Z");
@@ -34,7 +35,7 @@ const ok = <T,>(data: T) => ({ ok: true as const, data });
 
 function form(over: Record<string, string> = {}) {
   const fd = new FormData();
-  const base: Record<string, string> = { id: "v1", expectedUpdatedAt: UPDATED.toISOString(), title: "Cześć", slug: "czesc", titleEn: "", description: "", descriptionEn: "", tier: "PUBLIC", when: "draft", fundMode: "off", ...over };
+  const base: Record<string, string> = { id: "v1", expectedVersion: filmFormVersion(FILM), title: "Cześć", slug: "czesc", titleEn: "", description: "", descriptionEn: "", tier: "PUBLIC", when: "draft", fundMode: "off", ...over };
   for (const [k, v] of Object.entries(base)) fd.set(k, v);
   return fd;
 }
@@ -85,7 +86,7 @@ describe("createFilmAction", () => {
 
 describe("saveFilmAction", () => {
   it("refuses to overwrite a newer version (optimistic lock)", async () => {
-    const r = await saveFilmAction(null, form({ expectedUpdatedAt: "2026-10-04T09:00:00.000Z" }));
+    const r = await saveFilmAction(null, form({ expectedVersion: "inna-wersja" }));
     expect(r).toMatchObject({ ok: false, code: "CONFLICT" });
     expect(m.video.updateAdminVideo).not.toHaveBeenCalled();
   });
@@ -130,8 +131,9 @@ describe("saveFilmAction", () => {
 
   it("a published film keeps its stored premiere without a 'must be in the future' error", async () => {
     const past = new Date("2026-10-01T18:00:00Z");
-    m.video.getAdminVideoById.mockResolvedValue(ok({ ...FILM, status: "PUBLISHED", premiereAt: past.toISOString() }));
-    await saveFilmAction(null, form({ when: "premiere", premiereAt: "2026-10-01T20:00", showInSidebar: "on" }));
+    const film = { ...FILM, status: "PUBLISHED", premiereAt: past.toISOString() };
+    m.video.getAdminVideoById.mockResolvedValue(ok(film));
+    await saveFilmAction(null, form({ when: "premiere", premiereAt: "2026-10-01T20:00", showInSidebar: "on", expectedVersion: filmFormVersion(film) }));
     const call = m.video.updateAdminVideo.mock.calls[0][0];
     expect("premiereAt" in call).toBe(false);
     expect(call.showInSidebar).toBe(true);

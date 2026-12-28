@@ -1,4 +1,5 @@
 "use client";
+import { keepEnterInField } from "@admin/components/form/keep-enter";
 import {
   issueStrikeAction,
   resolveReportAction,
@@ -123,7 +124,7 @@ export function ReportForm({ reportId, canRemoveVideo }: { reportId: string; can
     form.requestSubmit();
   };
   return (
-    <form ref={formRef} noValidate onSubmit={onSubmit}>
+    <form ref={formRef} noValidate onSubmit={onSubmit} onKeyDown={keepEnterInField}>
       <input type="hidden" name="reportId" value={reportId} />
       <input type="hidden" name="outcome" defaultValue="DISMISSED" />
       <Field id={`d-${reportId}`} label="Uzasadnienie decyzji (widoczne dla twórcy)" error={errors.reasonPublic}>

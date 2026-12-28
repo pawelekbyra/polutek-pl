@@ -19,6 +19,7 @@ import {
 } from "@/lib/modules/video";
 import { cancelEncode, deleteSelfHlsAsset, enqueueEncode } from "@/lib/modules/video-pipeline";
 import { deleteVideoWithStorage, kickStorageCleanup, removeVideoSubtitle, saveChannelLayout, slugify } from "@/lib/modules/admin-content";
+import { filmFormVersion } from "@admin/lib/film-version";
 import { hasFreshStepUp, requireAdmin } from "@admin/lib/auth/guard";
 import { isDevFixturesEnabled, stepUpMessage } from "@admin/lib/config";
 import { dateToWarsawLocal, errorMessage, sampleDataRefusal, panelContext, warsawLocalToDate, zodFieldErrors, type ActionResult } from "@admin/lib/actions/panel";
@@ -72,7 +73,7 @@ const editSchema = z
   .object({
     ...baseFields,
     id: z.string().min(1),
-    expectedUpdatedAt: z.string().min(1),
+    expectedVersion: z.string().min(1),
     when: z.enum(["keep", "draft", "now", "premiere"]),
     premiereAt: z.string().optional(),
     fundMode: z.enum(["off", "manual", "goal"]),
@@ -85,7 +86,7 @@ const editSchema = z
   })
   .strict();
 
-const EDIT_KEYS = ["id", "expectedUpdatedAt", "title", "slug", "titleEn", "description", "descriptionEn", "tier", "when", "premiereAt", "fundMode", "fundPercent", "fundGoal", "fundCurrency", "fundSince", "showInSidebar", "isMainFeatured"];
+const EDIT_KEYS = ["id", "expectedVersion", "title", "slug", "titleEn", "description", "descriptionEn", "tier", "when", "premiereAt", "fundMode", "fundPercent", "fundGoal", "fundCurrency", "fundSince", "showInSidebar", "isMainFeatured"];
 
 export async function saveFilmAction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const viewer = await requireAdmin("/tresci");
@@ -103,7 +104,7 @@ export async function saveFilmAction(_prev: ActionResult | null, fd: FormData): 
   const current = await getAdminVideoById({ idOrSlug: f.id }, ctx);
   if (!current.ok) return { ok: false, ...errorMessage(current.error) };
   // Optimistic lock: someone (or another tab) saved after this form was opened.
-  if (new Date(current.data.updatedAt).toISOString() !== f.expectedUpdatedAt) {
+  if (filmFormVersion(current.data) !== f.expectedVersion) {
     return { ok: false, code: "CONFLICT", message: "Film zmienił się od otwarcia formularza (inna karta albo stary panel). Odśwież stronę; Twoje zmiany nie zostały zapisane." };
   }
 
@@ -207,6 +208,11 @@ export async function filmStatusAction(input: { id: string; op: "publish" | "unp
         ? await archiveAdminVideo(id, ctx)
         : await updateAdminVideo({ id, status: "DRAFT", ...(op === "unpublish" ? { isMainFeatured: false, showInSidebar: false } : {}) }, ctx);
   if (!result.ok) return { ok: false, ...errorMessage(result.error) };
+  // "Opublikuj" promises the film shows up on the site, so it also goes on the film list.
+  if (op === "publish") {
+    const listed = await updateAdminVideo({ id, showInSidebar: true }, ctx);
+    if (!listed.ok) return { ok: false, ...errorMessage(listed.error) };
+  }
   revalidateFilm((result.data as { slug?: string } | undefined)?.slug);
   const msg = { publish: "Opublikowano.", unpublish: "Cofnięto publikację: film jest szkicem.", archive: "Zarchiwizowano.", restore: "Przywrócono do szkiców." }[op];
   return { ok: true, message: msg };

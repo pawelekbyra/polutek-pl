@@ -1,4 +1,5 @@
 "use client";
+import { keepEnterInField } from "@admin/components/form/keep-enter";
 import { resolveAppealAction } from "@admin/app/(panel)/kanaly/actions";
 import { Field, describe } from "@admin/components/form/field";
 import { FormError, useActionForm } from "@admin/components/form/use-action-form";
@@ -18,7 +19,7 @@ export function AppealForm({ appealId }: { appealId: string }) {
     form.requestSubmit();
   };
   return (
-    <form ref={formRef} noValidate onSubmit={onSubmit}>
+    <form ref={formRef} noValidate onSubmit={onSubmit} onKeyDown={keepEnterInField}>
       <input type="hidden" name="appealId" value={appealId} />
       <input type="hidden" name="outcome" defaultValue="REJECTED" />
       <Field id={`ap-${appealId}`} label="Uzasadnienie dla twórcy (zobaczy je w Studiu i w mailu)" error={errors.reasonPublic}>

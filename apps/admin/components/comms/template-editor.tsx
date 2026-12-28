@@ -74,6 +74,8 @@ export function TemplateEditor(p: TemplateEditorProps) {
       const res = await resetTemplateAction({ slug: p.slug });
       if (!res.ok) return setError(res.message);
       setConfirm(false);
+      // The editor stays mounted: without this the old own text stays in the fields and "Zapisz" brings it back.
+      if (p.isSystem && p.defaults) setVals({ subject: p.defaults.subject, html: p.defaults.html, subjectEn: p.defaults.subjectEn, htmlEn: p.defaults.htmlEn });
       toast("ok", res.message ?? "Gotowe");
       router.push(p.isSystem ? `/komunikacja?tab=szablony&t=${p.slug}` : "/komunikacja?tab=szablony");
       router.refresh();

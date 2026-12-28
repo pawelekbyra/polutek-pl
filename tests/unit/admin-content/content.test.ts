@@ -48,7 +48,7 @@ describe("saveChannelLayout", () => {
   it("saves order and visibility in one call and audits it", async () => {
     const r = await saveChannelLayout({ order: ["b", "a"], hidden: ["a"], heroId: "a" }, ctx);
     expect(r).toEqual({ ok: true, data: { saved: 2 } });
-    expect(m.video.reorderAdminVideos).toHaveBeenCalledWith([{ id: "b", sidebarOrder: 0, showInSidebar: true }, { id: "a", sidebarOrder: 1, showInSidebar: false }], ctx);
+    expect(m.video.reorderAdminVideos).toHaveBeenCalledWith([{ id: "b", sidebarOrder: 1, showInSidebar: true }, { id: "a", sidebarOrder: 2, showInSidebar: false }], ctx);
     expect(m.video.updateAdminVideo).not.toHaveBeenCalled(); // Hero unchanged
     expect(m.audit.recordAuditEventSafe).toHaveBeenCalledWith(ctx, expect.objectContaining({ action: "VIDEO_LAYOUT_SAVED" }));
   });

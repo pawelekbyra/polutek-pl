@@ -185,6 +185,9 @@ export class OriginalsReader {
   }
 }
 
+const PUT_FILE_MAX_ATTEMPTS = 4;
+const PUT_FILE_RETRY_MS = 1000;
+
 /** Writes/deletes objects of the private HLS bucket `polutek-hls`. */
 export class HlsWriter {
   constructor(
@@ -194,23 +197,30 @@ export class HlsWriter {
 
   async putFile(key: string, filePath: string, contentType: string, signal?: AbortSignal, cacheControl?: string): Promise<number> {
     const { size } = await stat(filePath);
-    const body = createReadStream(filePath);
-    try {
-      await this.client.send(
-        new PutObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-        Body: body,
-        ContentLength: size,
-        ContentType: contentType,
-        ...(cacheControl ? { CacheControl: cacheControl } : {}),
-        }),
-        signal ? { abortSignal: signal } : undefined,
-      );
-    } finally {
-      body.destroy();
+    // The SDK cannot repeat a request whose body is a stream, so one passing R2 error would restart a long encode
+    // from zero: every attempt opens the file again.
+    for (let attempt = 1; ; attempt += 1) {
+      const body = createReadStream(filePath);
+      try {
+        await this.client.send(
+          new PutObjectCommand({
+            Bucket: this.bucket,
+            Key: key,
+            Body: body,
+            ContentLength: size,
+            ContentType: contentType,
+            ...(cacheControl ? { CacheControl: cacheControl } : {}),
+          }),
+          signal ? { abortSignal: signal } : undefined,
+        );
+        return size;
+      } catch (error) {
+        if (attempt >= PUT_FILE_MAX_ATTEMPTS || signal?.aborted) throw error;
+        await new Promise((resolve) => setTimeout(resolve, attempt * PUT_FILE_RETRY_MS));
+      } finally {
+        body.destroy();
+      }
     }
-    return size;
   }
 
   async exists(key: string): Promise<boolean> {

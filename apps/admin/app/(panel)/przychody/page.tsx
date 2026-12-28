@@ -68,10 +68,10 @@ async function Overview({ range }: { range: Exclude<RangeKey, "today"> }) {
   const days = new Map(rev.series.map((p) => [p.day, p.netPln]));
   const labels: string[] = [];
   const values: number[] = [];
-  for (let t = w.current.from.getTime(); t < w.current.to.getTime(); t += 86_400_000) {
-    const day = new Date(t).toISOString().slice(0, 10);
-    labels.push(day.slice(5).replace("-", "."));
-    values.push(Math.round(days.get(day) ?? 0));
+  // Warsaw days, the same keys the query groups by; the last one is today.
+  for (const bucket of w.buckets) {
+    labels.push(bucket.key.slice(5).replace("-", "."));
+    values.push(Math.round(days.get(bucket.key) ?? 0));
   }
   const attempts = funnel.find((f) => f.id === "attempts")?.count ?? 0;
   return (

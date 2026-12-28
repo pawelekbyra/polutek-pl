@@ -153,7 +153,8 @@ export async function saveChannelLayout(
     return fail(new AppError("Lista filmów się zmieniła. Odśwież układ i spróbuj ponownie.", 409, "LAYOUT_STALE"));
   }
   const hidden = new Set(input.hidden);
-  const updates = input.order.map((id, index) => ({ id, sidebarOrder: index, showInSidebar: !hidden.has(id) }));
+  // From 1: the sidebar reads 0 as "no order" and would put the first film last (sidebar-order.ts).
+  const updates = input.order.map((id, index) => ({ id, sidebarOrder: index + 1, showInSidebar: !hidden.has(id) }));
   const saved = await reorderAdminVideos(updates, ctx);
   if (!saved.ok) return fail(saved.error as AppError);
   const currentHero = current.find((v) => v.isMainFeatured)?.id ?? null;

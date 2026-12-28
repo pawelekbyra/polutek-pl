@@ -94,6 +94,7 @@ describe('explainAccess and viewAsPerson', () => {
     const prisma: any = {
       user: { findUnique: vi.fn(async () => ({ id: 'u1', role: 'USER', isDeleted: false, emailVerified: true, onboardingPending: false, commentMutedUntil: null })) },
       video: { findMany: vi.fn(async () => films) },
+      channelBan: { findFirst: vi.fn(async () => null) },
       auditLog: { create: vi.fn(async ({ data }: any) => audits.push(data)) },
     };
     const ok = await viewAsPerson(createAppContext({ actor: { type: 'admin', userId: 'panel-1' }, prisma, now: () => NOW }), 'u1');

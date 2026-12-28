@@ -1,7 +1,7 @@
 import type { AppContext } from "@/lib/modules/shared/app-context";
 import { AppError } from "@/lib/modules/shared/app-error";
 import { recordAuditEvent } from "@/lib/modules/audit";
-import { minorToPln, netMinor, REVENUE_STATUSES } from "@/lib/modules/admin-overview";
+import { minorToPln, netMinor, REVENUE_STATUSES, warsawDayKey } from "@/lib/modules/admin-overview";
 import type { Prisma } from "@prisma/client";
 import { toCsv } from "@/lib/modules/shared/csv";
 import { summarizeRevenue, type PaymentFact, type RevenueSummary } from "./revenue";
@@ -27,7 +27,7 @@ export async function getRevenueOverview(ctx: AppContext, w: Window): Promise<{ 
     if (!(REVENUE_STATUSES as readonly string[]).includes(r.status)) continue;
     const pln = minorToPln(netMinor(r), r.currency);
     if (pln === null) continue;
-    const day = r.createdAt.toISOString().slice(0, 10);
+    const day = warsawDayKey(r.createdAt);
     byDay.set(day, (byDay.get(day) ?? 0) + pln);
   }
   return { current: summarizeRevenue(facts), series: [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, netPln]) => ({ day, netPln })), truncated };
