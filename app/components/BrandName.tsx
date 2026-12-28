@@ -44,7 +44,7 @@ export default function BrandName({
     // eslint-disable-next-line @next/next/no-img-element -- small static local vector
     <img
       src="/logo-glasses.svg"
-      alt={decorative ? "" : "www.pawelperfect.com"}
+      alt={decorative ? "" : "www.polutek.com"}
       aria-hidden={decorative ? true : undefined}
       draggable={false}
       className={cn("h-[28px] w-auto select-none md:h-[34px]", className)}

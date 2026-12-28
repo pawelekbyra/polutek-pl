@@ -22,18 +22,18 @@ describe('mass mail uses its own sender on the news subdomain', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.RESEND_API_KEY = 'test_key';
-    process.env.EMAIL_FROM = 'no-reply@pawelperfect.com';
+    process.env.EMAIL_FROM = 'no-reply@polutek.com';
     delete process.env.EMAIL_FROM_NEWS;
     emailsSend.mockResolvedValue({ data: { id: 'email_1' }, error: null });
   });
 
   it('falls back to the transactional sender until EMAIL_FROM_NEWS is set', () => {
-    expect(getNewsEmailFrom()).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
+    expect(getNewsEmailFrom()).toBe('POLUTEK.COM <no-reply@polutek.com>');
   });
 
   it('adds the brand name to a bare EMAIL_FROM_NEWS address and keeps a full one', () => {
     process.env.EMAIL_FROM_NEWS = 'newsletter@news.pawelperfect.com';
-    expect(getNewsEmailFrom()).toBe('Pawel Perfect <newsletter@news.pawelperfect.com>');
+    expect(getNewsEmailFrom()).toBe('POLUTEK.COM <newsletter@news.pawelperfect.com>');
     process.env.EMAIL_FROM_NEWS = 'Someone <x@news.pawelperfect.com>';
     expect(getNewsEmailFrom()).toBe('Someone <x@news.pawelperfect.com>');
   });
@@ -42,8 +42,8 @@ describe('mass mail uses its own sender on the news subdomain', () => {
     process.env.EMAIL_FROM_NEWS = 'newsletter@news.pawelperfect.com';
     await sendEmail({ ...base, stream: 'news' });
     await sendEmail(base);
-    expect(emailsSend.mock.calls[0][0].from).toBe('Pawel Perfect <newsletter@news.pawelperfect.com>');
-    expect(emailsSend.mock.calls[1][0].from).toBe('Pawel Perfect <no-reply@pawelperfect.com>');
+    expect(emailsSend.mock.calls[0][0].from).toBe('POLUTEK.COM <newsletter@news.pawelperfect.com>');
+    expect(emailsSend.mock.calls[1][0].from).toBe('POLUTEK.COM <no-reply@polutek.com>');
   });
 
   it('every mail carries a Feedback-ID with the stream and ends in the sender id', async () => {
