@@ -1154,5 +1154,10 @@
   "Send tip": "Invia mancia",
   "Check the tip amount.": "Controlla l’importo della mancia.",
   "Tips will open when sales start.": "Le mance si apriranno con l’avvio delle vendite.",
-  "Your account can't comment on this video.": "Il tuo account non può commentare questo video."
+  "Your account can't comment on this video.": "Il tuo account non può commentare questo video.",
+  "The checkout could not be opened. Refresh the page and try again.": "Impossibile aprire la cassa. Aggiorna la pagina e riprova.",
+  "The price has changed. Refresh the page to see the current one.": "Il prezzo è cambiato. Aggiorna la pagina per vedere quello attuale.",
+  "Open in your authenticator app": "Apri nella tua app di autenticazione",
+  "Or type this key into the app:": "Oppure digita questa chiave nell’app:",
+  "Copy the key": "Copia la chiave"
 }
