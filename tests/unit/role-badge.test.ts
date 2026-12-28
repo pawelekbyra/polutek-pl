@@ -67,7 +67,7 @@ describe("shared role rule (comments and top bar)", () => {
 
   it("names the roles with the comment badge texts", () => {
     expect(roleLabel("AUTHOR", txFor("pl"))).toBe("Twórca");
-    expect(roleLabel("VIP", txFor("pl"))).toBe("Użytkownik VIP");
+    expect(roleLabel("VIP", txFor("pl"))).toBe("Użytkownik Premium");
     expect(roleLabel("BASE", txFor("pl"))).toBe("Normik");
     expect(roleLabel("BASE", txFor("en"))).toBe("Base");
   });

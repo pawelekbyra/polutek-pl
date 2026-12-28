@@ -104,6 +104,25 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
     else void repliesQuery.fetchNextPage();
   };
 
+  const toggle = hasReplies ? (
+    <button
+      type="button"
+      onClick={() => (open ? setOpen(false) : openThread())}
+      // Mount the (hidden) replies while the pointer approaches, so the click itself only flips visibility.
+      onPointerEnter={prepare}
+      onPointerDown={prepare}
+      onFocus={prepare}
+      aria-expanded={open}
+      aria-controls={panelId}
+      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[12px] md:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
+    >
+      {open ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
+      {open
+        ? tx("Ukryj odpowiedzi", "Hide replies")
+        : tx("Pokaż {0} {1}", "Show {0} {1}", totalReplies, countedNoun(shared.language, "replies", totalReplies))}
+    </button>
+  ) : null;
+
   return (
     <div>
       <CommentItem
@@ -111,29 +130,12 @@ function CommentThreadComponent({ videoId, comment, isReactionPending, onReply, 
         onReply={onReply}
         onPin={onPin}
         isReactionPending={isReactionPending(comment.id)}
+        repliesToggle={toggle}
         {...shared}
       />
 
-      {hasReplies && (
-        <div className="mt-0.5 pl-[52px] md:pl-14">
-          <button
-            type="button"
-            onClick={() => (open ? setOpen(false) : openThread())}
-            // Mount the (hidden) replies while the pointer approaches, so the click itself only flips visibility.
-            onPointerEnter={prepare}
-            onPointerDown={prepare}
-            onFocus={prepare}
-            aria-expanded={open}
-            aria-controls={panelId}
-            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] md:text-[13px] font-semibold text-[var(--chan-blue)] transition-colors hover:bg-[var(--chan-blue-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chan-blue)] motion-reduce:transition-none"
-          >
-            {open ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
-            {open
-              ? tx("Ukryj odpowiedzi", "Hide replies")
-              : tx("Pokaż {0} {1}", "Show {0} {1}", totalReplies, countedNoun(shared.language, "replies", totalReplies))}
-          </button>
-        </div>
-      )}
+      {/* A comment hidden for the public renders nothing, so its button keeps a row of its own. */}
+      {comment.status === "DELETED" && toggle && <div className="mt-0.5 pl-[52px] md:pl-14">{toggle}</div>}
 
       {/* No animation: replies appear and disappear in the same frame as the click (owner decision 2026-11-04). */}
       <div id={panelId} inert={!open} hidden={!open}>
