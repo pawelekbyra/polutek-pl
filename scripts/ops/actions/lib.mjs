@@ -415,6 +415,8 @@ export function conversationPreview(conversation, { revealEmail = false } = {}) 
     senderEmail: revealEmail ? conversation.senderEmail ?? null : maskEmail(conversation.senderEmail ?? ''),
     subject: conversation.subject ? untrusted(conversation.subject, 200) : '(bez tematu)',
     lastIncoming: conversation.lastIncoming ? untrusted(conversation.lastIncoming, 600) : '(brak wiadomości od klienta)',
+    lastOutgoing: conversation.lastOutgoing ? untrusted(conversation.lastOutgoing, 600) : '(jeszcze nic nie wysłano)',
+    lastOutgoingAt: conversation.lastOutgoingAt ?? null,
     messagesCount: conversation.messagesCount ?? null,
     privateNotesCount: conversation.privateNotesCount ?? null,
   };

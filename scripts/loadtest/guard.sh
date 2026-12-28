@@ -7,6 +7,8 @@
 set -u
 OUT="${OUT_DIR:-/tmp/pp-loadtest/out}"
 mkdir -p "$OUT"
+# A STOP / ABORT left by an earlier run (cleanup.sh --keep-image) would end this guard at once.
+rm -f "$OUT/STOP" "$OUT/ABORT"
 CSV="$OUT/monitor.csv"
 APP=polutek-app-1
 DB=polutek-db-1

@@ -4,8 +4,8 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 
 /** Console errors that are known artefacts of the LOCAL seed or of `next dev`, not defects of the page (docs/operations/DEVICE-TESTING.md). */
 const IGNORED_CONSOLE = [
-  // Seeded thumbnails point at /wuthering.jpg through a 307; the dev image optimiser answers 500 for it.
-  /Failed to load resource: the server responded with a status of 500/i,
+  // Seeded thumbnails point at /wuthering.jpg through a 307; the dev image optimiser answers 500 for it (matched by the
+  // address of the request, so a 500 of a page or an API route still fails the test).
   /\/_next\/image/i,
   // Dev-only React warning, documented as a warning and not a page error.
   /state update on a component that hasn't mounted yet/i,

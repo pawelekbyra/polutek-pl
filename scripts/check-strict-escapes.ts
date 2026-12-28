@@ -4,7 +4,7 @@ import path from 'path';
 
 const repoRoot = process.cwd();
 const baselinePath = path.join(repoRoot, 'scripts', 'strict-escapes-baseline.jsonc');
-const sourceRoots = ['app', 'components', 'lib', 'middleware.ts', 'next.config.mjs', 'vitest.config.ts'];
+const sourceRoots = ['app', 'apps', 'components', 'lib', 'services', 'middleware.ts', 'next.config.mjs', 'vitest.config.ts'];
 const sourceExtensions = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 const ignoredDirectories = new Set(['node_modules', '.next', '.git', 'coverage', 'public']);
 const tsIgnoreLabel = '@ts' + '-ignore';

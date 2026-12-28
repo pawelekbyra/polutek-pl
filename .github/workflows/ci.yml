@@ -116,6 +116,10 @@ jobs:
       # ENCODE_SMOKE=1) in the heavy job; every other conditional skip is listed in the job summary.
       - name: vitest (tests/unit, tests/integration)
         run: npx vitest run --maxWorkers=2 --exclude tests/unit/hls/encode-hls.ffmpeg.test.ts --reporter=default --reporter=json --outputFile.json=vitest-unit.json
+      # The release and server scripts have node:test suites of their own (bash with a fake docker/curl), outside vitest.
+      - name: node --test (deploy/release, deploy/serwerek)
+        if: ${{ !cancelled() }}
+        run: node --test --test-concurrency=1 deploy/release/test/*.test.mjs deploy/serwerek/test/*.test.mjs
       - name: summary (counts and skipped tests)
         if: always()
         run: node scripts/ops/ci-test-summary.mjs vitest-unit.json "unit (vitest)"

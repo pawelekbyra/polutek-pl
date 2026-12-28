@@ -177,8 +177,8 @@ test('relative manifest path is resolved against the current directory, not APP_
 
 // A release as release-build.sh leaves it: manifest (schema /2, with proof) + sidecar, recorded in the ledger
 // ($RB_HOME/ledger.jsonl) unless { record: false }.
-function makeManifest(sb, tag, appRef, { record = true, admin = '', override = null, web = false } = {}) {
-  const refs = web ? { app: appRef } : { app: appRef, migrator: 'mig:1', worker: 'wrk:1', collector: 'col:1', ...(admin ? { admin } : {}) };
+function makeManifest(sb, tag, appRef, { record = true, admin = '', override = null, web = false, v = '1' } = {}) {
+  const refs = web ? { app: appRef } : { app: appRef, migrator: 'mig:1', worker: `wrk:${v}`, collector: `col:${v}`, ...(admin ? { admin } : {}) };
   const inspect = Object.values(refs).map((ref, i) => ({ Id: `sha256:${String(i + 1).repeat(64)}`, RepoTags: [ref],
     Config: { Labels: { 'org.opencontainers.image.revision': REV } }, RootFS: { Layers: [] } }));
   const facts = path.join(sb.dir, `facts-${tag}`); mkdirSync(facts);
@@ -897,4 +897,82 @@ test('web-only release: only the app is restarted, no migrations, encoder and co
     assert.match(r.rd('.env'), /^ENCODER_IMAGE=wrk:0$/m);
     assert.doesNotMatch(r.fk('compose-other'), /migrat|encoder|collector/);
   } finally { done(sb); }
+});
+
+// --rollback and the services (encoder / collector / panel) across web-only releases.
+const svcImages = ['app:f1', 'app:w1', 'app:f2', 'mig:1', 'wrk:1', 'col:1', 'wrk:2', 'col:2'];
+const svc = (sb) => [sb.rd('.current-worker-image'), sb.rd('.current-collector-image')];
+function f1w1f2(sb) {
+  return { f1: makeManifest(sb, 'f1', 'app:f1'), w1: makeManifest(sb, 'w1', 'app:w1', { web: true }), f2: makeManifest(sb, 'f2', 'app:f2', { v: '2' }) };
+}
+const onF2 = (extra = {}) => sandbox({ images: svcImages, healthy: svcImages, running: 'app:f2', state: {
+  '.current-image': 'app:f2', '.previous-image': 'app:w1', '.current-worker-image': 'wrk:2', '.previous-worker-image': 'wrk:1',
+  '.current-collector-image': 'col:2', '.previous-collector-image': 'col:1', ...extra } });
+function withWorkerEnv(sb) { for (const f of ['worker.env', 'collector.env']) writeFileSync(path.join(sb.app, f), 'X=1\n'); }
+
+test('rollback from a full release to a web-only one takes encoder and collector back too', { skip }, () => {
+  const sb = onF2();
+  try {
+    withWorkerEnv(sb);
+    const m = f1w1f2(sb);
+    setPtr(sb, '.current-release', m.f2); setPtr(sb, '.previous-release', m.w1);
+    const r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-image'), 'app:w1');
+    assert.deepEqual(svc(sb), ['wrk:1', 'col:1']);
+  } finally { done(sb); }
+});
+
+test('rollback to a web-only release: a service the running release never brought up stays on the current image', { skip }, () => {
+  const sb = onF2({ '.current-worker-image': 'wrk:1', '.previous-worker-image': 'wrk:0' });
+  try {
+    withWorkerEnv(sb);
+    const m = f1w1f2(sb);
+    setPtr(sb, '.current-release', m.f2); setPtr(sb, '.previous-release', m.w1);
+    const r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(svc(sb), ['wrk:1', 'col:1']);
+  } finally { done(sb); }
+});
+
+test('a deploy notes the services of the outgoing release; a later rollback to it uses them', { skip }, () => {
+  const sb = sandbox({ images: [...svcImages, 'app:f3', 'wrk:3', 'col:3'], healthy: [...svcImages, 'app:f3'], running: 'app:w1',
+    state: { '.current-image': 'app:w1', '.current-worker-image': 'wrk:1', '.current-collector-image': 'col:1' } });
+  try {
+    withWorkerEnv(sb);
+    const m = f1w1f2(sb);
+    setPtr(sb, '.current-release', m.w1);
+    let r = run(sb, [m.f2]);
+    assert.equal(r.status, 0, r.out);
+    const f3 = makeManifest(sb, 'f3', 'app:f3', { v: '3' });
+    r = run(sb, [f3]);
+    assert.equal(r.status, 0, r.out);
+    // Two releases back: .previous-* would say wrk:2, the note next to w1 says wrk:1.
+    r = run(sb, ['--rollback', m.w1]);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(svc(sb), ['wrk:1', 'col:1']);
+  } finally { done(sb); }
+});
+
+test('rollback after the old deploy.sh goes back one step, not two', { skip }, () => {
+  const sb = sandbox({ images: ['app:r1', 'app:r2', 'app:x'], healthy: ['app:r1', 'app:r2', 'app:x'], running: 'app:x',
+    state: { '.current-image': 'app:x', '.previous-image': 'app:r2' } });
+  try {
+    const r1 = makeManifest(sb, 'r1', 'app:r1', { web: true });
+    const r2 = makeManifest(sb, 'r2', 'app:r2', { web: true });
+    setPtr(sb, '.current-release', r2); setPtr(sb, '.previous-release', r1);
+    const r = run(sb, ['--rollback']);
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd('.current-image'), 'app:r2');
+  } finally { done(sb); }
+});
+
+test('GitHub CI verdict: a tag of the old deploy.sh (longer sha, no -b) matches the running revision, another sha does not', { skip }, () => {
+  for (const [prev, status] of [['polutek-app:bbbbbbbbbbbb', 0], ['polutek-app:cccccccc-b1', 1]]) {
+    const sb = sandbox({ images: ['app:new', prev], healthy: ['app:new', prev], running: prev, state: { '.current-image': prev } });
+    try {
+      const r = run(sb, [makeManifest(sb, 'relweb', 'app:new', { web: true })]);
+      assert.equal(r.status, status, r.out);
+    } finally { done(sb); }
+  }
 });

@@ -153,21 +153,24 @@ async function scanCase(ctx, o, c, outDir, results, counters) {
     await record("load", await page.evaluate(inPageScan));
     if (o.probe) {
       const handles = await page.locator(PROBE_SELECTOR).elementHandles();
-      const labels = [];
+      // Click the element handles themselves: a label cannot find an icon-only button (aria-label is not its text).
+      const probes = new Map();
       for (const h of handles) {
-        if (labels.length >= o.maxProbes) break;
+        if (probes.size >= o.maxProbes) break;
         const lab = await h.evaluate((el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40) + "|" + el.tagName).catch(() => null);
         const vis = await h.isVisible().catch(() => false);
-        if (lab && vis && !labels.includes(lab)) labels.push(lab);
+        if (!lab || !vis) continue;
+        const [name, tag] = lab.split("|");
+        // Nameless elements (label = tag name) are all probed; named ones once.
+        probes.set(name === tag ? `${tag} #${probes.size + 1}` : lab, h);
       }
-      for (const lab of labels) {
+      for (const [lab, h] of probes) {
         const [name] = lab.split("|");
         try {
-          const loc = page.locator(PROBE_SELECTOR).filter({ hasText: name === "BUTTON" || name === "SUMMARY" ? undefined : name }).first();
-          if (!(await loc.isVisible().catch(() => false))) continue;
-          await loc.click({ timeout: 3000, trial: false }).catch(() => {});
+          if (!(await h.isVisible().catch(() => false))) continue;
+          await h.click({ timeout: 3000 }).catch(() => {});
           await page.waitForTimeout(500);
-          await record(`after click "${name || lab}"`, await page.evaluate(inPageScan));
+          await record(`after click "${name}"`, await page.evaluate(inPageScan));
           await page.keyboard.press("Escape").catch(() => {});
         } catch { /* a probe that cannot be clicked is not a finding */ }
       }

@@ -12,7 +12,7 @@ response times degrade. Results and method: `docs/operations/LOAD-TEST.md`.
 - Every request carries `User-Agent: pp-loadtest/1` and a fake `CF-Connecting-IP` from `198.18.0.0/15`
   (RFC 2544 benchmark range), so each iteration looks like a new visitor (the app trusts that header behind the
   tunnel). `/api/media-source` creates one `VideoPlaybackSession` row per call; `cleanup.sh` deletes exactly
-  those rows (`userAgentHash = sha256('pp-loadtest/1')`, guest).
+  those rows (`userAgentHash` = the app's HMAC of `pp-loadtest/1`, computed inside the app container; guest).
 - `preflight.sh` refuses to start a step during a deploy (`deploy.sh`), an encode (`VideoEncodeJob`
   RUNNING/QUEUED), with < 600 MB available memory or load1 > 3.
 - `guard.sh` samples every ~5 s (memory, swap, load, `docker stats`, `pg_stat_activity`) into `monitor.csv`

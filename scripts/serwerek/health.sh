@@ -74,9 +74,16 @@ Next e-mail for this issue not before $((every / 3600)) h. Log: /var/log/serwere
       echo "$ts alert email FAILED: $i" >> /var/log/serwerek/alerts.log
     fi
   done
-else
-  rm -f "$SERWEREK_STATE_DIR"/alert-state/* 2>/dev/null   # recovered: the next incident alerts at once
 fi
+# Recovered issues forget their last e-mail, so the next incident alerts at once, also while another issue
+# (a pending reboot can last for weeks) is still open. Keys of other scripts are left alone while anything is open.
+for f in "$SERWEREK_STATE_DIR"/alert-state/*; do
+  [ -e "$f" ] || continue
+  key="${f##*/}"
+  if [ "$flag" = OK ]; then rm -f "$f"; continue; fi
+  [ "$key" = pg-stat-statements ] && continue   # one-off script, not one of the checks above
+  printf '%s\n' "${issues[@]}" | grep -qxF -- "$key" || rm -f "$f"
+done
 
 job_run health "$([ "$flag" = OK ] && echo ok || echo fail)" "$START" "${issues[*]:-}"
 # Heartbeat for the external watchdog: if these stop, the watchdog knows the whole server is gone.
@@ -84,8 +91,11 @@ if [ -r /etc/serwerek/alert.env ]; then
   # shellcheck disable=SC1091
   ( . /etc/serwerek/alert.env
     if [ -n "${WATCHDOG_PING_URL:-}" ] && [ -n "${WATCHDOG_PING_TOKEN:-}" ]; then
+      # A pending reboot alone is not a WARN for the watchdog: it would stay red for weeks and hide the next real one
+      # (the weekly e-mail above still goes out).
+      beat="$flag"; [ "${issues[*]:-}" = reboot-required ] && beat=OK
       printf 'header = "Authorization: Bearer %s"\n' "$WATCHDOG_PING_TOKEN" \
-        | curl -fsS -m 10 -K - -X POST "$WATCHDOG_PING_URL" -H 'Content-Type: text/plain' --data "$flag ${issues[*]:-}" >/dev/null 2>&1 || true
+        | curl -fsS -m 10 -K - -X POST "$WATCHDOG_PING_URL" -H 'Content-Type: text/plain' --data "$beat ${issues[*]:-}" >/dev/null 2>&1 || true
     fi )
 fi
 tail -n 5000 /var/log/serwerek/health.log > /var/log/serwerek/health.log.tmp && mv /var/log/serwerek/health.log.tmp /var/log/serwerek/health.log

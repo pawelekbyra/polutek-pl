@@ -37,9 +37,14 @@ async function main() {
   }
   await handle.close();
 
-  if (!flags.includes("--keep-thumbnail")) await prisma.video.update({ where: { id: videoId }, data: { thumbnailUrl: "/logo.png" } });
   const done = await completeOriginalMultipart({ videoId, originalId, parts }, ctx);
   if (!done.ok) throw done.error;
+  // Only once the upload is accepted: a rejected one must leave the old cover. The encode takes minutes, this is at once.
+  if (!flags.includes("--keep-thumbnail")) {
+    const { thumbnailUrl } = await prisma.video.findUniqueOrThrow({ where: { id: videoId }, select: { thumbnailUrl: true } });
+    console.log(JSON.stringify({ previousThumbnailUrl: thumbnailUrl }));
+    await prisma.video.update({ where: { id: videoId }, data: { thumbnailUrl: "/logo.png" } });
+  }
   console.log(JSON.stringify({ videoId, originalId, jobId: done.data.job.id, status: done.data.job.status }));
   await prisma.$disconnect();
 }
