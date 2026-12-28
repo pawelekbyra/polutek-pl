@@ -83,7 +83,7 @@ describe("K27 self-service export route (PostgreSQL)", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(response.headers.get("content-disposition")).toContain("pawelperfect-my-data-");
+    expect(response.headers.get("content-disposition")).toContain("polutek-my-data-");
     expect(response.headers.get("x-export-truncated")).toBe("none");
     expect(response.headers.get("x-export-skipped-records")).toBe("0");
     const body = await response.json();
