@@ -71,17 +71,17 @@ describe('comment badges under the avatar', () => {
     expect(nameLine).not.toContainElement(pill);
   });
 
-  it('the VIP pill is yellow with dark ink, reads "VIP" in every language and has a localized accessible name', () => {
+  it('the VIP pill is yellow with dark ink, reads "Premium" in every language and has a localized accessible name', () => {
     renderItem(commentBy(['VIP']));
-    const pill = screen.getByText('VIP');
-    expect(pill).toHaveAttribute('aria-label', 'Użytkownik VIP');
-    expect(pill).toHaveAttribute('title', 'Użytkownik VIP');
+    const pill = screen.getByText('Premium');
+    expect(pill).toHaveAttribute('aria-label', 'Użytkownik Premium');
+    expect(pill).toHaveAttribute('title', 'Użytkownik Premium');
     expect(pill.className).toContain('bg-[var(--chan-amber-bright)]');
     expect(pill.className).toContain('text-[#14110a]');
-    expect(screen.getByRole('img', { name: 'Użytkownik VIP' })).toBe(pill);
+    expect(screen.getByRole('img', { name: 'Użytkownik Premium' })).toBe(pill);
     cleanup();
     renderItem(commentBy(['VIP']), 'en');
-    expect(screen.getByText('VIP')).toHaveAttribute('aria-label', 'VIP user');
+    expect(screen.getByText('Premium')).toHaveAttribute('aria-label', 'Premium user');
   });
 
   it('VIP gets an amber ring like the creator ring (same width and offset, also in replies); the creator ring wins', () => {
@@ -108,7 +108,7 @@ describe('comment badges under the avatar', () => {
   it('VIP is under the avatar', () => {
     renderItem(commentBy(['VIP']));
     const avatar = screen.getByAltText('Jurek');
-    const column = screen.getByText('VIP').closest('[data-badge-slot]')!.parentElement as HTMLElement;
+    const column = screen.getByText('Premium').closest('[data-badge-slot]')!.parentElement as HTMLElement;
     expect(column).toContainElement(avatar);
   });
 
@@ -130,7 +130,7 @@ describe('comment badges under the avatar', () => {
 
   it('replies use the same pill and labels as comments', () => {
     renderItem(commentBy(['VIP']), 'pl', true);
-    expect(screen.getByText('VIP').className).toContain('text-[9.75px]');
+    expect(screen.getByText('Premium').className).toContain('text-[9.75px]');
     cleanup();
     renderItem(commentBy(['AUTHOR']), 'pl', true);
     expect(screen.getByText('Twórca').className).toContain('text-[9.75px]');
@@ -162,7 +162,7 @@ describe('comment badges under the avatar', () => {
 
   it('the pill reserves its own height in the avatar column and never widens it', () => {
     renderItem(commentBy(['VIP']));
-    const pill = screen.getByText('VIP');
+    const pill = screen.getByText('Premium');
     const slot = pill.parentElement!.parentElement as HTMLElement;
     expect(slot.className).toContain('w-[41px]');
     expect(slot.className).toContain('md:w-11');
@@ -173,7 +173,7 @@ describe('comment badges under the avatar', () => {
     renderItem(commentBy(['VIP'], 'Bardzo Długi Nick Który Się Nie Mieści W Jednym Wierszu'));
     const name = screen.getByText('Bardzo Długi Nick Który Się Nie Mieści W Jednym Wierszu');
     expect(name.className).toContain('truncate');
-    expect(name).not.toContainElement(screen.getByText('VIP'));
+    expect(name).not.toContainElement(screen.getByText('Premium'));
   });
 
   it('VIP and creator pills share one shape (only the colours differ) and neither has a border, ring or outline', () => {
@@ -211,7 +211,7 @@ describe('comment badges under the avatar', () => {
     cleanup();
     renderItem(commentBy(['VIP', 'BASE']));
     expect(document.querySelectorAll('[data-badge]')).toHaveLength(1);
-    expect(screen.getByText('VIP')).toBeInTheDocument();
+    expect(screen.getByText('Premium')).toBeInTheDocument();
     cleanup();
     renderItem(commentBy(['AUTHOR', 'VIP', 'BASE']));
     expect(screen.getByText('Twórca')).toBeInTheDocument();
@@ -226,6 +226,6 @@ describe('comment badges under the avatar', () => {
       </>,
     );
     expect(within(container).getByText('Creator')).toBeInTheDocument();
-    expect(within(container).getByText('VIP')).toBeInTheDocument();
+    expect(within(container).getByText('Premium')).toBeInTheDocument();
   });
 });

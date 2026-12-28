@@ -20,9 +20,9 @@ function openPanel(role?: 'AUTHOR' | 'VIP' | 'BASE') {
 }
 
 describe('account panel role', () => {
-  it('Premium: only the short "VIP · Premium" pill', () => {
+  it('Premium: only the short "Premium" pill', () => {
     const panel = openPanel('VIP');
-    expect(within(panel).getByText('VIP · Premium')).toBeTruthy();
+    expect(within(panel).getByText('Premium')).toBeTruthy();
     expect(panel.querySelector('[data-role-pill="VIP"]')).not.toBeNull();
   });
 

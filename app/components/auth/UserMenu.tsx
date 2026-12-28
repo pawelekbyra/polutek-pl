@@ -32,7 +32,7 @@ const studioAccessCache = new Map<string, boolean>();
 /**
  * The role under the name in the account panel. Same colours as the avatar ring and the comment pills (lib/role-badge.ts):
  * amber for VIP (an active Premium access), blue for the creator, grey for everyone else. The role is always written out
- * (colour never carries it alone). "VIP" and "Premium" are the same words in every language, so "VIP · Premium" needs no
+ * (colour never carries it alone). "VIP" and "Premium" are the same words in every language, so "Premium" needs no
  * catalog entry; the other two reuse the comment pills' texts.
  */
 function RolePill({ role }: { role: RoleBadgeKind }) {
@@ -42,7 +42,7 @@ function RolePill({ role }: { role: RoleBadgeKind }) {
     return (
       <span data-role-pill="VIP" className={cn(base, "border-transparent bg-[var(--chan-amber-bright)] text-[#14110a]")}>
         <Star className="h-3.5 w-3.5 shrink-0 fill-current" strokeWidth={1.8} aria-hidden="true" />
-        VIP · Premium
+        Premium
       </span>
     );
   }
