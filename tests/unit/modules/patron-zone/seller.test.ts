@@ -13,7 +13,6 @@ import {
   parseNip,
   SELLER_ADDRESS,
   SELLER_NAME,
-  TERMS_SELLER_NAME,
   SELLER_NIP,
   sellerIdentityLine,
 } from "@/lib/modules/patron-zone";
@@ -37,10 +36,10 @@ describe("seller name and office", () => {
     expect(PATRON_SELLER).toMatchObject({ name: SELLER_NAME, address: SELLER_ADDRESS });
   });
 
-  it("keeps the previous name in the Terms; the office is the same in the Terms, the Privacy Policy and the email footer name", () => {
+  it("is the same entity and office the Terms, the Privacy Policy and the email footer name", () => {
     for (const Doc of [RegulaminContent, PolitykaContent]) {
       const text = renderToStaticMarkup(React.createElement(Doc)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-      expect(text).toContain(plain(TERMS_SELLER_NAME));
+      expect(text).toContain(plain(SELLER_NAME));
       expect(text).toContain(SELLER_ADDRESS);
     }
     expect(EMAIL_IDENTITY_LINE).toContain(plain(SELLER_NAME));
