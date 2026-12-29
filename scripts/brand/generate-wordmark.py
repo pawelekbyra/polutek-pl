@@ -203,7 +203,7 @@ def rounded_polygon(pts, rr, cw=True):
 
 
 def triangle_path(cw=True):
-    ht = 0.47 * BADGE_H
+    ht = 0.47 * 1.3 * BADGE_H                  # 1.3: owner 2026-12-29, "a bigger triangle, same square"
     wt = 0.85 * ht
     left = BADGE_W / 2 - wt / 2 + 0.10 * wt
     pts = [(left, CY - ht / 2), (left + wt, CY), (left, CY + ht / 2)]    # clockwise on screen
