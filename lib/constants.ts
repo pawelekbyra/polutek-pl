@@ -47,5 +47,5 @@ export const APP_NAME = !configuredAppName || /^(www\.)?(pawelperfect\.(pl|com)|
   ? 'www.polutek.com'
   : configuredAppName;
 
-/** The name shown as the page title (browser tab, search, social previews): the name in capitals, as in the logo (owner decision, 2026-12-29). */
-export const SITE_TITLE = 'POLUTEK.COM';
+/** The name shown as the page title (browser tab, search, social previews): the address in capitals, next to a blank tab icon (owner decision, 2026-12-29). */
+export const SITE_TITLE = 'WWW.POLUTEK.COM';
