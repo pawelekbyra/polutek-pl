@@ -14,13 +14,13 @@ vi.mock("@/lib/modules/patron-zone", async () => {
   const config = await vi.importActual<typeof import("@/lib/modules/patron-zone/domain/config")>("@/lib/modules/patron-zone/domain/config");
   return {
     patronProduct: config.patronProduct,
+    readPass: mocks.readPass,
     subtractPlanDuration: actual.subtractPlanDuration,
     readPaymentConsents: () => ({ termsVersion: "v", waiverAt: "2027-01-04T10:00:00Z" }),
     readPaymentProductId: () => "ACCESS_30D",
     revokePatronAccessForPayment: mocks.revoke,
   };
 });
-vi.mock("@/lib/modules/patron-zone/infrastructure/pass-store", () => ({ readPass: mocks.readPass }));
 vi.mock("@/lib/modules/payments/infrastructure/payment.repository", () => ({ PaymentRepository: class { findById = mocks.findById; } }));
 vi.mock("@/lib/modules/payments/infrastructure/stripe-client", () => ({ getStripeClient: () => ({ refunds: { create: mocks.create } }) }));
 vi.mock("@/lib/modules/payments/application/sync-refunds.use-case", () => ({ syncRefundsFromStripe: mocks.sync }));

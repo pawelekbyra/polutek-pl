@@ -8,7 +8,7 @@ import { readRequestJsonOrNullWithLimit } from "@/lib/utils/request-body";
 import { createAppContext } from "@/lib/modules/shared/app-context";
 import { passUserId, premiumPassFor } from "@/lib/modules/patron-zone";
 import { quoteWithdrawal, withdrawPremium } from "@/lib/modules/payments";
-import { sendWithdrawalConfirmationEmail } from "@/lib/modules/email/application/send-withdrawal-confirmation-email";
+import { sendWithdrawalConfirmationEmail } from "@/lib/modules/email";
 import { price } from "@/app/components/premium-pass/pass-copy";
 import { passErrorResponse, passInvalidRequest, PASS_NO_STORE } from "../responses";
 
