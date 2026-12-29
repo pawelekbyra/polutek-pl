@@ -38,7 +38,7 @@ serwer: release-build.sh <sha>
      dowód: sha256 artefaktów i obrazów, wyniki bramek -> wiersz w ledger.jsonl (łańcuch hashy)
 serwer: release-deploy.sh <manifest>
   -> dysk -> weryfikacja manifestu, obrazów i wiersza w ledgerze -> backup.sh + zrzut bazy -> migracje -> app -> health
-  -> encoder, collector -> panel admina (deploy-admin.sh, bez budowy) -> .env z bieżącymi obrazami -> sprzątanie (zostają 3 wydania)
+  -> encoder, collector -> panel admina (deploy-admin.sh, bez budowy) -> .env z bieżącymi obrazami -> sprzątanie (zostają 3 wydania i ich obrazy, niżej: Sprzątanie)
 ```
 
 Na maszynę budującą **nie trafia żaden sekret** aplikacji. Jedyne poświadczenie, które tam jest, to jej własny
@@ -81,6 +81,26 @@ Blokada `.deploy.lock` jest wspólna z `deploy.sh` i `deploy-admin.sh`: dwa wdro
 - Sprzątanie wydań usuwa też `polutek-admin:<tag>` starych wydań (nigdy obrazu z `.current-admin-image`/`.previous-admin-image`).
 - Wymaga na serwerze aktualnego `deploy-admin.sh` z repo (`cp src/deploy/serwerek/deploy-admin.sh /opt/serwerek/apps/polutek/`);
   stara kopia też zadziała (obraz jest już załadowany, więc nie buduje), ale nie zna `ADMIN_NO_BUILD`.
+
+### Sprzątanie po wydaniu
+
+Po udanym wydaniu `release-deploy.sh`:
+
+1. Usuwa katalogi wydań starsze niż `KEEP_RELEASES` (domyślnie 3) najnowszych. Bieżące i poprzednie wydanie zostają zawsze.
+2. Usuwa obrazy `polutek-app`, `polutek-migrator`, `polutek-worker`, `polutek-collector` i `polutek-admin`, których
+   nic nie potrzebuje, także pozostałości po nieudanych budowach, starym `deploy.sh` i wcześniej usuniętych wydaniach.
+
+Obraz zostaje, gdy wskazuje go: manifest któregokolwiek zachowanego wydania (także `.current-release` i
+`.previous-release`), `services.env` obok manifestu, plik stanu `.current-*-image` / `.previous-*-image` albo dowolny kontener (też zatrzymany).
+Zostają też tagi `current` (ręczny zapas z `docker-compose.yml`) i `test` (stos testowy). Skrypt nie dotyka innych
+repozytoriów obrazów ani wolumenów i nie używa `rmi -f`. Osobno, jak dotąd, `docker image prune -f` usuwa obrazy
+bez tagu (z całego serwera).
+
+- Gdy trwa `release-build.sh` (blokada `.build.lock`), obrazy zostają do następnego wydania: budowa ładuje obrazy,
+  zanim zapisze manifest.
+- Gdy nie da się odczytać któregoś manifestu albo listy kontenerów, żaden obraz z tagiem nie jest usuwany, a wydanie
+  kończy się `OK (WITH WARNINGS) ... image cleanup`.
+- Sprzątanie działa tylko po udanym wydaniu. Gdy budowa odmawia z braku miejsca, to ona go nie zwolni.
 
 ### PR tylko z dokumentacją
 
@@ -328,7 +348,7 @@ po zbudowaniu obrazów (zmienne `TAG`, `SHA`; wynik w `logs/vmcheck-<run>.log`; 
 `RB_ALLOW_NOT_MAIN=1` pozwala zbudować commit spoza `main` (np. gałąź PR). RAM maszyny jest próbkowany co 2 s (szczyt w logu).
 Wydanie: `RD_MIN_FREE_GB=5`, `RD_BACKUP=full|dump`, `RD_DRAIN_ENCODER=1`, `HEALTH_TIMEOUT=150`, `KEEP_RELEASES=3`.
 `RELEASE_FOREGROUND=1` wyłącza przejście w tło. Testy: `node --test deploy/release/test/*.test.mjs` (pomocniki + zachowanie `release-deploy.sh` z udawanym `docker`:
-rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie `/run/release-build.*`, dowód wydania i ledger, od K06-P7 kotwica w R2 z udawanym `rclone`, odmowa `release-build.sh` bez raportu CI i wyjątek `RB_ALLOW_NO_CI`, `release-ledger.sh`, `release-install.sh`; testy bash działają tylko na Linuksie, na Windows są pomijane). `RB_WORK_ROOT` (domyślnie `/run`).
+rollback na zepsuty obraz, `.env`, ścieżki manifestu, sprzątanie obrazów wydań, sprzątanie `/run/release-build.*`, dowód wydania i ledger, od K06-P7 kotwica w R2 z udawanym `rclone`, odmowa `release-build.sh` bez raportu CI i wyjątek `RB_ALLOW_NO_CI`, `release-ledger.sh`, `release-install.sh`; testy bash działają tylko na Linuksie, na Windows są pomijane). `RB_WORK_ROOT` (domyślnie `/run`).
 Dowód: `RB_CI_REPORT` (raport lokalnego CI, **obowiązkowy** przy pełnej budowie; domyślnie `$RB_CI_DIR/<drzewo>.json`, `RB_CI_DIR=$RB_HOME/ci-reports`), `RB_CI_STRICT=1` (każda bramka PASS), wyjątek `RB_ALLOW_NO_CI=1` + `RB_NO_CI_REASON`, `RB_LEDGER` (domyślnie `$RB_HOME/ledger.jsonl`), kotwica: `RB_ANCHOR=1`, `RB_ANCHOR_REMOTE=R2:serwerek-backups/ledger-anchor`, `RB_ANCHOR_ENV=/etc/serwerek/backup.env`, `RB_ANCHOR_TIMEOUT=30`.
 
 ## Plan wdrożenia procesu (etapy z audytu)

@@ -233,6 +233,50 @@ deploy_panel() { # $1 panel image ref from the manifest ("" = the release has no
   return 1
 }
 
+# Image refs that must stay, one per line: the state files (running + rollback), every release manifest still on disk
+# (and the ones .current-release / .previous-release name), a services.env next to a manifest (encoder / collector /
+# panel a rollback to that release brings back), and the image of every container, stopped ones too.
+# Returns 1 when a list cannot be read: nothing is removed on a partial list.
+kept_images() {
+  local f manifests=()
+  for f in .current-image .previous-image .current-worker-image .previous-worker-image .current-collector-image \
+    .previous-collector-image .current-migrator-image .current-admin-image .previous-admin-image; do
+    cat "$f" 2>/dev/null || true; echo
+  done
+  for f in "$RB_HOME"/*/manifest.json "$(cat "$RB_HOME/.current-release" 2>/dev/null || true)" \
+    "$(cat "$RB_HOME/.previous-release" 2>/dev/null || true)"; do
+    [[ -f "$f" ]] && manifests+=("$f")
+  done
+  node -e 'for(const f of process.argv.slice(1))for(const i of Object.values(JSON.parse(require("fs").readFileSync(f)).images))console.log(i.ref)' \
+    "${manifests[@]}" 2>/dev/null || return 1
+  for f in "$RB_HOME"/*/services.env; do [[ ! -f "$f" ]] || sed -n 's/^[A-Z]*_IMAGE=//p' "$f" || return 1; done
+  docker ps -a --format '{{.Image}}' || return 1
+}
+# Remove release images that kept_images does not list. Only the five repositories a release builds; `current` (manual
+# fallback of docker-compose.yml) and `test` (test stack) always stay; never `rmi -f`, never volumes.
+# Skipped while release-build.sh runs: it loads its images before it writes the manifest that protects them.
+prune_release_images() {
+  local kept repo tags tag
+  exec 8>"$RB_HOME/.build.lock"
+  if ! flock -n 8; then
+    log "cleanup: a release build is running, images are left for the next release"
+  elif ! kept="$(kept_images)"; then
+    log "WARN: cleanup: cannot list the images in use (unreadable manifest or docker error), no image removed"
+    warnings+=("image cleanup")
+  else
+    for repo in polutek-app polutek-migrator polutek-worker polutek-collector polutek-admin; do
+      tags="$(docker images "$repo" --format '{{.Tag}}' 2>/dev/null || true)"
+      for tag in $tags; do
+        case "$tag" in current|test|'<none>') continue ;; esac
+        grep -qxF -- "$repo:$tag" <<<"$kept" && continue
+        if docker rmi "$repo:$tag" >/dev/null 2>&1; then log "cleanup: removed image $repo:$tag"
+        else log "cleanup: could not remove image $repo:$tag"; fi
+      done
+    done
+  fi
+  exec 8>&-
+}
+
 # ---------- --sync-env ----------
 if [[ "$arg1" == --sync-env ]]; then summary="sync-env"; write_env; exit 0; fi
 
@@ -380,20 +424,15 @@ write_env
 point_release "$manifest"
 ledger_note deploy "$manifest" "$APP_IMAGE"
 
-# 7. Cleanup: keep the last KEEP_RELEASES releases; never touch an image a state file points at.
-protected=" "
-for s in .current-image .previous-image .current-worker-image .previous-worker-image .current-collector-image \
-  .previous-collector-image .current-migrator-image .current-admin-image .previous-admin-image; do protected+="$(cat "$s" 2>/dev/null || true) "; done
+# 7. Cleanup: keep the last KEEP_RELEASES releases (+ the running and the previous one), then remove every release image
+#    that nothing kept refers to (also leftovers of failed builds, old deploy.sh tags, releases removed earlier).
 mapfile -t old < <(ls -1dt "$RB_HOME"/*/manifest.json 2>/dev/null | tail -n +$((KEEP_RELEASES + 1)))
 for m in "${old[@]}"; do
   [[ "$m" == "$manifest" || "$m" == "$(cat "$RB_HOME/.previous-release" 2>/dev/null)" ]] && continue
   t="$(release_of "$m" 2>/dev/null || true)"; [[ -n "$t" ]] || continue
-  for repo in polutek-app polutek-migrator polutek-worker polutek-collector polutek-admin; do
-    [[ "$protected" == *" $repo:$t "* ]] && continue
-    docker rmi "$repo:$t" >/dev/null 2>&1 || true
-  done
   rm -rf "$(dirname "$m")"; log "cleanup: removed release $t"
 done
+prune_release_images
 docker image prune -f >/dev/null 2>&1 || true
 find "$RB_HOME/logs" -type f -mtime +30 -delete 2>/dev/null || true
 

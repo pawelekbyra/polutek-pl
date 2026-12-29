@@ -32,6 +32,8 @@ case "$1" in
     exit 0 ;;
   build) echo "$*" >> "$F/builds"; exit 0 ;;
   images) grep "^$2:" "$F/images" | cut -d: -f2; exit 0 ;;   # docker images <repo> --format {{.Tag}}
+  rmi) grep -vxF -- "$2" "$F/images" > "$F/images.new"; mv "$F/images.new" "$F/images"; echo "$2" >> "$F/removed"; exit 0 ;;
+  ps) cat "$F/containers" 2>/dev/null; exit 0 ;;   # docker ps -a --format {{.Image}}
   compose)
     shift; a="$*"
     case "$a" in
@@ -81,8 +83,9 @@ function sandbox({ images = [], healthy = [], state = {}, running = '' } = {}) {
   return { dir, app, fake, bin, rbhome: path.join(dir, 'rbhome') };
 }
 
-function run(sb, args, { cwd = sb.dir, env = {} } = {}) {
-  const r = spawnSync('bash', [deployScript, ...args], {
+function run(sb, args, { cwd = sb.dir, env = {}, under = [] } = {}) {
+  const [cmd, ...argv] = [...under, 'bash', deployScript, ...args];
+  const r = spawnSync(cmd, argv, {
     cwd,
     encoding: 'utf8',
     env: {
@@ -896,5 +899,70 @@ test('web-only release: only the app is restarted, no migrations, encoder and co
     assert.equal(r.rd('.current-migrator-image'), 'mig:0');
     assert.match(r.rd('.env'), /^ENCODER_IMAGE=wrk:0$/m);
     assert.doesNotMatch(r.fk('compose-other'), /migrat|encoder|collector/);
+  } finally { done(sb); }
+});
+
+// ---------- image cleanup after a successful deploy ----------
+const RELEASE_REPOS = ['app', 'migrator', 'worker', 'collector', 'admin'].map((n) => `polutek-${n}`);
+// A release already on disk: only what the cleanup reads (tag + image refs), `age` seconds old.
+function oldRelease(sb, tag, age) {
+  const out = path.join(sb.rbhome, tag); mkdirSync(out, { recursive: true });
+  const file = path.join(out, 'manifest.json');
+  writeFileSync(file, JSON.stringify({ tag, images: Object.fromEntries(RELEASE_REPOS.map((r) => [r.slice(8), { ref: `${r}:${tag}` }])) }));
+  const when = new Date(Date.now() - age * 1000); utimesSync(file, when, when);
+  return file;
+}
+const every = (tag) => RELEASE_REPOS.map((r) => `${r}:${tag}`);
+const removed = (r) => r.fk('removed').split('\n').filter(Boolean).sort();
+function cleanupSandbox({ extra = [], state = {} } = {}) {
+  const images = ['polutek-app:new', 'polutek-app:run', 'mig:1', 'wrk:1', 'col:1', ...extra];
+  return sandbox({ images, healthy: ['polutek-app:new', 'polutek-app:run'], running: 'polutek-app:run',
+    state: { '.current-image': 'polutek-app:run', ...state } });
+}
+
+test('cleanup: removes release images nothing kept refers to, keeps releases, rollback targets and foreign images', { skip }, () => {
+  const foreign = ['odoo:17', 'other/polutek-app:orphan', 'polutek-tools:test', 'postgres:16'];
+  const fallback = ['polutek-app:current', 'polutek-app:test'];
+  const stateOnly = ['polutek-worker:noted', 'polutek-worker:enc', 'polutek-admin:panel', 'polutek-migrator:mprev'];
+  const sb = cleanupSandbox({
+    extra: [...every('kept'), ...every('prev'), ...every('gone'), ...every('orphan'), 'polutek-app:inuse', ...stateOnly, ...fallback, ...foreign],
+    state: { '.current-worker-image': 'polutek-worker:enc', '.current-admin-image': 'polutek-admin:panel', '.previous-migrator-image': 'polutek-migrator:mprev' },
+  });
+  try {
+    writeFileSync(path.join(sb.fake, 'containers'), 'polutek-app:inuse\n');
+    const kept = oldRelease(sb, 'kept', 10);
+    writeFileSync(path.join(path.dirname(kept), 'services.env'), 'ENCODER_IMAGE=polutek-worker:noted\n');
+    const prev = oldRelease(sb, 'prev', 1000);
+    oldRelease(sb, 'gone', 2000);
+    writeFileSync(path.join(sb.rbhome, '.current-release'), prev);   // becomes .previous-release by this deploy
+    const m = makeManifest(sb, 'new', 'polutek-app:new');
+    const r = run(sb, [m], { env: { KEEP_RELEASES: '2', RD_ADMIN: '0' } });
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(removed(r), [...every('gone'), ...every('orphan')].sort(), r.out);
+    assert.ok(!existsSync(path.join(sb.rbhome, 'gone')));
+    assert.ok(existsSync(prev), 'the previous release stays although it is beyond KEEP_RELEASES');
+  } finally { done(sb); }
+});
+
+test('cleanup: removes no image while a release build holds the build lock', { skip }, () => {
+  const sb = cleanupSandbox({ extra: every('loading') });
+  try {
+    const m = makeManifest(sb, 'new', 'polutek-app:new');
+    const r = run(sb, [m], { under: ['flock', path.join(sb.rbhome, '.build.lock')] });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /a release build is running, images are left/);
+    assert.deepEqual(removed(r), []);
+  } finally { done(sb); }
+});
+
+test('cleanup: an unreadable manifest means no image is removed, the release still succeeds with a warning', { skip }, () => {
+  const sb = cleanupSandbox({ extra: every('orphan') });
+  try {
+    writeFileSync(oldRelease(sb, 'broken', 10), '{');
+    const m = makeManifest(sb, 'new', 'polutek-app:new');
+    const r = run(sb, [m]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /OK \(WITH WARNINGS\).*image cleanup/);
+    assert.deepEqual(removed(r), []);
   } finally { done(sb); }
 });
