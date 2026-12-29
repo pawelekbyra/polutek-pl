@@ -62,3 +62,4 @@ export {
   buildReporterEmail,
 } from "./application/send-moderation-email";
 export type { ModerationEmailInput, ReporterEmailInput } from "./application/send-moderation-email";
+export * from "./application/send-withdrawal-confirmation-email";

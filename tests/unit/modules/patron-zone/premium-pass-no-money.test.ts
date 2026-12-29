@@ -32,6 +32,8 @@ const STRIPE_ALLOWED = new Set([
   "lib/modules/patron-zone/application/preview-payment-methods.use-case.ts", // throw-away probe intent: reads the method names, cancels it, stores nothing, grants nothing
   "app/components/premium-pass/PassCheckoutSheet.tsx", // getStripeBrowser(): Stripe.js only once the checkout is open
   "app/components/premium-pass/PassPaymentStep.tsx", // <Elements> around the tip gateway's own forms
+  "app/api/user/premium-pass/withdrawal/route.ts", // the 14-day withdrawal: the only money it moves is a refund to the buyer (payments module computes it)
+  "app/components/premium-pass/PassWithdrawal.tsx", // a type import of the withdrawal quote only
   "lib/modules/patron-zone/domain/payments-mode.ts", // pure env helpers (which key set), no Stripe SDK and no network
 ]);
 

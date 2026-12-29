@@ -7,6 +7,7 @@ import { getLocalizedHref } from "@/lib/i18n/routing";
 import { useLanguage } from "../LanguageContext";
 import { DemoRibbon } from "./DemoRibbon";
 import { PassReceipt } from "./PassSuccess";
+import { PassWithdrawal } from "./PassWithdrawal";
 import { passDate } from "./pass-copy";
 import type { PremiumPassStatus } from "./usePremiumPass";
 
@@ -34,6 +35,7 @@ export function PassAccountSection({ tx, status }: { tx: Tx; status: PremiumPass
           </a>
         </>
       )}
+      {pass.state !== "none" && pass.provider === "STRIPE" && <PassWithdrawal tx={tx} language={language} />}
     </div>
   );
 }

@@ -136,5 +136,17 @@
  "Accepted payment methods": "Métodos de pago aceptados",
  "Secure payment": "Pago seguro",
  "Test mode: no real payment": "Modo de prueba: sin pago real",
- "Premium access": "Acceso Premium"
+ "Premium access": "Acceso Premium",
+  "We received your withdrawal": "Hemos recibido tu desistimiento",
+  "Refund: {0}, within 14 days.": "Reembolso: {0}, en un plazo de 14 días.",
+  "We sent a confirmation to your e-mail.": "Te hemos enviado una confirmación por correo.",
+  "Withdraw from the contract": "Desistir del contrato",
+  "Withdraw from the contract?": "¿Desistir del contrato?",
+  "Paid": "Pagado",
+  "Days used: {0}": "Días usados: {0}",
+  "You get back": "Recuperas",
+  "The access from this payment ends at once. We return the money the same way within 14 days. No reason needed.": "El acceso de este pago termina de inmediato. Devolvemos el dinero por el mismo medio en 14 días. No hace falta dar motivos.",
+  "It did not work. Try again or write to support@polutek.com.": "No ha funcionado. Inténtalo de nuevo o escribe a support@polutek.com.",
+  "Confirm withdrawal": "Confirmar desistimiento",
+  "Keep my access": "Me quedo"
 }
