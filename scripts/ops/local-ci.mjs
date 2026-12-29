@@ -170,6 +170,8 @@ const skip = (reason, skipKind = 'mode') => ({ status: STATUS.SKIP, reason, skip
 // CI-only steps: installs, the job-summary report and the on-demand stack tests (need next dev/ffmpeg/Chromium).
 const LOCAL_ONLY_CI_RUNS = [
   'npm ci',
+  // bash tests of the release/server scripts: they need Linux (flock), so only GitHub runs them.
+  'node --test --test-concurrency=1 deploy/release/test/*.test.mjs deploy/serwerek/test/*.test.mjs',
   'sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg',
   'npx playwright install --with-deps chromium',
   'node scripts/ops/ci-test-summary.mjs vitest-unit.json "unit (vitest)"',

@@ -97,11 +97,12 @@ describe('UnsubscribedEmailConsentPrompt', () => {
       json: async () => ({ isSubscribed: true }),
     });
 
-    const { container } = render(<UnsubscribedEmailConsentPrompt />);
+    render(<UnsubscribedEmailConsentPrompt />);
 
-    await waitFor(() => {
-      expect(container.firstChild).toBeNull();
-    });
+    // The dialog is closed before the status arrives too: wait for the answer to be applied, then look.
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByText('CZY CHCESZ SUBSKRYBOWAĆ?')).toBeNull();
   });
 
   it('renders nothing for a returning user (not a fresh registration)', async () => {

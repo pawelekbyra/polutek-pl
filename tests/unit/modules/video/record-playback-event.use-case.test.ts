@@ -201,19 +201,28 @@ describe('recordPlaybackEventUseCase', () => {
   });
 
   it('does not count admin preview sessions', async () => {
-    const { ctx, createVideoView, updateVideo } = createDb(createSession({ isAdminPreview: true }));
+    // Evidence that would count for anybody else: only the preview flag keeps this view out.
+    const { ctx, createVideoView, updateVideo } = createDb(createSession({
+      isAdminPreview: true,
+      firstPlayAt: new Date(Date.now() - 15000),
+      maxProgressMs: 10000,
+      durationMs: 60000,
+    }));
 
     const result = await recordPlaybackEventUseCase({
       videoId: 'v1',
       type: 'WATCHED_10_SECONDS',
       sessionId: 's1',
+      positionMs: 10000,
+      durationMs: 60000,
       ipHash: 'ip1',
       uaHash: 'ua1',
       fingerprint: 'f1',
     }, ctx);
 
     expect(result.ok).toBe(true);
-    expect(ctx.db.writeTransaction).not.toHaveBeenCalled();
+    if (!result.ok) throw result.error;
+    expect(result.data.viewCounted).toBe(false);
     expect(createVideoView).not.toHaveBeenCalled();
     expect(updateVideo).not.toHaveBeenCalled();
   });

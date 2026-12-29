@@ -280,6 +280,11 @@ Każde uruchomienie zapisuje koszt w logu i w `/opt/serwerek/releases/costs.log`
   `--rollback` bez argumentu wraca tam, skąd przyszedł. Gdy obraz po rollbacku nie ma manifestu (zbudował go stary
   `deploy.sh`), `.current-release` jest usuwany (nie wskazuje wydania, które już nie działa), a `.previous-release` to
   wydanie, które właśnie zeszło. Nieudany rollback wskaźników nie rusza.
+- **Po awaryjnym `deploy.sh`** (`.current-release` nie zgadza się z `.current-image`) `--rollback` bez argumentu bierze
+  obraz z `.previous-image`, czyli ten sprzed `deploy.sh`.
+- **Encoder, kolektor i panel:** manifest pełnego wydania podaje ich obrazy. Wydanie „tylko strona” ich nie ma, więc
+  wracają te, które z nim działały (`services.env` obok manifestu, zapisywany, gdy wydanie przestaje działać; bez tego
+  pliku obrazy sprzed bieżącego wydania, a gdy bieżące też jest „tylko strona”, zostają obecne).
 - **Rollback nigdy nie zostawia strony na zepsutym obrazie.** Gdy obraz, do którego wracasz, nie przejdzie health,
   skrypt od razu uruchamia ostatni zdrowy obraz z plików stanu (to, co działało przed komendą, potem `.current-image`,
   `.previous-image`), znowu sprawdza health i kończy kodem 1 z opisem (`app is back on ... (healthy)`); pliki stanu się

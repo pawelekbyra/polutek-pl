@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const hoisted = vi.hoisted(() => ({ queryRaw: vi.fn(), findMany: vi.fn() }));
+const hoisted = vi.hoisted(() => ({ queryRaw: vi.fn(), findMany: vi.fn(), setConfig: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => {
   const prisma = {
@@ -10,7 +10,9 @@ vi.mock("@/lib/prisma", () => {
     $transaction: async (fn: (tx: unknown) => unknown) =>
       fn({
         $queryRaw: (strings: TemplateStringsArray | { sql?: string }, ...rest: unknown[]) =>
-          Array.isArray(strings) && String(strings[0]).includes("set_config") ? Promise.resolve([]) : (hoisted.queryRaw as (...a: unknown[]) => unknown)(strings, ...rest),
+          Array.isArray(strings) && String(strings[0]).includes("set_config")
+            ? Promise.resolve(hoisted.setConfig(String(strings[0]), ...rest))
+            : (hoisted.queryRaw as (...a: unknown[]) => unknown)(strings, ...rest),
       }),
   };
   return { prisma };
@@ -153,14 +155,12 @@ describe("searchPublicVideos", () => {
   });
 
   it("runs the ranking statements under a PostgreSQL statement_timeout (W01)", async () => {
-    const { prisma } = await import("@/lib/prisma");
-    const spy = vi.spyOn(prisma as unknown as { $transaction: (fn: (tx: unknown) => unknown) => unknown }, "$transaction");
+    hoisted.setConfig.mockClear();
     hoisted.queryRaw.mockResolvedValue([]);
     hoisted.findMany.mockResolvedValue([]);
     await searchPublicVideos(parse({ q: "kot" }), guest, NOW);
-    expect(spy).toHaveBeenCalled();
+    expect(hoisted.setConfig).toHaveBeenCalledWith(expect.stringContaining("statement_timeout"), "4000");
     expect(SEARCH_STATEMENT_TIMEOUT_MS).toBe(4000);
-    spy.mockRestore();
   });
 
   it("ends the list when the last page is short", async () => {

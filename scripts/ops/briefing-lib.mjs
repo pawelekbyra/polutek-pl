@@ -854,6 +854,8 @@ export function buildReport(inputs) {
       sections.push(s);
     }
   }
+  // Without the server nothing below was checked there: say so among the decisions, not only inside the sections.
+  if (inputs.remote == null) decisions.push(decision('WAŻNE', 'System', `Serwer NIE został sprawdzony (${inputs.remoteReason ?? 'brak danych z serwera'}).`));
   const readOnly = dbPart(inputs, 'meta');
   return {
     generatedAt: inputs.now.toISOString(),
@@ -896,7 +898,8 @@ export function renderMarkdown(report, { section = null } = {}) {
   if (!section || section === 'decyzje') {
     out.push(`## Wymaga Twojej decyzji (${report.decisions.length})`);
     out.push('');
-    if (!report.decisions.length) out.push('- nic pilnego');
+    const unchecked = report.sections.reduce((n, s) => n + s.unavailable.length, 0);
+    if (!report.decisions.length) out.push(unchecked ? `- nic pilnego w tym, co sprawdzono; NIE sprawdzono ${unchecked} źródeł (patrz „niedostępne”)` : '- nic pilnego');
     report.decisions.forEach((x, i) => out.push(`${i + 1}. **${x.level}** · ${x.area}: ${x.text}`));
     out.push('');
   }

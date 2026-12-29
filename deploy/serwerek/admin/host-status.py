@@ -20,6 +20,8 @@ BACKUP_DIR = os.environ.get("BACKUP_DIR", "/opt/serwerek/backups")
 BACKUP_LOG = os.environ.get("BACKUP_LOG", "/var/log/serwerek/backup.log")
 HEALTH_LOG = os.environ.get("HEALTH_LOG", "/var/log/serwerek/health.log")
 TIMER_PREFIX = "polutek-cron-"
+# Same default as scripts/serwerek/backup.sh: the databases every nightly run has to dump.
+REQUIRED_DBS = os.environ.get("BACKUP_REQUIRED_DBS", "polutek-db-1 pp-support-db-1").split()
 
 
 def run(args, timeout=20):
@@ -111,12 +113,17 @@ def timers():
 def backups():
     files = [f for f in glob.glob(os.path.join(BACKUP_DIR, "*")) if os.path.isfile(f) and not f.endswith(".md")]
     dumps = [f for f in files if "pre-deploy" not in os.path.basename(f)]
-    if not dumps:
-        return {"latestAt": None, "latestBytes": None, "count": 0, "offsite": None}
-    newest = max(dumps, key=os.path.getmtime)
+    # "Last copy" means the database dumps themselves (backup.sh removes a failed one), never the manifest or the
+    # configs written after a failure. The date is that of the database that is furthest behind, the size the app's.
+    newest = []
+    for db in REQUIRED_DBS:
+        of_db = [f for f in dumps if os.path.basename(f).startswith(f"pg-{db}-") and f.endswith(".sql.gz")]
+        newest.append(max(of_db, key=os.path.getmtime) if of_db else None)
+    if not newest or None in newest:
+        return {"latestAt": None, "latestBytes": None, "count": len(dumps), "offsite": None}
     return {
-        "latestAt": iso(int(os.path.getmtime(newest))),
-        "latestBytes": os.path.getsize(newest),
+        "latestAt": iso(int(min(os.path.getmtime(f) for f in newest))),
+        "latestBytes": os.path.getsize(newest[0]),
         "count": len(dumps),
         "offsite": "R2 serwerek-backups (backup.sh, 14 dni)",
     }

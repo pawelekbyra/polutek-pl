@@ -295,8 +295,12 @@ describe("processEncodeJob", () => {
     expect(await outcomePromise).toBe("retry");
     expect(started).toBe(3); // the remaining output files were never assigned after the first error
     const cleanup = h.events.lastIndexOf("deletePrefix");
-    expect(cleanup).toBeGreaterThan(h.events.indexOf("put-error:"));
-    expect(cleanup).toBeGreaterThan(h.events.lastIndexOf("put:"));
+    const failedPut = h.events.findIndex((e) => e.startsWith("put-error:"));
+    const lastPut = h.events.map((e) => e.startsWith("put:")).lastIndexOf(true);
+    expect(failedPut).toBeGreaterThanOrEqual(0);
+    expect(lastPut).toBeGreaterThanOrEqual(0);
+    expect(cleanup).toBeGreaterThan(failedPut);
+    expect(cleanup).toBeGreaterThan(lastPut);
   });
 
   it("stops ffmpeg and cleans R2 when the admin cancels", async () => {

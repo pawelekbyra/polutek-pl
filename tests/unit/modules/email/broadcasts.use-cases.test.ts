@@ -23,7 +23,8 @@ function makeDb(users: User[], options: { suppressed?: string[]; existingByKey?:
     user: {
       findMany: vi.fn(async ({ where }: any) =>
         users
-          .filter((u) => !u.isDeleted && u.subscribed && (!where.id || where.id.in.includes(u.id)))
+          // The fake applies the subscription filter only when the query asks for it, so dropping it fails the test.
+          .filter((u) => !u.isDeleted && (!where.subscriptions || u.subscribed) && (!where.id || where.id.in.includes(u.id)))
           .map(({ id, email, name, language }) => ({ id, email, name, language }))),
       findUnique: vi.fn(async ({ where }: any) => users.find((u) => u.id === where.id) ?? null),
     },

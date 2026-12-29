@@ -9,11 +9,20 @@ const FORBIDDEN_IMPORTS = [
   'next/navigation',
   'next/cache',
   'NextResponse',
-  'app/',
   // The identity library is wired only in lib/auth (CLAUDE.md 4.12), never inside a module.
   'better-auth',
-  'lib/api/',
 ];
+
+// Modules must not reach up into the site (app/) or the HTTP layer (lib/api/), statically or dynamically.
+const UPWARD_IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)['"](?:@\/|(?:\.\.\/)+)((?:app|lib\/api)\/[^'"]+)['"]/g;
+// Type-only DTOs of the public pages, used as return types by the public reads.
+const UPWARD_ALLOWED_EVERYWHERE = new Set(['app/types/video']);
+// Existing exceptions (2026-12); do not add new ones.
+const UPWARD_ALLOWLIST: Record<string, string> = {
+  'lib/modules/audit/application/resolve-admin-audit-context.ts': 'lib/api/auth',
+  'lib/modules/video/infrastructure/video-content.service.ts': 'lib/api/auth',
+  'lib/modules/health/application/check-health.use-case.ts': 'lib/api/health-token',
+};
 
 const PREMIERE_HELPER_REASON =
   'Pure, dependency-free isUpcomingPremiere() helper (CLAUDE.md "Premieres"); the video barrel pulls media/channel code (circular deps) and several tests mock the whole @/lib/modules/video barrel, which would silently drop the premiere gate.';
@@ -96,6 +105,13 @@ function checkModules() {
         console.error(`❌ Violation: Forbidden import '${forbidden}' in ${relativePath}`);
         violations++;
       }
+    }
+
+    for (const match of content.matchAll(UPWARD_IMPORT)) {
+      const target = match[1];
+      if (UPWARD_ALLOWED_EVERYWHERE.has(target) || UPWARD_ALLOWLIST[relativePath] === target) continue;
+      console.error(`❌ Violation: Forbidden import '@/${target}' in ${relativePath}`);
+      violations++;
     }
 
     if (content.includes('NextResponse')) {

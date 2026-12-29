@@ -23,6 +23,8 @@ while awk -v r="$rate" -v m="$MAX" 'BEGIN{exit !(r<=m)}'; do
   [ -f "$OUT/ABORT" ] && { echo "ABORT file present: $(tail -1 "$OUT/ABORT")"; exit 4; }
   for try in 1 2 3 4 5 6 7 8; do "$DIR/preflight.sh"; pf=$?; [ "$pf" = 2 ] || break; sleep 15; done
   [ "$pf" = 0 ] || exit 3
+  # Never load the server without the fuses.
+  { pgrep -f "guard\.sh" >/dev/null && [ ! -f "$OUT/STOP" ]; } || { echo "guard.sh is not running (see README): not starting"; exit 3; }
   started="$(date -u +%FT%TZ)"
   name="${LABEL}-r${rate}"
   echo "== $name  ($started, ${STEP}s)"

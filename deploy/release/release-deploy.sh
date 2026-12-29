@@ -24,6 +24,10 @@
 # Release pointers: $RB_HOME/.current-release / .previous-release name the manifests of the running / previous release.
 #   --rollback moves them too: to the manifest it rolled back to, or, when no manifest is given and none matches the image
 #   (image from the old deploy.sh), .current-release is removed. A second `--rollback` then goes back where it came from.
+#   When the old deploy.sh ran since (.current-release no longer matches .current-image), the target is .previous-image.
+# Services on rollback: a full manifest names its encoder / collector / panel. A web-only manifest names none, so the ones
+#   that ran with it are used (services.env next to the manifest, written when a release stops running; without that file:
+#   the images from before the release that is running now, or the current ones when that release is web-only too).
 # Release proof (K06-P5): before anything changes (also with --check) the manifest must be recorded in the append-only
 #   ledger $RB_HOME/ledger.jsonl (lib/ledger.mjs: whole hash chain intact, same manifest sha256, tag, commit, image IDs).
 #   A successful deploy and every rollback add a line (best effort: a ledger problem never blocks a rollback).
@@ -175,16 +179,49 @@ recover_app() { # $1 failed image, $2 image that ran before
   done
   return 1
 }
+# Image ref of kind $2 (app|worker|collector|admin) in manifest $1; prints nothing when there is none.
+image_ref_of() { node -e 'try{process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1])).images?.[process.argv[2]]?.ref||"")}catch{}' "$1" "$2" 2>/dev/null || true; }
 # Manifest (under $RB_HOME) of the release whose app image is $1; prints nothing when there is none (an image built
 # by the old deploy.sh has no manifest).
 manifest_for_image() {
   local m
   for m in "$RB_HOME"/*/manifest.json; do
     [[ -f "$m" ]] || continue
-    [[ "$(node -e 'try{process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1])).images?.app?.ref||"")}catch{}' "$m" 2>/dev/null)" == "$1" ]]       && { printf '%s' "$m"; return 0; }
+    [[ "$(image_ref_of "$m" app)" == "$1" ]] && { printf '%s' "$m"; return 0; }
   done
   return 0
 }
+# Manifest of the release that runs now: .current-release, but only while its app image is the one in .current-image (the
+# old deploy.sh changes images without moving the pointer). Prints nothing otherwise.
+running_release() {
+  local m; m="$(cat "$RB_HOME/.current-release" 2>/dev/null || true)"
+  [[ -n "$m" && -f "$m" && "$(image_ref_of "$m" app)" == "$(cat .current-image 2>/dev/null || true)" ]] && printf '%s' "$m"
+  return 0
+}
+# Before the running release is replaced: note next to its manifest which encoder / collector / panel ran with it.
+save_services() {
+  local m kind var v out=""
+  m="$(running_release)"; [[ -n "$m" ]] || return 0
+  for kind in worker:ENCODER_IMAGE collector:COLLECTOR_IMAGE admin:ADMIN_IMAGE; do
+    var="${kind#*:}"; v="$(cat ".current-${kind%:*}-image" 2>/dev/null || true)"
+    [[ -z "$v" ]] || out+="$var=$v"$'\n'
+  done
+  printf '%s' "$out" > "$(dirname "$m")/services.env" || log "WARN: services of the running release not recorded"
+  return 0
+}
+# Image of service $2 (worker|collector|admin, env name $3) for a rollback whose manifest does not name it.
+# $1 = target manifest when it is web-only ("" otherwise), $4 = manifest of the running release ("" = unknown).
+rollback_service() {
+  local web_target="$1" kind="$2" var="$3" running="$4" v="" cur
+  cur="$(cat ".current-$kind-image" 2>/dev/null || true)"
+  [[ -z "$web_target" ]] || v="$(sed -n "s/^$var=//p" "$(dirname "$web_target")/services.env" 2>/dev/null | tail -n 1)"
+  if [[ -n "$v" ]]; then :
+  elif [[ -n "$running" && "$(manifest_mode "$running")" == web ]]; then v="$cur"   # a web release changed no service
+  elif [[ -n "$running" && "$cur" != "$(image_ref_of "$running" "$kind")" ]]; then v="$cur"   # it never brought its own up
+  else v="$(cat ".previous-$kind-image" 2>/dev/null || true)"; fi
+  printf '%s' "$v"
+}
+
 # Point .current-release at manifest $1 ("" = the running image has no manifest: remove the pointer instead of leaving
 # it on a release that no longer runs). The release that ran before becomes .previous-release.
 point_release() {
@@ -238,12 +275,13 @@ if [[ "$arg1" == --sync-env ]]; then summary="sync-env"; write_env; exit 0; fi
 
 # ---------- --rollback ----------
 if [[ "$arg1" == --rollback ]]; then
+  running="$(running_release)"
   target="${arg2:-$(cat "$RB_HOME/.previous-release" 2>/dev/null || true)}"
-  # A web-only release never touched encoder / collector: rolling back from or to one leaves them alone.
-  web_rollback=0
-  for m in "$target" "$(cat "$RB_HOME/.current-release" 2>/dev/null || true)"; do
-    [[ -n "$m" && "$(manifest_mode "$m")" == web ]] && web_rollback=1
-  done
+  # The old deploy.sh ran since (or the running image has no manifest): .previous-release is one step too old.
+  if [[ -z "$arg2" && -z "$running" && -n "$target" ]]; then
+    prev_img="$(cat .previous-image 2>/dev/null || true)"
+    [[ -z "$prev_img" ]] || target="$(manifest_for_image "$prev_img")"
+  fi
   if [[ -n "$target" && -f "$target" ]]; then
     eval "$(node "$RELEASE_LIB/manifest.mjs" env --manifest "$target" 2>/dev/null || true)"
     # A changed or missing manifest never blocks a rollback: fall back to the refs it names / to the state files.
@@ -253,14 +291,20 @@ if [[ "$arg1" == --rollback ]]; then
     fi
   fi
   APP_IMAGE="${APP_IMAGE:-$(cat .previous-image 2>/dev/null || true)}"
-  if (( web_rollback )); then ENCODER_IMAGE="${ENCODER_IMAGE:-$(cat .current-worker-image 2>/dev/null || true)}"; COLLECTOR_IMAGE="${COLLECTOR_IMAGE:-$(cat .current-collector-image 2>/dev/null || true)}"; fi
-  ENCODER_IMAGE="${ENCODER_IMAGE:-$(cat .previous-worker-image 2>/dev/null || true)}"
-  COLLECTOR_IMAGE="${COLLECTOR_IMAGE:-$(cat .previous-collector-image 2>/dev/null || true)}"
+  web_target=""
+  [[ -n "$target" && -f "$target" && "$(manifest_mode "$target")" == web ]] && web_target="$target"
+  [[ -n "${ENCODER_IMAGE:-}" ]] || ENCODER_IMAGE="$(rollback_service "$web_target" worker ENCODER_IMAGE "$running")"
+  [[ -n "${COLLECTOR_IMAGE:-}" ]] || COLLECTOR_IMAGE="$(rollback_service "$web_target" collector COLLECTOR_IMAGE "$running")"
+  # Panel: without services.env and without a known running release there is nothing to go by, so it stays as it is.
+  if [[ -n "$web_target" ]] && { [[ -n "$running" ]] || grep -q '^ADMIN_IMAGE=' "$(dirname "$web_target")/services.env" 2>/dev/null; }; then
+    ADMIN_IMAGE="$(rollback_service "$web_target" admin ADMIN_IMAGE "$running")"
+  fi
   [[ -n "$APP_IMAGE" ]] || die "nothing to roll back to (no previous release, no .previous-image)"
   docker image inspect "$APP_IMAGE" >/dev/null 2>&1 || die "image $APP_IMAGE is not on this server; emergency path: ./deploy.sh <tag> (builds here)"
   summary="rollback to $APP_IMAGE"
   running_before="$(cat .current-image 2>/dev/null || true)"
   log "ROLLBACK (code only, never the schema) to $APP_IMAGE (running now: ${running_before:-none})"
+  save_services
   touched=1
   if ! { start_app "$APP_IMAGE" && wait_healthy "$APP_IMAGE"; }; then
     docker compose logs --tail 40 app >&2 || true
@@ -319,7 +363,9 @@ log "release $summary verified; running now: ${prev_image:-none}"
 # Fast release path (deploy/release/lib/ci-github.mjs): the "no payments / access / data / encoder paths" rule was checked on the
 # diff base..release. It only means something when base is what runs in production right now, so refuse otherwise.
 ci_base="$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const l=m.gates&&m.gates.local_ci;process.stdout.write(l&&l.source==="github-actions"?String(l.base||"?"):"")' "$manifest")"
-if [[ -n "$ci_base" && "${prev_image:-}" != *":${ci_base:0:8}-"* ]]; then
+# Image tags: release-build.sh "<sha8>-b<time>", the old deploy.sh "<sha>" (7-40 characters): the revision part must match.
+prev_rev="${prev_image##*:}"; prev_rev="${prev_rev%%-b*}"
+if [[ -n "$ci_base" && ! ( "$prev_rev" =~ ^[0-9a-f]{8,40}$ && "$ci_base" == "$prev_rev"* ) ]]; then
   die "CI verdict is from GitHub Actions for the diff ${ci_base:0:12}..${RELEASE_REVISION:0:12}, but production runs ${prev_image:-nothing}; rebuild with a report made against the running revision. Nothing changed. Docs: RELEASE-PROCESS.md, Szybka sciezka"
 fi
 
@@ -358,6 +404,7 @@ fi
 
 # 6. App, health, automatic rollback (always allowed).
 log "starting app on $APP_IMAGE"
+save_services
 touched=1
 if ! { start_app "$APP_IMAGE" && wait_healthy "$APP_IMAGE"; }; then
   docker compose logs --tail 40 app >&2 || true

@@ -231,13 +231,14 @@ describe('attemptPublishAfterAssetReady is readiness-driven', () => {
     const videoId = 'video-not-ready';
     mockPrisma.video.findUnique.mockResolvedValue({
       id: videoId,
+      creatorId: 'main-channel-id',
       status: 'DRAFT',
       publishAfterAssetReady: true,
       publishAfterAssetReadyCompletedAt: null,
     });
     mockPrisma.video.findFirst.mockResolvedValue(noRouteVideo); // nothing playable yet
 
-    await attemptPublishAfterAssetReady(videoId, mockCtx);
+    await expect(attemptPublishAfterAssetReady(videoId, mockCtx)).resolves.toBe('waiting');
 
     expect(publishAdminVideo).not.toHaveBeenCalled();
   });

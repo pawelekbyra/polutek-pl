@@ -53,6 +53,9 @@ async function loadConversation(id) {
   const list = msgs.status === 200 ? (msgs.body?.payload ?? []) : [];
   const incoming = list.filter((m) => m.message_type === 0 && !m.private);
   const notes = list.filter((m) => m.private);
+  // The last message actually sent to the customer: after "result unknown" it answers "did my reply go out?".
+  const sent = list.filter((m) => m.message_type === 1 && !m.private);
+  const lastSent = sent[sent.length - 1];
   const c = conv.body ?? {};
   const sender = c.meta?.sender ?? {};
   return {
@@ -62,6 +65,8 @@ async function loadConversation(id) {
     senderName: cut(sender.name ?? null, 120),
     senderEmail: sender.email ?? null,
     subject: cut(c.additional_attributes?.mail_subject ?? null, 300),
+    lastOutgoing: lastSent ? cut(String(lastSent.content ?? ''), 3000) : null,
+    lastOutgoingAt: lastSent?.created_at ? new Date(lastSent.created_at * 1000).toISOString() : null,
     lastIncoming: incoming.length ? cut(String(incoming[incoming.length - 1].content ?? ''), 3000) : null,
     messagesCount: list.length,
     privateNotesCount: notes.length,

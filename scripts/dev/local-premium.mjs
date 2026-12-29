@@ -136,6 +136,16 @@ async function main() {
   }
   // Explicit env for every child: .env.local wins over anything exported in the shell.
   const env = { ...process.env, ...fileEnv, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1" };
+  // Migrations connect through DATABASE_URL_UNPOOLED (prisma/schema.prisma): an old .env.local without it must not leave
+  // the one exported in the shell (possibly production) in place.
+  env.DATABASE_URL_UNPOOLED = fileEnv.DATABASE_URL_UNPOOLED || fileEnv.DATABASE_URL;
+  let unpooledHost = "";
+  try {
+    unpooledHost = new URL(env.DATABASE_URL_UNPOOLED).hostname;
+  } catch {
+    /* handled below */
+  }
+  if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(unpooledHost)) fail("DATABASE_URL_UNPOOLED in .env.local must point at localhost/127.0.0.1. Refusing to continue.");
   const port = Number(env.PORT || 3000);
 
   let stopping = false;

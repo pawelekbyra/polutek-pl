@@ -27,6 +27,8 @@
 set -uo pipefail
 
 PR="${1:?brak numeru PR}"; BR="${2:?brak galezi}"; TAG="${3:?brak prefiksu tagu}"; MODE="${4:-}"
+# A typo in the flag must never fall through to the deploy.
+case "$MODE" in ''|--no-deploy) ;; *) echo "nieznana opcja: $MODE (dozwolone: --no-deploy)"; exit 2 ;; esac
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 MERGE_ARGS=()
@@ -105,9 +107,16 @@ elif [ -n "${SKIP_CI:-}" ]; then
   # SKIP_CI=1: no checks at all; the caller ran tests, typecheck and lint locally first.
   echo "CI: pominiete (SKIP_CI), sprawdzenia lokalne"
 else
-  sleep 40
-  id=$(gh run list --branch "$BR" --limit 1 --json databaseId --jq '.[0].databaseId')
-  [ -n "$id" ] || { echo "brak przebiegu CI dla $BR"; exit 2; }
+  # The run of exactly the PR head, never "the last run of the branch" (a delayed run would leave the older commit's green).
+  head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+  [ -n "$head" ] || { echo "nie odczytalem commita PR $PR"; exit 2; }
+  id=""
+  for _ in $(seq 1 30); do
+    id=$(gh run list --workflow CI --commit "$head" --limit 1 --json databaseId --jq '.[0].databaseId')
+    [ -n "$id" ] && break; sleep 10
+  done
+  [ -n "$id" ] || { echo "brak przebiegu CI dla commita $head"; exit 2; }
+  MERGE_ARGS=(--match-head-commit "$head")
   until [ "$(gh run view "$id" --json status --jq .status)" = "completed" ]; do sleep 20; done
   c=$(gh run view "$id" --json conclusion --jq .conclusion); echo "CI: $c"
   if [ "$c" != "success" ]; then
@@ -129,5 +138,6 @@ full="${TAG}\$(date +%m%d%H%M)"
 git archive origin/main | ssh serwerek "cd /opt/serwerek/apps/polutek && exec 9>.deploy.lock && { flock -n 9 || { echo 'deploy-busy: inny deploy trwa (.deploy.lock)'; exit 75; }; } && rm -rf src && mkdir src && tar -x -C src && (DEPLOY_LOCK_HELD=1 nohup ./deploy.sh ${full} > deploy-${TAG}.log 2>&1 < /dev/null &); sleep 1; echo deploy-started"
 rc=${PIPESTATUS[1]}
 [ "$rc" -eq 0 ] || { echo "deploy nie wystartowal (ssh/blokada, kod $rc); main jest scalony, wdroz pozniej"; exit 4; }
-ssh serwerek "until grep -qE 'OK: polutek-app|OK \(WITH WARNINGS\): polutek-app|FAILED|migration failed|\] ERROR: ' /opt/serwerek/apps/polutek/deploy-${TAG}.log; do sleep 10; done; grep -E '^\[deploy' /opt/serwerek/apps/polutek/deploy-${TAG}.log | tail -2"
+ssh serwerek "until grep -qE 'OK: polutek-app|OK \(WITH WARNINGS\): polutek-app|FAILED|migration failed|\] ERROR: ' /opt/serwerek/apps/polutek/deploy-${TAG}.log; do sleep 10; done; grep -E '^\[deploy' /opt/serwerek/apps/polutek/deploy-${TAG}.log | tail -2; grep -qE 'OK: polutek-app|OK \(WITH WARNINGS\): polutek-app' /opt/serwerek/apps/polutek/deploy-${TAG}.log" \
+  || { echo "deploy NIEUDANY (log: /opt/serwerek/apps/polutek/deploy-${TAG}.log)"; exit 5; }
 curl -s -o /dev/null -w "www %{http_code}\n" https://www.pawelperfect.com/en

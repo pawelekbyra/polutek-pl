@@ -21,14 +21,16 @@ describe('R7 Module Boundaries', () => {
     return results;
   };
 
+  const read = (file: string) => fs.readFileSync(file, 'utf-8').replace(/from "([^"]+)"/g, "from '$1'");
+
   it('Patron module should not import illegal modules', () => {
     const files = getAllFiles(patronDir);
     files.forEach(file => {
-      const content = fs.readFileSync(file, 'utf-8');
+      // Both quote styles count: the code uses double quotes.
+      const content = read(file);
       expect(content).not.toContain("from '@/lib/modules/payments'");
       expect(content).not.toContain("from '@/lib/modules/email'");
       expect(content).not.toContain("from 'stripe'");
-      expect(content).not.toContain("from \"stripe\"");
       expect(content).not.toContain("from 'next/server'");
       expect(content).not.toContain("from '@/lib/auth/react'");
     });
@@ -37,7 +39,8 @@ describe('R7 Module Boundaries', () => {
   it('Payments module should not import illegal modules', () => {
     const files = getAllFiles(paymentsDir);
     files.forEach(file => {
-      const content = fs.readFileSync(file, 'utf-8');
+      // Both quote styles count: the code uses double quotes.
+      const content = read(file);
       expect(content).not.toContain("from '@/lib/modules/patron'");
       expect(content).not.toContain("from '@/lib/modules/email'");
       expect(content).not.toContain("from '@/lib/modules/comments'");

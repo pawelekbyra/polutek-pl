@@ -75,7 +75,8 @@ set -euo pipefail
 # This script arrives on stdin: a command that reads stdin would swallow the rest of it and still exit 0.
 main() {
 cd /opt/serwerek/releases/tools
-out=$(deploy/release/release-build.sh "$SHA")
+# A failed build prints its reason here: under `set -e` the captured output would otherwise be lost.
+out=$(deploy/release/release-build.sh "$SHA") || { grep -v "gate:" <<<"$out" | tail -30; exit 1; }
 pid=$(sed -n 's/.*pid \([0-9]*\)).*/\1/p' <<<"$out")
 log=$(sed -n 's/.*log: \(.*\)$/\1/p' <<<"$out")
 while kill -0 "$pid" 2>/dev/null; do sleep 2; done
