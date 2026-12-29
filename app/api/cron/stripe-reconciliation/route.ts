@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from "@/lib/logger";
 import { PaymentStatus } from "@prisma/client";
 import { createAppContext } from "@/lib/modules/shared/app-context";
-import { reconcilePaymentWithStripe, reconcileRefundsWithStripe } from "@/lib/modules/payments";
+import { reconcilePaymentWithStripe, reconcileRefundsWithStripe, retryPurchaseConfirmations } from "@/lib/modules/payments";
 import { timingSafeEqual } from "crypto";
 import { premiumKeysConfigured, stripeSecretKeyFor } from "@/lib/payments/stripe-key-sets";
 
@@ -77,6 +77,15 @@ export async function GET(req: NextRequest) {
     refunds.errors = 1;
   }
 
-  logger.info(`[Cron:StripeReconciliation] ${recover ? 'recover' : 'routine'} run: ${JSON.stringify({ ...counts, refunds })}`);
-  return NextResponse.json({ scope: recover ? 'recover' : 'routine', ...counts, refunds });
+  // Purchase confirmations that failed earlier: no webhook comes back for them.
+  let confirmations = { checked: 0, sent: 0, errors: 0 };
+  try {
+    confirmations = { ...(await retryPurchaseConfirmations(ctx)), errors: 0 };
+  } catch (error) {
+    logger.error('[Cron:StripeReconciliation] confirmation retry failed', error);
+    confirmations.errors = 1;
+  }
+
+  logger.info(`[Cron:StripeReconciliation] ${recover ? 'recover' : 'routine'} run: ${JSON.stringify({ ...counts, refunds, confirmations })}`);
+  return NextResponse.json({ scope: recover ? 'recover' : 'routine', ...counts, refunds, confirmations });
 }

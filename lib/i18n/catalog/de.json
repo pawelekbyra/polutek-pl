@@ -1154,5 +1154,10 @@
   "Send tip": "Trinkgeld senden",
   "Check the tip amount.": "Prüfe den Trinkgeldbetrag.",
   "Tips will open when sales start.": "Trinkgeld startet mit dem Verkaufsstart.",
-  "Your account can't comment on this video.": "Dein Konto kann dieses Video nicht kommentieren."
+  "Your account can't comment on this video.": "Dein Konto kann dieses Video nicht kommentieren.",
+  "The checkout could not be opened. Refresh the page and try again.": "Die Kasse konnte nicht geöffnet werden. Lade die Seite neu und versuche es erneut.",
+  "The price has changed. Refresh the page to see the current one.": "Der Preis hat sich geändert. Lade die Seite neu, um den aktuellen zu sehen.",
+  "Open in your authenticator app": "In der Authenticator-App öffnen",
+  "Or type this key into the app:": "Oder gib diesen Schlüssel in der App ein:",
+  "Copy the key": "Schlüssel kopieren"
 }

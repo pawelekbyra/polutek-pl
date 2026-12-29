@@ -81,20 +81,13 @@ export function queueChangeEmailConfirmation(user: MailUser, newEmail: string, u
 }
 
 /**
- * After an e-mail change every other device is signed out, as after a password change. The session
- * kept is the one this browser gets: Better Auth sets it right after this hook, either the session
- * the browser already had (its cookie) or, without one, the session it has just created (the newest).
+ * After an e-mail change every other device is signed out, as after a password change. The only session
+ * kept is the one this browser already has (its cookie). Better Auth creates none on this path, so a link
+ * opened without a session signs every device out: any session kept then would be a random one.
  */
 async function revokeOtherSessionsAfterEmailChange(userId: string, request?: Request | null) {
   const cookieToken = request ? getSessionCookie(request, { cookiePrefix: SESSION_COOKIE_PREFIX })?.split(".")[0] : undefined;
-  const sessions = await prisma.session.findMany({
-    where: { userId },
-    select: { id: true, token: true },
-    orderBy: { createdAt: "desc" },
-  });
-  const keep = sessions.find((session) => session.token === cookieToken) ?? sessions[0];
-  if (!keep) return;
-  await prisma.session.deleteMany({ where: { userId, id: { not: keep.id } } });
+  await prisma.session.deleteMany({ where: { userId, ...(cookieToken ? { token: { not: cookieToken } } : {}) } });
 }
 
 /**

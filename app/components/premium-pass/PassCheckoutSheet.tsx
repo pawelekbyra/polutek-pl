@@ -283,6 +283,11 @@ export function PassCheckoutSheet({ open, onOpenChange, offer, initialProductId,
     setBusy(false);
     if (cancelledRef.current) return;
     if (outcome.kind === "ready") {
+      // The price list changed since this page was loaded: never charge another amount than the one on the button.
+      if (outcome.amountMinor !== undefined && outcome.amountMinor !== amountMinor) {
+        setNotice(tx("Cennik się zmienił. Odśwież stronę, aby zobaczyć aktualną cenę.", "The price has changed. Refresh the page to see the current one."));
+        return;
+      }
       const tiles = getTipMethodTiles(outcome.paymentMethodTypes, wallets, false);
       setStripeTypes({ key: typesKey, types: outcome.paymentMethodTypes });
       if (!tiles.includes(method)) {

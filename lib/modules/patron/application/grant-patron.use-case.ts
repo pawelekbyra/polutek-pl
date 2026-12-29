@@ -43,7 +43,6 @@ export async function grantPatron(
 
   const repo = new PatronRepository();
   const source = SOURCE_MAP[input.source];
-  let created = false;
 
   const work = async (currentTx: WriteTx) => {
     if (source === PatronGrantSource.ADMIN) {
@@ -99,8 +98,6 @@ export async function grantPatron(
       },
     }, currentTx);
 
-    created = true;
-
     const activeGrants = await repo.listActiveGrants(input.userId, currentTx);
 
     return success(buildPatronStatusDto({
@@ -112,12 +109,9 @@ export async function grantPatron(
 
   try {
     if (tx) return await work(tx);
-    const result = await ctx.db.writeTransaction(work);
-    // After the commit, never inside it: a failed INSERT inside a Postgres transaction aborts the
-    // whole transaction even when the error is caught. When the caller owns the transaction
-    // (fulfillPayment) it sends its own notification after its commit.
-    if (created) await sendSupportThanksNotification(input.userId);
-    return result;
+    // No "your tip arrived" notification here: this path is the manual marker of the admin panel. A real tip is
+    // thanked by fulfillPayment(), which owns the transaction, after its commit.
+    return await ctx.db.writeTransaction(work);
   } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           const target = (error.meta?.target as string[]) || [];

@@ -199,9 +199,9 @@ async function reuseAttempt(
   }
 
   // The browser loads Stripe.js with the key of the CURRENT set; an unpaid attempt created with the other set could
-  // not be paid from there. The client starts a fresh attempt (new requestId) instead of reusing it.
+  // not be paid from there. `terminal` makes the client start a fresh attempt (new requestId) instead of reusing it.
   if (existing.status === PaymentStatus.PENDING && paymentKeySet(existing.metadata) !== keySetForNewPayment(input.purpose)) {
-    return failure(new InvalidPaymentRequestError("This payment attempt was started with different payment keys. Start a new one."));
+    return success(terminal(existing));
   }
 
   // Paid, failed to start, canceled: the client starts a fresh attempt with a new requestId.
@@ -211,9 +211,16 @@ async function reuseAttempt(
 
   // The row exists but its intent isn't recorded yet: another request is creating it right now,
   // or that request crashed. The same idempotency key yields the same intent either way.
-  let intent = existing.stripeIntentId
-    ? await stripe.paymentIntents.retrieve(existing.stripeIntentId)
-    : await createIntentFor(existing, user, ctx);
+  let intent: Stripe.PaymentIntent;
+  try {
+    intent = existing.stripeIntentId
+      ? await stripe.paymentIntents.retrieve(existing.stripeIntentId)
+      : await createIntentFor(existing, user, ctx);
+  } catch (error) {
+    // The keys were replaced (test -> live) and this intent is unknown to the new ones: start a fresh attempt.
+    if ((error as { code?: string } | null)?.code === "resource_missing") return success(terminal(existing));
+    throw error;
+  }
 
   if (intent.status === "canceled" || intent.status === "succeeded") {
     // succeeded: the webhook/fast path records it; canceled: abandoned. Either way, not reusable.

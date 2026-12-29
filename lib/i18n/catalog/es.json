@@ -1154,5 +1154,10 @@
   "Send tip": "Enviar propina",
   "Check the tip amount.": "Revisa el importe de la propina.",
   "Tips will open when sales start.": "Las propinas se abrirán con el inicio de las ventas.",
-  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo."
+  "Your account can't comment on this video.": "Tu cuenta no puede comentar este vídeo.",
+  "The checkout could not be opened. Refresh the page and try again.": "No se pudo abrir la caja. Actualiza la página e inténtalo de nuevo.",
+  "The price has changed. Refresh the page to see the current one.": "El precio ha cambiado. Actualiza la página para ver el actual.",
+  "Open in your authenticator app": "Abrir en tu app de autenticación",
+  "Or type this key into the app:": "O escribe esta clave en la app:",
+  "Copy the key": "Copiar la clave"
 }

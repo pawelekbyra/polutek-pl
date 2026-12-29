@@ -7,7 +7,7 @@ import { isVatExempt } from "@/lib/config/vat";
 import { SELLER_NAME, sellerIdentityLine } from "@/lib/modules/patron-zone";
 import { paymentKeySet, secretKeyIsLive } from "@/lib/payments/stripe-key-sets";
 import { isPremiumPassPayment } from "../domain/payment.purpose";
-import { readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
+import { CONFIRMATION_MAX_ATTEMPTS, readConfirmationMarker, SqlPurchaseConfirmationStore, type PurchaseConfirmationStore } from "../infrastructure/purchase-confirmation.store";
 
 /** The seller named in the Premium terms: the single shared definition (SELLER_NAME, lib/legal/seller.ts).
  * A live re-export, not a copy: payments and patron-zone import each other, so a top-level const here could hit the TDZ. */
@@ -121,4 +121,36 @@ export async function ensurePurchaseConfirmation(
     logger.error(`[PurchaseConfirmation] unexpected error for payment ${input.paymentId}`, e);
     return { status: "failed", error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+const RETRY_BATCH_SIZE = 20;
+
+/**
+ * The retry of the reconciliation cron: a paid payment whose confirmation failed (or whose sender died mid-way) gets no
+ * further webhook, so somebody has to ask again. The pause and the attempt limit are enforced by the claim itself.
+ * Payments without any marker (from before the confirmation existed) are never picked up.
+ */
+export async function retryPurchaseConfirmations(ctx: AppContext, injected?: PurchaseConfirmationDeps): Promise<{ checked: number; sent: number }> {
+  const payments = await ctx.db.read.payment.findMany({
+    where: {
+      status: "SUCCEEDED",
+      AND: [
+        {
+          OR: [
+            { metadata: { path: ["purchaseConfirmation", "state"], equals: "failed" } },
+            { metadata: { path: ["purchaseConfirmation", "state"], equals: "sending" } },
+          ],
+        },
+        { metadata: { path: ["purchaseConfirmation", "attempts"], lt: CONFIRMATION_MAX_ATTEMPTS } },
+      ],
+    },
+    orderBy: { updatedAt: "asc" },
+    take: RETRY_BATCH_SIZE,
+    select: { id: true },
+  });
+  let sent = 0;
+  for (const payment of payments) {
+    if ((await ensurePurchaseConfirmation({ paymentId: payment.id }, ctx, injected)).status === "sent") sent++;
+  }
+  return { checked: payments.length, sent };
 }

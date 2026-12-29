@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
-  session: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+  session: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
 }));
 const mail = vi.hoisted(() => ({
   sendVerificationEmail: vi.fn().mockResolvedValue({}),
@@ -95,31 +95,21 @@ describe("auth e-mails", () => {
   });
 
   it("signs the other devices out after an e-mail change and keeps the session of this browser", async () => {
-    prisma.session.findMany.mockResolvedValueOnce([
-      { id: "s-newest", token: "tok-newest" },
-      { id: "s-this", token: "tok-this" },
-      { id: "s-other", token: "tok-other" },
-    ]);
     const request = new Request(emailLink({ email: "old@b.pl", updateTo: "new@b.pl", requestType: "change-email-verification" }), {
       headers: { cookie: "__Secure-pp.session_token=tok-this.signature; pp.session_token=tok-this.signature" },
     });
     await onEmailVerified({ id: "u1", email: "new@b.pl", language: "en" }, request);
-    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", id: { not: "s-this" } } });
+    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", token: { not: "tok-this" } } });
   });
 
-  it("keeps the session Better Auth has just created when the link is opened without a session", async () => {
-    prisma.session.findMany.mockResolvedValueOnce([
-      { id: "s-created-now", token: "tok-new" },
-      { id: "s-old", token: "tok-old" },
-    ]);
+  it("signs every device out when the link is opened without a session (none of them is this one)", async () => {
     const request = new Request(emailLink({ email: "old@b.pl", updateTo: "new@b.pl", requestType: "change-email-verification" }));
     await onEmailVerified({ id: "u1", email: "new@b.pl", language: "en" }, request);
-    expect(prisma.session.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1" }, orderBy: { createdAt: "desc" } }));
-    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", id: { not: "s-created-now" } } });
+    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
   });
 
   it("still notifies and audits when signing the other devices out fails", async () => {
-    prisma.session.findMany.mockRejectedValueOnce(new Error("db down"));
+    prisma.session.deleteMany.mockRejectedValueOnce(new Error("db down"));
     const request = new Request(emailLink({ email: "old@b.pl", updateTo: "new@b.pl", requestType: "change-email-verification" }));
     await onEmailVerified({ id: "u1", email: "new@b.pl", language: "en" }, request);
     await flush();

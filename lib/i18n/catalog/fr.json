@@ -1154,5 +1154,10 @@
   "Send tip": "Envoyer un pourboire",
   "Check the tip amount.": "Vérifie le montant du pourboire.",
   "Tips will open when sales start.": "Les pourboires ouvriront avec le lancement des ventes.",
-  "Your account can't comment on this video.": "Votre compte ne peut pas commenter cette vidéo."
+  "Your account can't comment on this video.": "Votre compte ne peut pas commenter cette vidéo.",
+  "The checkout could not be opened. Refresh the page and try again.": "Impossible d’ouvrir la caisse. Actualisez la page et réessayez.",
+  "The price has changed. Refresh the page to see the current one.": "Le prix a changé. Actualisez la page pour voir le prix actuel.",
+  "Open in your authenticator app": "Ouvrir dans votre application d’authentification",
+  "Or type this key into the app:": "Ou saisissez cette clé dans l’application :",
+  "Copy the key": "Copier la clé"
 }

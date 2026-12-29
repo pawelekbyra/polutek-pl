@@ -1154,5 +1154,10 @@
   "Send tip": "Enviar gorjeta",
   "Check the tip amount.": "Confira o valor da gorjeta.",
   "Tips will open when sales start.": "As gorjetas abrem com o início das vendas.",
-  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo."
+  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo.",
+  "The checkout could not be opened. Refresh the page and try again.": "Não foi possível abrir o pagamento. Atualize a página e tente novamente.",
+  "The price has changed. Refresh the page to see the current one.": "O preço mudou. Atualize a página para ver o atual.",
+  "Open in your authenticator app": "Abrir no seu app autenticador",
+  "Or type this key into the app:": "Ou digite esta chave no app:",
+  "Copy the key": "Copiar a chave"
 }

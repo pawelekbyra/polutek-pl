@@ -13,7 +13,7 @@ vi.mock('@/lib/observability', () => ({ recordAlert: (...args: unknown[]) => rec
 vi.mock('@/lib/modules/email', () => ({ sendPurchaseConfirmationEmail: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
-const { ensurePurchaseConfirmation } = await import('@/lib/modules/payments/application/send-purchase-confirmation.use-case');
+const { ensurePurchaseConfirmation, retryPurchaseConfirmations } = await import('@/lib/modules/payments/application/send-purchase-confirmation.use-case');
 const { CONFIRMATION_MAX_ATTEMPTS, CONFIRMATION_RETRY_AFTER_MS, CONFIRMATION_STALE_SENDING_MS, readConfirmationMarker } =
   await import('@/lib/modules/payments/infrastructure/purchase-confirmation.store');
 import type { ClaimResult, PurchaseConfirmationStore } from '@/lib/modules/payments/infrastructure/purchase-confirmation.store';
@@ -232,5 +232,17 @@ describe('ensurePurchaseConfirmation', () => {
     recordAuditEvent.mockRejectedValueOnce(new Error('audit down'));
     send.mockResolvedValue({ ok: false, error: 'x' });
     await expect(ensure(seed())).resolves.toMatchObject({ status: 'failed' });
+  });
+});
+
+describe('retryPurchaseConfirmations (reconciliation cron)', () => {
+  it('asks only for paid payments with a failed or unfinished send that still has attempts left', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const result = await retryPurchaseConfirmations({ db: { read: { payment: { findMany } } } } as never);
+    expect(result).toEqual({ checked: 0, sent: 0 });
+    const { where } = findMany.mock.calls[0]![0];
+    expect(where.status).toBe('SUCCEEDED');
+    expect(JSON.stringify(where.AND)).toContain('"equals":"failed"');
+    expect(JSON.stringify(where.AND)).toContain('"lt":5');
   });
 });

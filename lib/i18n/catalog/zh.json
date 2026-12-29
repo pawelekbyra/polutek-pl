@@ -1154,5 +1154,10 @@
   "Send tip": "发送小费",
   "Check the tip amount.": "请检查小费金额。",
   "Tips will open when sales start.": "小费功能将随销售启动一同开放。",
-  "Your account can't comment on this video.": "你的账号无法评论此视频。"
+  "Your account can't comment on this video.": "你的账号无法评论此视频。",
+  "The checkout could not be opened. Refresh the page and try again.": "无法打开收银台。请刷新页面后重试。",
+  "The price has changed. Refresh the page to see the current one.": "价格已变更。请刷新页面查看当前价格。",
+  "Open in your authenticator app": "在身份验证器应用中打开",
+  "Or type this key into the app:": "或在应用中输入此密钥：",
+  "Copy the key": "复制密钥"
 }
