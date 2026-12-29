@@ -56,7 +56,7 @@ Dźwięk w odtwarzaczu i przycisk logo: `../operations/PLAYER-SOUND.md`. Języki
 
 Decyzja właściciela: wyciszony autostart był zły (widz włączał głos i przewijał na początek). `app/components/player/PlayerScreens.tsx`, style `.pp-screen`/`.pp-act` w `app/globals.css`.
 
-- **Wejście na stronę:** okładka (miniatura, zapasowo pierwsza klatka) i biały przycisk „Oglądaj” w **prawym dolnym rogu**, bez paska kontrolek, bez adresu w rogu (znak wodny tylko w trakcie filmu) i bez trójkąta play (trójkąt jest w logo). Kliknięcie gdziekolwiek w obraz uruchamia film z dźwiękiem. Film przerwany: „Oglądaj dalej” (prawy dolny róg), „Od początku” (lewy dolny róg) i pasek postępu.
+- **Wejście na stronę:** okładka (miniatura, zapasowo pierwsza klatka) i biały przycisk „Oglądaj” w **prawym dolnym rogu**, bez paska kontrolek, bez adresu w rogu (znak wodny tylko w trakcie filmu) i bez trójkąta play (trójkąt jest w logo). Kliknięcie gdziekolwiek w obraz uruchamia film z dźwiękiem. Film przerwany: „Oglądaj dalej” i pasek postępu; bez osobnego „Od początku” (na start filmu wraca się paskiem odtwarzania). Przycisk startowy lekko pulsuje (nie przy ograniczonym ruchu).
 - **Film wybrany z listy** (`startWithSound`) rusza od razu, bez tego ekranu. Wstecz/Dalej i odmowa przeglądarki pokazują ekran.
 - **Po filmie:** przyciemniona okładka, „Jeszcze raz” i następny film (`channel/up-next.ts`: kolejka playlisty, inaczej lista widza bez premier; mur logowania lub Premium jak na liście).
 - Odtwarzacz osadzany (`autoPlay={false}`) nie ma tych ekranów. Dopóki ekran startowy stoi, postęp nie liczy wyświetlenia.

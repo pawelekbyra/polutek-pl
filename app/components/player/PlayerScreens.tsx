@@ -13,7 +13,7 @@ import { PremiumWallTile } from "../PremiumWallTile"; // patron zone
  * replace the control bar while they are up (`[data-pp-screen]` in globals.css).
  *
  *  - StartScreen: the page was opened, so nothing plays by itself. One press starts the film with sound. The button is a
- *    word in the bottom-left corner, not a second play triangle next to the one in the logo; the picture stays clear.
+ *    gently pulsing word in the bottom-right corner, not a second play triangle next to the one in the logo.
  *  - EndScreen: the film ended. Play it again, or go to the next one.
  */
 export type UpNextVideo = {
@@ -36,25 +36,17 @@ export function StartScreen({
   duration?: string | null;
   /** The place this viewer stopped at, null when there is nothing to resume. */
   resumeSeconds: number | null;
-  onStart: (options: { fromBeginning: boolean; keyboard: boolean }) => void;
+  onStart: (options: { keyboard: boolean }) => void;
 }) {
   const tx = useOptionalTx();
   const total = parseDurationText(duration);
   return (
     // A press anywhere on the picture starts the film; the button is what keyboards and screen readers use. The handler
     // is on the screen itself: an overlay drawn by the button shrinks with the site's pressed-button style.
-    <div className="pp-screen pp-screen--start" data-testid="player-start-screen" onClick={(event) => onStart({ fromBeginning: false, keyboard: fromKeyboard(event) })}>
+    <div className="pp-screen pp-screen--start" data-testid="player-start-screen" onClick={(event) => onStart({ keyboard: fromKeyboard(event) })}>
       <button type="button" className="pp-act">
         {resumeSeconds ? tx("Oglądaj dalej", "Continue watching") : tx("Oglądaj", "Watch")}
       </button>
-      {resumeSeconds ? (
-        <button type="button" className="pp-act pp-act--quiet" onClick={(event) => {
-          event.stopPropagation(); // not also the screen's "continue"
-          onStart({ fromBeginning: true, keyboard: fromKeyboard(event) });
-        }}>
-          {tx("Od początku", "From the start")}
-        </button>
-      ) : null}
       {resumeSeconds && total ? (
         <span className="pp-resume-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (resumeSeconds / total) * 100)}%` }} /></span>
       ) : null}

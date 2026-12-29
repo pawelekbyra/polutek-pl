@@ -220,15 +220,7 @@ export function useVideoProgress({ playerRef, videoId, signedIn, serverPositionS
     };
   }, [playerRef, saveNow, report]);
 
-  const startOver = useCallback(() => {
-    const player = playerRef.current;
-    // Also before the player is ready: the saved position must not be applied afterwards.
-    appliedRef.current = true;
-    if (player) player.currentTime = 0;
-    setNotice(null);
-  }, [playerRef]);
-
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { notice, resumeSeconds, applyStart, noteTime, saveNow, startOver, dismissNotice };
+  return { notice, resumeSeconds, applyStart, noteTime, saveNow, dismissNotice };
 }
