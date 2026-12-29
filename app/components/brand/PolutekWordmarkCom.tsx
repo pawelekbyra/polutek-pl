@@ -19,8 +19,8 @@ import {
 } from "./polutek-wordmark-com-paths";
 import { BADGE_PATH, PLAY_PATH } from "./polutek-wordmark-paths";
 
-/** The play button in front of the lettering (owner 2026-12-28): 146 units wide, 29 units of air after it. */
-const MARK_SPACE = 175;
+/** The play button in front of the lettering (owner 2026-12-28): 146 units wide, 20 units of air after it (owner 2026-12-29: closer). */
+const MARK_SPACE = 166;
 
 export default function PolutekWordmarkCom({
   className,
