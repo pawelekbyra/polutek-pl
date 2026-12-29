@@ -28,10 +28,10 @@ export type BrandLogoVariant = "wordmark-com" | "wordmark-blue-symbol" | "wordma
  * "przywróć łuki" -> "wordmark-blue-symbol-orbit".
  * Live since 2026-12-18: "wordmark-com" (owner: POLUTEK.COM instead of the sunglasses; `npm run logo -- glasses` brings the glasses back).
  * Before that "glasses" since 2026-11-03 (owner: "przywróć okularki"; the symbol work was dropped, the other variants are archived here).
- * Live again since 2026-12-30: "glasses" (owner: "same okularki"; `npm run logo -- wordmark-com` brings POLUTEK.COM back).
+ * Live since 2026-12-30: "wordmark-com" without the play button (the glasses were back for a moment the same day).
  * The browser tab icon is blank (app/layout.tsx); home-screen icons and the manifest stay the glasses.
  */
-export const BRAND_LOGO_VARIANT: BrandLogoVariant = "glasses";
+export const BRAND_LOGO_VARIANT: BrandLogoVariant = "wordmark-com";
 
 /**
  * The hand-written premiere note next to the logo in the top bar ("PREMIERA: 01.01.2027."; app/components/TopbarPremiere.tsx).
