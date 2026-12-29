@@ -99,6 +99,9 @@ describe('comment author badge and avatar', () => {
     const avatar = screen.getByRole('img', { name: 'Jurek' });
     expect(avatar.getAttribute('data-letter-avatar')).toBe('J');
     expect(avatar.querySelector('text')?.textContent).toBe('J');
+    // Round by itself: the role ring around comment avatars switches the parent's clipping off.
+    expect(avatar.querySelector('circle')).not.toBeNull();
+    expect(avatar.querySelector('rect')).toBeNull();
     expect(screen.queryByAltText('Jurek')).not.toBeInTheDocument();
   });
 

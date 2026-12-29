@@ -1453,7 +1453,8 @@
   .role-ring-fill > div {
     overflow: visible !important;
   }
-  .role-ring-fill img {
+  .role-ring-fill img,
+  .role-ring-fill svg[data-letter-avatar] {
     position: absolute !important;
     inset: auto !important;
     left: 50% !important;
