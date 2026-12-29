@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // The app icons (180 here, 192/512 in public/manifest.json) are the glasses at 90% of the width on a light tile, so they
     // never sit bare on a dark taskbar; `?v=` goes up when the drawing changes, so installed apps fetch the new one.
     icons: {
-      icon: [{ url: '/icon-play.svg', type: 'image/svg+xml' }],
+      icon: [{ url: '/icon-play.svg?v=2', type: 'image/svg+xml' }],
       apple: [
         { url: '/icon-glasses-180.png?v=2', type: 'image/png', sizes: '180x180' },
       ],
