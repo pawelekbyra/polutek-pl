@@ -13,7 +13,7 @@ Poniżej pełny opis wariantów i reguł (przeniesiony z dawnego `CLAUDE.md` §0
 
 ## Logo: warianty, generatory, topbar
 
-**Od 2026-12-30 w pasku znów są same okularki** (`BRAND_LOGO_VARIANT = "glasses"`, polecenie właściciela „same okularki”; powrót do napisu: `npm run logo -- wordmark-com`). Wpisy niżej to historia.
+**Od 2026-12-30 w pasku jest sam napis POLUTEK.COM, bez przycisku play** (`BRAND_LOGO_VARIANT = "wordmark-com"`, polecenie właściciela „sam napis”, po krótkim powrocie okularków tego samego dnia; okularki: `npm run logo -- glasses`). Wpisy niżej to historia.
 
 **Od 2026-12-18 logo w pasku to POLUTEK.COM (`BRAND_LOGO_VARIANT = "wordmark-com"`, polecenie właściciela po obejrzeniu podglądu; zmienia wpis z 2026-11-03).** Granatowy napis POLUTEK (te same litery co `wordmark-blue`) i `.COM` w niebieskim `--chan-blue` (kolor przycisku Subskrajb): kropka, O skopiowane z napisu, C i M z kresek o grubości trzonów liter (24 j. przy wysokości liter 100 j.). Komponent `app/components/brand/PolutekWordmarkCom.tsx`, geometria `polutek-wordmark-com-paths.ts` (ręcznie, bez generatora), plik `public/brand/polutek-wordmark-com.svg`. Wysokość taka jak zwykłego napisu (pasek 47 px na telefonie i desktopie). **Powrót do okularków: `npm run logo -- glasses`** (okularki zostają w repo). Favicon, ikony aplikacji i manifest nadal są okularkami.
 
