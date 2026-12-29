@@ -54,4 +54,48 @@ describe("relative time hydrates without React error #418", () => {
     });
     expect(new Set(texts).size).toBe(1);
   });
+
+  it("formatShortAge renders the same text on both sides", async () => {
+    expect(await hydrationErrors((published, now) => formatShortAge(published, now, "pl"))).toEqual([]);
+  });
+});
+
+describe("formatShortAge counts elapsed time, not calendar days", () => {
+  afterEach(() => {
+    if (ORIGINAL_TZ === undefined) delete process.env.TZ;
+    else process.env.TZ = ORIGINAL_TZ;
+  });
+
+  const NOW = new Date("2026-06-15T01:00:00Z");
+  const ago = (seconds: number) => new Date(NOW.getTime() - seconds * 1000);
+  const HOUR = 3600;
+  const DAY = 24 * HOUR;
+
+  it.each(["UTC", "Europe/Warsaw", "America/Los_Angeles", "Pacific/Auckland"])(
+    "a reply from 23:00 UTC read at 01:00 UTC is 2 hours old in %s",
+    (zone) => {
+      process.env.TZ = zone;
+      const posted = new Date("2026-06-14T23:00:00Z");
+      expect(formatShortAge(posted, NOW, "pl")).toBe("2 godz. temu");
+      expect(formatAge(posted, NOW, "pl")).toContain("2 godziny temu");
+    },
+  );
+
+  it.each([
+    [59, -59, "second"],
+    [60, -1, "minute"],
+    [HOUR - 1, -59, "minute"],
+    [HOUR, -1, "hour"],
+    [DAY - 1, -23, "hour"],
+    [DAY, -1, "day"],
+    [7 * DAY - 1, -6, "day"],
+    [7 * DAY, -1, "week"],
+    [30 * DAY - 1, -4, "week"],
+    [30 * DAY, -1, "month"],
+    [365 * DAY - 1, -11, "month"],
+    [365 * DAY, -1, "year"],
+  ] as const)("%i seconds ago reads as %i %s", (seconds, value, unit) => {
+    const expected = new Intl.RelativeTimeFormat("en", { style: "short", numeric: "always" }).format(value, unit);
+    expect(formatShortAge(ago(seconds), NOW, "en")).toBe(expected);
+  });
 });
