@@ -1,5 +1,7 @@
 # PP Support (centrum obslugi): runbook (stan faktyczny 2026-10-03)
 
+> **Od 2026-12-29:** panel to `https://support.polutek.com` (to samo logowanie Access), adres skrzynki i nadawca `support@polutek.com`, wysyłka przez Amazon SES (dostęp jak w aplikacji, `SMTP_USERNAME`/`SMTP_PASSWORD` w `.env`), odpowiedzi wracają na `inbound.polutek.com`. Ingest Workera i aplikacja mobilna nadal korzystają z `support.pawelperfect.com`. Opis poniżej o Resend i starym adresie jest historyczny.
+
 PP Support to nasza wspolna skrzynka obslugi klienta dla `support@pawelperfect.com`. Architektura i decyzje: [`../architecture/support-center.md`](../architecture/support-center.md). Serwer: [`SERWEREK.md`](SERWEREK.md). Oprogramowanie osob trzecich, ktore za tym stoi, i jego licencja: wylacznie [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Kazda zmiane na serwerze loguj: `AI_AGENT=<nazwa> ai-log "..."`.
 
 Nazwy techniczne (ujednolicone 2026-10-03): katalogi `/opt/serwerek/apps/pp-support` i `/opt/serwerek/data/pp-support`, baza i rola Postgresa `pp_support`, plik zapasowy `pp-support-storage-<ts>.tar.gz`, plik sekretow wlasciciela `pp-support.env` (zmienne `PP_SUPPORT_*`), token agenta `/opt/serwerek/secrets/pp-support-ai-agent.token`, klucz Resend `pp-support-smtp`. Kontenery i projekt compose nazywaja sie `pp-support`. Kopie i rollback zmiany nazw: sekcja 8 ("Rollback zmiany nazw"). Pelny przewodnik uzytkownika: [`PP-SUPPORT-GUIDE.md`](PP-SUPPORT-GUIDE.md).

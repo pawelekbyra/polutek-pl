@@ -1,5 +1,7 @@
 # static-demo (SIKUBENZA i makieta bramki)
 
+> **Usunięte 2026-12-29 na polecenie właściciela:** static-demo (sklep SEROWY MICHAŁ i Sikubenza, port 8088). Archiwum: `/opt/serwerek/backups/removed-2026-12-29/`. Opis poniżej jest historyczny.
+
 Stan zweryfikowany na serwerze: **2026-11-03**. Osobny **eksperyment**, nie jest częścią aplikacji pawelperfect. Dokument odtworzony 2026-11-03 (poprzednia wersja zginęła przy synchronizacji docs przez `deploy.sh`).
 
 ## Co to jest
