@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTipGateStart } from "./channel/use-tip-gate-start";
 import { useServerSnapshot } from "./channel/use-server-snapshot";
+import { useTabTitle } from "./channel/use-tab-title";
 import dynamic from "next/dynamic";
 import Hero from "./Hero";
 import { PublicVideoDTO } from "../types/video";
@@ -184,11 +185,7 @@ function ChannelHomeContent({
 
   // Comment targets own the scroll; ordinary mobile selections scroll to the player.
   const firstMediaScroll = useRef(true);
-  // Switching films happens with history.pushState (no navigation), so the tab title follows the film here.
-  const tabTitle = selectedVideo ? getVideoDisplayTitle(selectedVideo, language) : null;
-  useEffect(() => {
-    if (tabTitle) document.title = tabTitle;
-  }, [tabTitle]);
+  useTabTitle(selectedVideo ? getVideoDisplayTitle(selectedVideo, language) : null);
 
   useEffect(() => {
     const first = firstMediaScroll.current;
