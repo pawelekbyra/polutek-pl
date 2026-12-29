@@ -56,7 +56,8 @@
     transition: background-color .16s; -webkit-tap-highlight-color: transparent;
   }
   .pp-screen--start { cursor: pointer; }
-  .pp-act--quiet { padding: 0 12px; color: #fff; background: rgba(0,0,0,.62); font-size: 12px; box-shadow: none; }
+  /* In the bottom-left corner (the row is reversed, so the free space goes to its right). */
+  .pp-act--quiet { margin-right: auto; padding: 0 12px; color: #fff; background: rgba(0,0,0,.62); font-size: 12px; box-shadow: none; }
   @media (hover: hover) {
     .pp-act:hover { background: #e8eefc; }
     .pp-act--quiet:hover { background: rgba(0,0,0,.8); }
