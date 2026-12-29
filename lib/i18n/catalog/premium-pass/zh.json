@@ -136,5 +136,17 @@
  "Accepted payment methods": "支持的支付方式",
  "Secure payment": "安全支付",
  "Test mode: no real payment": "测试模式：无真实付款",
- "Premium access": "高级访问权限"
+ "Premium access": "高级访问权限",
+  "We received your withdrawal": "我们已收到你的撤销申请",
+  "Refund: {0}, within 14 days.": "退款：{0}，14 天内到账。",
+  "We sent a confirmation to your e-mail.": "确认邮件已发送到你的邮箱。",
+  "Withdraw from the contract": "撤销合同",
+  "Withdraw from the contract?": "要撤销合同吗？",
+  "Paid": "已支付",
+  "Days used: {0}": "已使用天数：{0}",
+  "You get back": "退还给你",
+  "The access from this payment ends at once. We return the money the same way within 14 days. No reason needed.": "本次付款带来的访问权限立即终止。款项将在 14 天内原路退回，无需说明理由。",
+  "It did not work. Try again or write to support@polutek.com.": "操作未成功。请重试或发邮件至 support@polutek.com。",
+  "Confirm withdrawal": "确认撤销",
+  "Keep my access": "保留访问权限"
 }

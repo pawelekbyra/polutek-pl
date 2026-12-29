@@ -16,3 +16,4 @@ export * from "./application/patron-grant";
 export * from "./application/vip-status";
 export * from "./application/effective-pass";
 export * from "./application/demo-controls.use-case";
+export { readPass } from "./infrastructure/pass-store";
