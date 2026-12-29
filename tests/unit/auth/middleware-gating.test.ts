@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -40,6 +41,12 @@ describe("proxy: public routes", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
     expect(response.status).toBe(200);
+  });
+
+  it("ships the security.txt file itself", () => {
+    const text = readFileSync("public/.well-known/security.txt", "utf8");
+    expect(text).toMatch(/^Contact: mailto:/m);
+    expect(Date.parse(/^Expires: (.+)$/m.exec(text)![1])).toBeGreaterThan(Date.now());
   });
 
   it("still rewrites other bare paths to the Polish locale", async () => {
