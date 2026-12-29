@@ -160,6 +160,15 @@ Wyzwala go `fulfillPayment()` (jedyna droga, §wyżej) **po zatwierdzeniu transa
 
 **Tryb testowy Stripe:** gdy klucz użytego zestawu (`default` albo `premium`) jest testowy (`sk_test_`/`rk_test_`), temat dostaje prefiks `[TEST]`, a treść baner „zamówienie testowe: nie pobrano pieniędzy, umowa nie została zawarta”; nieznany rodzaj klucza nigdy nie ukrywa prawdziwego zakupu pod banerem. Płatność demo (`PREMIUM_PASS_PAYMENTS=demo`) nie przechodzi przez `fulfillPayment()`, więc nie wysyła nic. Wysyłka nie wymaga żadnej nowej zmiennej środowiskowej (ten sam transport co reszta maili: Resend/Postmark/SES/własny). Testy: `tests/unit/modules/email/purchase-confirmation-email.test.ts`, `tests/unit/modules/payments/send-purchase-confirmation.use-case.test.ts`, `fulfill-payment-purchase-confirmation.test.ts`, `tests/postgres/premium-purchase-confirmation.pg.test.ts`.
 
+## Odstąpienie od umowy (2026-12-29)
+
+„Moje konto → Strefa Premium” ma link „Odstąp od umowy” (`PassWithdrawal`), widoczny przez 14 dni od zakupu (termin wypadający w weekend przesuwa się na poniedziałek; świąt nie liczymy). Jedno potwierdzenie z kwotami, potem zwrot. Trasa `GET/POST /api/user/premium-pass/withdrawal`, logika `payments/application/withdraw-premium.use-case.ts`.
+
+- Dotyczy zawsze **najnowszej** płatności dostępu; po niej można odstąpić od wcześniejszej, jeśli jeszcze jest w terminie.
+- Kupujący płaci tylko za **pełne** dni, w których dostęp z tej płatności już biegł (bez prośby o dostęp od razu: nic). Reszta wraca przez Stripe tą samą metodą, a okres tej płatności znika z dostępu.
+- Kwota, którą kupujący zobaczył, musi się zgadzać z liczoną w chwili potwierdzenia, inaczej nic się nie dzieje i pokazuje się nowa.
+- Oświadczenie jest zapisane w audycie (`PREMIUM_WITHDRAWAL_REQUESTED`) przed ruchem pieniędzy. Gdy Stripe odmówi zwrotu, leci alert `payment.withdrawal_refund_failed` i zwrot trzeba dokończyć ręcznie. Kupujący dostaje potwierdzenie e-mailem.
+
 ## Elementy prawne w przepływie (makiety do zatwierdzenia)
 
 Cena brutto z VAT przed zamówieniem (art. 12 u.p.k.), przycisk z obowiązkiem zapłaty (art. 17 ust. 3), prośba o aktywację od razu z prawem odstąpienia i opłatą proporcjonalną (Regulamin § 11, od 2026-12-07), akceptacja regulaminu i polityki, brak cen przekreślonych (Omnibus nie dotyczy), sprzedawca w kasie: POLUTEK MEDIA P.S.A., ul. Złota 7/28, 00-019 Warszawa (decyzja właściciela 2026-12-09); dopóki NIP i KRS są zerami, ekran sukcesu i strona „Premium: najważniejsze zasady” mają dopisek „(dane demo)”, a kasa na kluczach live jest niedostępna (`SELLER_INCOMPLETE`). **Potwierdzenie na trwałym nośniku (art. 21) nie jest wysyłane.** Treść zatwierdza prawnik i księgowy; szczegóły i kolejność prac w [`patron-zone-audit.md`](patron-zone-audit.md).
