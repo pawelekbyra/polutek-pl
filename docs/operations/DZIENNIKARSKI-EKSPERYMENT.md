@@ -1,5 +1,7 @@
 # dziennikarski (eksperyment na :8089)
 
+> **Usunięte 2026-12-29 na polecenie właściciela:** dziennikarski (port 8089). Archiwum: `/opt/serwerek/backups/removed-2026-12-29/`. Opis poniżej jest historyczny.
+
 <!-- docs-check:skip-paths (dokument historyczny albo opis innego repozytorium: ścieżki w kodzie nie muszą istnieć w tym repo) -->
 
 Stan zweryfikowany na serwerze: **2026-11-03**. Eksperyment: statyczny eksport aplikacji z publicznego repozytorium GitHub `pawelekbyra/dziennikarski`, serwowany z nginx. Dokument odtworzony 2026-11-03 (poprzednia wersja zginęła przy synchronizacji docs przez `deploy.sh`).

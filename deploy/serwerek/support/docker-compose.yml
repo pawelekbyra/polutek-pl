@@ -36,7 +36,7 @@ x-pp-support: &pp-support
     INSTALLATION_ENV: docker
     RAILS_LOG_TO_STDOUT: "true"
     LOG_LEVEL: warn
-    FRONTEND_URL: https://support.pawelperfect.com
+    FRONTEND_URL: https://support.polutek.com
     FORCE_SSL: "false"                        # TLS konczy Cloudflare; bez tego petla przekierowan
     ENABLE_ACCOUNT_SIGNUP: "false"
     DEFAULT_LOCALE: pl
@@ -53,16 +53,16 @@ x-pp-support: &pp-support
     MALLOC_ARENA_MAX: "2"
     # Poczta przychodzaca: Cloudflare Email Worker -> POST do ingress Action Mailbox (relay).
     RAILS_INBOUND_EMAIL_SERVICE: relay
-    MAILER_INBOUND_EMAIL_DOMAIN: inbound.pawelperfect.com
+    MAILER_INBOUND_EMAIL_DOMAIN: inbound.polutek.com
     # Poczta wychodzaca (systemowa): Resend SMTP. Haslo (klucz Resend) i nadawca w .env.
-    SMTP_ADDRESS: smtp.resend.com
+    SMTP_ADDRESS: email-smtp.eu-north-1.amazonaws.com
     SMTP_PORT: "587"                          # Hetzner blokuje 25 i 465 wychodzace; 587 (STARTTLS) dziala
-    SMTP_USERNAME: resend
+    SMTP_USERNAME: ${SMTP_USERNAME}
     SMTP_AUTHENTICATION: login
-    SMTP_DOMAIN: pawelperfect.com
+    SMTP_DOMAIN: polutek.com
     SMTP_ENABLE_STARTTLS_AUTO: "true"
     SMTP_OPENSSL_VERIFY_MODE: peer
-    MAILER_SENDER_EMAIL: "PP Support <support@pawelperfect.com>"
+    MAILER_SENDER_EMAIL: "POLUTEK.COM <support@polutek.com>"
     # Bez telemetrii do serwerow producenta oprogramowania (metryki instancji, zdarzenia). Push mobilny: relay zostaje, zob. SUPPORT-CENTER.md.
     DISABLE_TELEMETRY: "true"
 

@@ -21,9 +21,9 @@ const MAX_RAW_BYTES = 25 * 1024 * 1024;
 const INGEST_LOCAL_PARTS = new Set(['support', 'hello']);
 
 // PP Support matches a message to its inbox by the To/Cc addresses and the X-Original-To header
-// (EmailChannelFinder). The inbox channel address is support@pawelperfect.com, so mail that arrived for
-// hello@ or for the .pl aliases gets this header prepended; the stored message otherwise stays untouched.
-export const CHANNEL_ADDRESS = 'support@pawelperfect.com';
+// (EmailChannelFinder). The inbox channel address is support@polutek.com, so mail that arrived for
+// hello@ or for the old domains gets this header prepended; the stored message otherwise stays untouched.
+export const CHANNEL_ADDRESS = 'support@polutek.com';
 
 export function withChannelHeader(raw) {
   const head = new TextEncoder().encode(`X-Original-To: ${CHANNEL_ADDRESS}

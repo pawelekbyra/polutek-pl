@@ -1,5 +1,7 @@
 # PP Support: przewodnik (dla wlasciciela i przyszlej obslugi)
 
+> **Od 2026-12-29:** panel to `https://support.polutek.com` (to samo logowanie Access), adres skrzynki i nadawca `support@polutek.com`, wysyłka przez Amazon SES (dostęp jak w aplikacji, `SMTP_USERNAME`/`SMTP_PASSWORD` w `.env`), odpowiedzi wracają na `inbound.polutek.com`. Ingest Workera i aplikacja mobilna nadal korzystają z `support.pawelperfect.com`. Opis poniżej o Resend i starym adresie jest historyczny.
+
 Stan na 2026-10-03. PP Support to nasza wspolna skrzynka obslugi klienta: wszystkie maile na `support@pawelperfect.com` laduja w jednym panelu, gdzie widac je jako rozmowy, mozna je przypisac osobie, oznaczyc, skomentowac wewnetrznie i odpowiedziec klientowi jako `support@pawelperfect.com`.
 
 Ten dokument tlumaczy **jak tego uzywac i jak to dziala**. Techniczne szczegoly (komendy, limity, rollbacki) sa w runbooku [`SUPPORT-CENTER.md`](SUPPORT-CENTER.md), a decyzje projektowe w [`../architecture/support-center.md`](../architecture/support-center.md). Oprogramowanie osob trzecich, na ktorym to stoi, i jego licencja: wylacznie [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
