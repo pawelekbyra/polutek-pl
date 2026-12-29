@@ -67,9 +67,9 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
 
   return {
     ...(noIndexVideo ? { robots: { index: false, follow: false, nocache: true } } : {}),
-    // Browser tab always reads www.pawelperfect.com regardless of the selected video; the
-    // per-video title is kept only for social/OG previews below.
-    title: betaText?.title ?? SITE_TITLE,
+    // The browser tab reads the film's title, also on the home page and during the beta (owner, 2026-12-30: the site
+    // name was showing three times). Social/OG previews below keep the beta's neutral title.
+    title: videoTitle ?? SITE_TITLE,
     description: betaText?.description ?? videoTitle ?? creator?.bio ?? `${APP_NAME} — kanał wideo`,
     alternates,
     openGraph: {

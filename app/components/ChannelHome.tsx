@@ -184,6 +184,12 @@ function ChannelHomeContent({
 
   // Comment targets own the scroll; ordinary mobile selections scroll to the player.
   const firstMediaScroll = useRef(true);
+  // Switching films happens with history.pushState (no navigation), so the tab title follows the film here.
+  const tabTitle = selectedVideo ? getVideoDisplayTitle(selectedVideo, language) : null;
+  useEffect(() => {
+    if (tabTitle) document.title = tabTitle;
+  }, [tabTitle]);
+
   useEffect(() => {
     const first = firstMediaScroll.current;
     firstMediaScroll.current = false;
