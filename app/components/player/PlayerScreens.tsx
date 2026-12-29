@@ -41,13 +41,17 @@ export function StartScreen({
   const tx = useOptionalTx();
   const total = parseDurationText(duration);
   return (
-    <div className="pp-screen pp-screen--start" data-testid="player-start-screen">
-      {/* The first button's ::before covers the whole picture, so a press anywhere starts the film. */}
-      <button type="button" className="pp-act pp-act--cover" onClick={(event) => onStart({ fromBeginning: false, keyboard: fromKeyboard(event) })}>
+    // A press anywhere on the picture starts the film; the button is what keyboards and screen readers use. The handler
+    // is on the screen itself: an overlay drawn by the button shrinks with the site's pressed-button style.
+    <div className="pp-screen pp-screen--start" data-testid="player-start-screen" onClick={(event) => onStart({ fromBeginning: false, keyboard: fromKeyboard(event) })}>
+      <button type="button" className="pp-act">
         {resumeSeconds ? tx("Oglądaj dalej", "Continue watching") : tx("Oglądaj", "Watch")}
       </button>
       {resumeSeconds ? (
-        <button type="button" className="pp-act pp-act--quiet" onClick={(event) => onStart({ fromBeginning: true, keyboard: fromKeyboard(event) })}>
+        <button type="button" className="pp-act pp-act--quiet" onClick={(event) => {
+          event.stopPropagation(); // not also the screen's "continue"
+          onStart({ fromBeginning: true, keyboard: fromKeyboard(event) });
+        }}>
           {tx("Od początku", "From the start")}
         </button>
       ) : null}

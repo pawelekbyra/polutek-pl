@@ -237,6 +237,14 @@ describe("VideoPlayer start and end screens", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  it("starts on a press anywhere on the picture", async () => {
+    const view = render(player({}));
+    await act(async () => {});
+    await fire("onCanPlay");
+    await act(async () => view.getByTestId("player-start-screen").click());
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
   it("starts a film picked from the list by itself, without the start screen", async () => {
     const view = render(player({ startWithSound: true }));
     await act(async () => {});

@@ -152,12 +152,16 @@ describe('comment badges under the avatar', () => {
   });
 
   it('a reply shows the short age, so the name keeps its room', () => {
+    // A fixed midday: the short form counts calendar units, so just after midnight 2 hours read as "1 day".
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
     const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
     renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo }, 'pl', true);
     expect(document.querySelector('time')!.textContent).toBe('2 godz. temu');
     cleanup();
     renderItem({ ...commentBy(['VIP']), createdAt: twoHoursAgo });
     expect(document.querySelector('time')!.textContent).toContain('2 godziny temu');
+    vi.useRealTimers();
   });
 
   it('the pill reserves its own height in the avatar column and never widens it', () => {
