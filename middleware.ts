@@ -80,6 +80,8 @@ const isPublicRoute = createRouteMatcher([
   // Crawlers fetch these at the bare root.
   '/robots.txt',
   '/sitemap.xml',
+  // Where to report a security problem (RFC 9116); static file in /public.
+  '/.well-known/security.txt',
   // The Google/OAuth flow returns here right after Better Auth set the session cookie; the
   // page itself decides where to send the visitor, so it must never be gated.
   '/sso-callback',
@@ -134,7 +136,7 @@ const isPublicRoute = createRouteMatcher([
 //   exemption the rewrite sent them to /pl/..., which has no matching page and 404s.
 // - /unsubscribe: the target of every e-mail unsubscribe link and List-Unsubscribe header; the page
 //   lives at the top level only.
-const LOCALE_EXEMPT_PATHS = new Set(['/manifest.json', '/robots.txt', '/sitemap.xml', '/sso-callback', '/reset-password', '/unsubscribe']);
+const LOCALE_EXEMPT_PATHS = new Set(['/manifest.json', '/robots.txt', '/sitemap.xml', '/sso-callback', '/reset-password', '/unsubscribe', '/.well-known/security.txt']);
 
 function shouldRewriteForPolish(pathname: string): boolean {
   if (LOCALE_EXEMPT_PATHS.has(pathname)) return false;

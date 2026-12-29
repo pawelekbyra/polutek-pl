@@ -144,16 +144,6 @@ describe("useVideoProgress: start position", () => {
     expect(result.current.notice).toBeNull();
   });
 
-  it("'From the beginning' goes back to zero and clears the notice", () => {
-    const { player, result } = setup({ server: 300 });
-    act(() => {
-      result.current.applyStart();
-    });
-    act(() => result.current.startOver());
-    expect(player.current.currentTime).toBe(0);
-    expect(result.current.notice).toBeNull();
-  });
-
   it("a guest resumes from the position kept in the browser", () => {
     writeGuestProgress("vid-1", 150, 600);
     const { player, result } = setup({ signedIn: false, server: null });

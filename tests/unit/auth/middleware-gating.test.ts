@@ -35,6 +35,13 @@ describe("proxy: public routes", () => {
     }
   });
 
+  it("lets anyone read security.txt at its own path", async () => {
+    const response = await middleware(request("/.well-known/security.txt"));
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(response.status).toBe(200);
+  });
+
   it("still rewrites other bare paths to the Polish locale", async () => {
     const response = await middleware(request("/regulamin"));
     expect(response.headers.get("x-middleware-rewrite")).toContain("/pl/regulamin");

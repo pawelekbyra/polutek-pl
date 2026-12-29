@@ -312,8 +312,7 @@ export default function VideoPlayer({ video, onViewCounted, startWithSound = fal
     const moveFocusToPlayer = (keyboard: boolean) => {
         if (keyboard) player.current?.el?.focus();
     };
-    const handleStart = ({ fromBeginning, keyboard }: { fromBeginning: boolean; keyboard: boolean }) => {
-        if (fromBeginning) progress.startOver();
+    const handleStart = ({ keyboard }: { keyboard: boolean }) => {
         setStartRequested(true);
         moveFocusToPlayer(keyboard);
         if (canPlay) return play();
