@@ -10,7 +10,7 @@ export function isDefaultAvatar(src: string | null | undefined): boolean {
 
 /**
  * The avatar of a person without a picture (owner 2026-12-28): the first letter of the nickname on a colour that stays
- * with that nickname. Fills its (round) parent.
+ * with that nickname. Fills its parent and is round by itself: the role ring turns the parent's clipping off.
  */
 export function LetterAvatar({ name, label = "" }: { name: string; label?: string }) {
   const clean = name.trim();
@@ -26,7 +26,7 @@ export function LetterAvatar({ name, label = "" }: { name: string; label?: strin
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
     >
-      <rect width="64" height="64" fill={COLORS[hash % COLORS.length]} />
+      <circle cx="32" cy="32" r="32" fill={COLORS[hash % COLORS.length]} />
       <text x="32" y="32" dy=".35em" textAnchor="middle" fontSize="30" fontWeight="700" fill="#fff">
         {letter}
       </text>
