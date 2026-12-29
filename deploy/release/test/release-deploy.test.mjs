@@ -923,10 +923,10 @@ function cleanupSandbox({ extra = [], state = {} } = {}) {
 test('cleanup: removes release images nothing kept refers to, keeps releases, rollback targets and foreign images', { skip }, () => {
   const foreign = ['odoo:17', 'other/polutek-app:orphan', 'polutek-tools:test', 'postgres:16'];
   const fallback = ['polutek-app:current', 'polutek-app:test'];
-  const stateOnly = ['polutek-worker:noted', 'polutek-worker:enc', 'polutek-admin:panel', 'polutek-migrator:mcur'];
+  const stateOnly = ['polutek-worker:noted', 'polutek-worker:enc', 'polutek-admin:panel', 'polutek-collector:cprev'];
   const sb = cleanupSandbox({
     extra: [...every('kept'), ...every('prev'), ...every('gone'), ...every('orphan'), 'polutek-app:inuse', ...stateOnly, ...fallback, ...foreign],
-    state: { '.current-worker-image': 'polutek-worker:enc', '.current-admin-image': 'polutek-admin:panel', '.current-migrator-image': 'polutek-migrator:mcur' },
+    state: { '.current-worker-image': 'polutek-worker:enc', '.current-admin-image': 'polutek-admin:panel', '.previous-collector-image': 'polutek-collector:cprev' },
   });
   try {
     writeFileSync(path.join(sb.fake, 'containers'), 'polutek-app:inuse\n');
