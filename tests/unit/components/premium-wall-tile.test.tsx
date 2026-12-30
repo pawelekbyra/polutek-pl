@@ -19,6 +19,6 @@ describe("PremiumWallTile", () => {
     expect(wall.textContent).toBe("PREMIUM");
     // the only picture is the padlock itself, never the video's thumbnail
     expect(wall.querySelectorAll("image, img")).toHaveLength(1);
-    expect(wall.querySelector("image")?.getAttribute("href")).toBe("/premium-padlock-v4.webp");
+    expect(wall.querySelector("image")?.getAttribute("href")).toBe("/premium-padlock-v5.webp");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 // patron zone (docs/architecture/patron-zone.md): the thumbnail of a Premium video (or Premium premiere) for a
-// signed-in viewer without Premium. A whole brick wall with the owner's yellow padlock (public/premium-padlock-v4.webp) and
+// signed-in viewer without Premium. A whole brick wall with the owner's yellow padlock (public/premium-padlock-v5.webp: v4 at 85% brightness, owner 2026-12-30) and
 // a black PREMIUM bar along the bottom. Guests keep the sign-in wall (AccessLockOverlay). The video's picture is not drawn at all.
 import React from "react";
 import { useLanguage } from "./LanguageContext";
@@ -46,7 +46,7 @@ export function PremiumWallTile() {
         <path d={MORTAR_PATH} fill="none" stroke={MORTAR} strokeWidth="1.5" />
         {/* the owner's padlock and layout (2026-12-26): the padlock is centred between the top and the bar, which starts at 68 (14 high).
             The drawing leans 6 degrees to the left; it is turned upright here (owner, same day) and nudged so its outline is centred */}
-        <image data-part="padlock" href="/premium-padlock-v4.webp" x={(WIDTH - 34.7) / 2} y={11.3} width="34.7" height="45.4" preserveAspectRatio="xMidYMid meet" transform={`translate(0.8 0.5) rotate(6 ${WIDTH / 2} 34)`} />
+        <image data-part="padlock" href="/premium-padlock-v5.webp" x={(WIDTH - 34.7) / 2} y={11.3} width="34.7" height="45.4" preserveAspectRatio="xMidYMid meet" transform={`translate(0.8 0.5) rotate(6 ${WIDTH / 2} 34)`} />
         <rect x="-2" y="68" width={WIDTH + 4} height="16" fill="#050505" />
         <text x={WIDTH / 2} y="78.6" textAnchor="middle" fill="#fbc531" fontSize="10" fontWeight="900" textLength="59" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-geist-sans, system-ui, sans-serif)" }}>
           PREMIUM
