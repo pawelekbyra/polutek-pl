@@ -12,7 +12,7 @@ Domyślnie (zmienna pusta lub brak) **beta jest WŁĄCZONA**.
 | noindex | `robots: { index: false, follow: false }` w metadanych (`app/layout.tsx`) oraz nagłówek `X-Robots-Tag: noindex, nofollow` na **każdej** odpowiedzi (strony, `/api`, `/_next`, obrazy, SVG, dźwięk, manifest; `next.config.mjs`), z wyjątkiem `robots.txt` i `sitemap.xml`. Decyzja właściciela 2026-10-11: nic ze strony nie ma się indeksować. |
 | robots.txt | **`User-agent: *` / `Disallow: /`** i bez linii `Sitemap:` (`app/robots.ts`; twarda zasada właściciela „noindex wszędzie”, 2026-12-08). Wcześniej crawling był dozwolony, żeby robot widział `noindex`; skutek uboczny obecnej wersji: adres, do którego ktoś linkuje, może pojawić się w Google jako sam URL bez treści („zablokowany przez robots.txt”). Po starcie (`NEXT_PUBLIC_SITE_BETA=false`) wracają dawne reguły (`Allow: /`, Disallow dla `/admin/`, `/api/`, wyszukiwarki) i `Sitemap:`. |
 | sitemap.xml | w becie **pusta** (nie wystawiamy adresów, o których prosimy „nie indeksuj”). |
-| Tytuł i opis strony głównej | neutralne (`lib/site-stage-metadata.ts`): tytuł to sam adres małymi literami, „www.pawelperfect.com” (`SITE_TITLE` w `lib/constants.ts`, decyzja 2026-10-11), opis lokalizowany. Tytuł filmu nie jest już opisem strony; Open Graph i Twitter mają ten sam tytuł i opis. |
+| Tytuł i opis strony głównej | tytuł karty przeglądarki to tytuł wybranego filmu w języku strony (polski albo angielski), także w becie i po przełączeniu filmu (decyzja 2026-12-30); bez filmu „POLUTEK.COM” (`SITE_TITLE`). Opis i podglądy społecznościowe w becie zostają neutralne (`lib/site-stage-metadata.ts`). |
 
 Strony prawne, przekierowania panelu admina (`middleware.ts`) i reszta tras są bez zmian.
 
