@@ -10,7 +10,14 @@ import {
   VIDEO_ASSET_CLEANUP_KIND,
   type VideoStorageSnapshot,
 } from "@/lib/modules/video-pipeline";
-import { R2CaptionStorageClient, R2ThumbnailStorageClient, isCaptionKeyOf } from "@/lib/modules/media";
+import {
+  R2CaptionStorageClient,
+  R2ThumbnailStorageClient,
+  buildPrivateThumbnailStorageUrl,
+  getR2ThumbnailConfig,
+  isCaptionKeyOf,
+  parsePrivateThumbnailStorageUrl,
+} from "@/lib/modules/media";
 
 /**
  * Durable R2 clean-up of a deleted video (DB-24). The manifest (what the video owns in R2) is written
@@ -29,13 +36,48 @@ export type StorageCleanupManifest = {
   publicKeys: string[];
   /** Keys in the private HLS bucket (the panel's caption files, `videos/<id>/captions/...`). Absent in manifests written before captions became private. */
   captionKeys?: string[];
+  /** The film's covers in the private thumbnails bucket (`videos/<id>/`) are to be removed too. */
+  covers?: boolean;
 };
+
+const coverPrefix = (videoId: string) => `videos/${videoId}/`;
+
+/** Removes the deleted film's covers, keeping any object another film still points at. */
+async function deleteCovers(videoId: string, storage: CoverStorage): Promise<void> {
+  if (!storage.isConfigured()) throw new Error("Private thumbnail storage not configured");
+  const failed: string[] = [];
+  for (const key of await storage.listKeys(coverPrefix(videoId))) {
+    if (!key.startsWith(coverPrefix(videoId)) || (await storage.isReferenced(key))) continue;
+    await storage.deleteKey(key).catch(() => failed.push(key));
+  }
+  if (failed.length > 0) throw new Error(`Cover clean-up failed for ${failed.length} file(s)`);
+}
+
+function r2CoverStorage(db: PrismaClient): CoverStorage {
+  return {
+    isConfigured: () => R2ThumbnailStorageClient.isConfigured(),
+    listKeys: (prefix) => new R2ThumbnailStorageClient().listPrivateKeys(prefix),
+    deleteKey: (key) => new R2ThumbnailStorageClient().deletePrivate(key),
+    isReferenced: async (key) => {
+      const { accountId, privateBucket } = getR2ThumbnailConfig(process.env);
+      if (!accountId || !privateBucket) return true;
+      return (await db.video.count({ where: { thumbnailUrl: buildPrivateThumbnailStorageUrl(accountId, privateBucket, key) } })) > 0;
+    },
+  };
+}
 
 /** Call inside the video delete transaction (`deleteAdminVideo`'s `beforeDelete`). Nothing is enqueued for a video that owns nothing in R2. */
 export async function enqueueStorageCleanupInTx(tx: Prisma.TransactionClient, videoId: string, publicKeys: string[], captionKeys: string[] = []): Promise<void> {
   const snapshot = await snapshotVideoStorageInTx(tx, videoId);
-  if (snapshot.assetKeys.length === 0 && snapshot.originals.length === 0 && publicKeys.length === 0 && captionKeys.length === 0) return;
-  const manifest: StorageCleanupManifest = { videoId, snapshot, publicKeys, ...(captionKeys.length > 0 ? { captionKeys } : {}) };
+  let covers = R2ThumbnailStorageClient.isConfigured();
+  if (snapshot.assetKeys.length === 0 && snapshot.originals.length === 0 && publicKeys.length === 0 && captionKeys.length === 0) {
+    // A film with nothing but a cover of its own still needs the job.
+    if (!covers) return;
+    const video = await tx.video.findUnique({ where: { id: videoId }, select: { thumbnailUrl: true } });
+    covers = Boolean(parsePrivateThumbnailStorageUrl(video?.thumbnailUrl, process.env)?.startsWith(coverPrefix(videoId)));
+    if (!covers) return;
+  }
+  const manifest: StorageCleanupManifest = { videoId, snapshot, publicKeys, ...(captionKeys.length > 0 ? { captionKeys } : {}), ...(covers ? { covers } : {}) };
   // enqueue() only touches the transaction it is given, so the repository needs no client of its own here.
   await new DurableJobRepository(tx as unknown as PrismaClient).enqueue({ kind: STORAGE_CLEANUP_KIND, dedupeKey: videoId, payload: manifest }, tx);
 }
@@ -46,10 +88,19 @@ function parseManifest(payload: unknown): StorageCleanupManifest {
     throw new Error("Invalid storage clean-up manifest");
   }
   const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((k): k is string => typeof k === "string") : []);
-  return { videoId: p.videoId, snapshot: p.snapshot, publicKeys: strings(p.publicKeys), captionKeys: strings(p.captionKeys) };
+  return { videoId: p.videoId, snapshot: p.snapshot, publicKeys: strings(p.publicKeys), captionKeys: strings(p.captionKeys), covers: p.covers === true };
 }
 
+type CoverStorage = {
+  isConfigured(): boolean;
+  listKeys(prefix: string): Promise<string[]>;
+  deleteKey(key: string): Promise<unknown>;
+  isReferenced(key: string): Promise<boolean>;
+};
+
 export type StorageCleanupDeps = {
+  db?: PrismaClient;
+  coverStorage?: CoverStorage;
   purge?: typeof purgeVideoStorageStrict;
   publicStorage?: { isConfigured(): boolean; deletePublic(key: string): Promise<unknown> };
   captionStorage?: { isConfigured(): boolean; deleteCaption(videoId: string, key: string): Promise<unknown> };
@@ -60,6 +111,7 @@ export function createStorageCleanupHandler(deps: StorageCleanupDeps = {}): JobH
   return async (ctx) => {
     const manifest = parseManifest(ctx.job.payload);
     await purge(manifest.videoId, manifest.snapshot);
+    if (manifest.covers) await deleteCovers(manifest.videoId, deps.coverStorage ?? r2CoverStorage(deps.db ?? prisma));
     if (manifest.publicKeys.length > 0) {
       const storage = deps.publicStorage ?? {
         isConfigured: () => R2ThumbnailStorageClient.isPublicServingConfigured(),
@@ -92,7 +144,7 @@ export function runStorageCleanupJobs(deps: { db?: PrismaClient; maxJobs?: numbe
   return runDurableJobs<Prisma.TransactionClient>({
     store: new DurableJobRepository(deps.db ?? prisma),
     handlers: {
-      STORAGE_CLEANUP: createStorageCleanupHandler(),
+      STORAGE_CLEANUP: createStorageCleanupHandler({ db: deps.db }),
       [VIDEO_ASSET_CLEANUP_KIND]: createVideoAssetCleanupHandler({ db: deps.db ?? prisma }),
     },
     maxJobs: deps.maxJobs,

@@ -1,6 +1,6 @@
 import { gateMode } from "@/lib/platform-gates";
 import { getChannelLimitsView } from "@/lib/modules/video-pipeline";
-import { canCreateChannel } from "@/lib/modules/channel";
+import { canCreateChannel, findRestorableChannel } from "@/lib/modules/channel";
 import { studioJson, withStudio } from "@/lib/api/studio-route";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ export async function GET(request: Request) {
       }
     }
     const canCreate = channel ? false : await canCreateChannel(ctx).catch(() => false);
-    return studioJson({ channel, channels, channelCreation: gateMode("channelCreation"), canCreateChannel: canCreate, limits });
+    const restorableChannel = channel ? null : await findRestorableChannel(ctx).catch(() => null);
+    return studioJson({ channel, channels, channelCreation: gateMode("channelCreation"), canCreateChannel: canCreate, limits, restorableChannel });
   });
 }

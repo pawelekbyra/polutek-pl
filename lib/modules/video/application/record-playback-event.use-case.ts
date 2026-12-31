@@ -110,6 +110,15 @@ function sanitizePlaybackMetadata(metadata: unknown, depth = 0): Record<string, 
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
+/** Anybody may send events without an account: free text is cut short, so the table cannot be filled with it. */
+const cut = (value: unknown, max: number): string | undefined => (typeof value === 'string' ? value.slice(0, max) : undefined);
+const PLAYBACK_METADATA_MAX_CHARS = 4000;
+
+function boundedMetadata(metadata: unknown) {
+    const clean = sanitizePlaybackMetadata(metadata);
+    return clean && JSON.stringify(clean).length <= PLAYBACK_METADATA_MAX_CHARS ? clean : undefined;
+}
+
 export async function recordPlaybackEventUseCase(
     input: RecordPlaybackEventInput,
     ctx: AppContext
@@ -207,11 +216,11 @@ export async function recordPlaybackEventUseCase(
             volume: input.volume,
             muted: input.muted,
             fullscreen: input.fullscreen,
-            errorCode: input.errorCode,
-            errorMessage: input.errorMessage,
-            provider: input.provider,
-            sourceKind: input.sourceKind,
-            metadata: sanitizePlaybackMetadata(metadata)
+            errorCode: cut(input.errorCode, 100),
+            errorMessage: cut(input.errorMessage, 500),
+            provider: cut(input.provider, 50),
+            sourceKind: cut(input.sourceKind, 50),
+            metadata: boundedMetadata(metadata)
         });
     }
 

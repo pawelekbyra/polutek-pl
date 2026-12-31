@@ -1153,5 +1153,11 @@
   "Send tip": "Invia mancia",
   "Check the tip amount.": "Controlla l’importo della mancia.",
   "Tips will open when sales start.": "Le mance si apriranno con l’avvio delle vendite.",
-  "Your account can't comment on this video.": "Il tuo account non può commentare questo video."
+  "Your account can't comment on this video.": "Il tuo account non può commentare questo video.",
+  "You have reached the daily upload limit. Try again tomorrow.": "Hai raggiunto il limite giornaliero di caricamenti. Riprova domani.",
+  "Wait until your previous videos finish processing before adding another.": "Attendi che i video precedenti siano elaborati prima di aggiungerne un altro.",
+  "Could not restore the channel.": "Impossibile ripristinare il canale.",
+  "Deleted channel": "Canale eliminato",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "Il canale «{0}» è stato eliminato. Puoi ripristinarlo fino al {1}.",
+  "Restore channel": "Ripristina canale"
 }

@@ -31,6 +31,7 @@ vi.mock("@/lib/modules/channel", () => ({
   changeChannelHandle: m.changeChannelHandle,
   checkHandleAvailability: m.checkHandleAvailability,
   restoreChannel: vi.fn(),
+  findRestorableChannel: vi.fn(async () => null),
   listMyChannels: vi.fn(),
   canCreateChannel: m.canCreateChannel,
 }));

@@ -57,9 +57,29 @@ const ACTION_LABELS: Record<string, string> = {
   APPEAL_REJECTED: "Odwołanie zostało oddalone",
 };
 
+const ACTION_LABELS_EN: Record<string, string> = {
+  CHANNEL_ACTIVE: "Your channel is fully active again",
+  CHANNEL_LIMITED: "Your channel has been limited",
+  CHANNEL_SUSPENDED: "Your channel has been suspended",
+  CHANNEL_BANNED: "Your channel has been banned",
+  CHANNEL_STRIKE_ISSUED: "Your channel received a warning",
+  VIDEO_VISIBLE: "Your video is fully visible again",
+  VIDEO_LIMITED: "Your video's reach has been limited",
+  VIDEO_AGE_RESTRICTED: "Your video is now for signed-in viewers only (age restriction)",
+  VIDEO_REMOVED: "Your video was removed by moderation",
+  REPORT_ACTION_TAKEN: "A report about your content was upheld",
+  APPEAL_UPHELD: "Your appeal was upheld",
+  APPEAL_REJECTED: "Your appeal was rejected",
+};
+
 /** Polish description of a decision's action; unknown actions get a neutral label, never the raw code. */
 export function describeDecisionAction(action: string): string {
   return ACTION_LABELS[action] ?? "Decyzja moderacyjna";
+}
+
+/** The same, in English (notifications and mails for everybody who does not use Polish). */
+export function describeDecisionActionEn(action: string): string {
+  return ACTION_LABELS_EN[action] ?? "Moderation decision";
 }
 
 /** Notification and mail headline for a decision made now (same wording as the Studio list). */

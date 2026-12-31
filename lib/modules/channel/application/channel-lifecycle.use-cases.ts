@@ -9,6 +9,7 @@ import { gateMode } from "@/lib/platform-gates";
 import { defaultLimitsFor } from "@/lib/platform-limits";
 import { handleCandidates, validateChannelName, validateHandle } from "../domain/handle";
 import { MainChannelService, isMainChannelId } from "./main-channel.service";
+import { parseOwnerDeletionSnapshot, type OwnerDeletionSnapshot } from "./owner-account-channels";
 
 /**
  * Channel lifecycle: create, rename, change handle, delete and restore (docs/architecture/multi-creator-platform.md).
@@ -381,9 +382,16 @@ export async function requestChannelDeletion(ctx: AppContext): Promise<UseCaseRe
   const now = ctx.now();
   const deleteAfter = new Date(now.getTime() + dayMs(CHANNEL_DELETION_GRACE_DAYS));
   await ctx.db.writeTransaction(async (tx: WriteTx) => {
+    // The status the channel had (a restriction included) is what a restore puts back: deleting and restoring is
+    // never a way around a moderation decision.
+    const before = await tx.creator.findUniqueOrThrow({
+      where: { id: channel.id },
+      select: { status: true, statusReason: true, statusDecisionId: true, statusChangedAt: true, statusChangedById: true },
+    });
+    const snapshot: OwnerDeletionSnapshot = { ...before, statusChangedAt: before.statusChangedAt?.toISOString() ?? null };
     await tx.creator.update({
       where: { id: channel.id },
-      data: { status: "DELETED", deletedAt: now, deleteAfter, statusChangedAt: now, statusReason: "OWNER_DELETED", statusDecisionId: null },
+      data: { status: "DELETED", deletedAt: now, deleteAfter, statusChangedAt: now, statusReason: "OWNER_DELETED", statusDecisionId: null, ownerDeletionSnapshot: snapshot as unknown as Prisma.InputJsonValue },
     });
     await recordAuditEvent(ctx, {
       action: "CHANNEL_DELETION_REQUESTED",
@@ -396,11 +404,23 @@ export async function requestChannelDeletion(ctx: AppContext): Promise<UseCaseRe
   return ok({ deleteAfter });
 }
 
+/** The signed-in user's own deleted channel that `restoreChannel` would still bring back, or null. */
+export async function findRestorableChannel(ctx: AppContext): Promise<{ id: string; name: string; deleteAfter: Date } | null> {
+  const userId = userIdOf(ctx);
+  if (!userId) return null;
+  const row = await ctx.prisma.creator.findFirst({
+    where: { userId, status: "DELETED", statusReason: "OWNER_DELETED", purgedAt: null, deleteAfter: { gt: ctx.now() } },
+    orderBy: { deletedAt: "desc" },
+    select: { id: true, name: true, deleteAfter: true },
+  });
+  return row?.deleteAfter ? { id: row.id, name: row.name, deleteAfter: row.deleteAfter } : null;
+}
+
 /** Restores a channel its owner deleted, while the grace period lasts. */
 export async function restoreChannel(ctx: AppContext, channelId: string): Promise<UseCaseResult<ChannelSummaryDto, AppError>> {
   const row = await ctx.prisma.creator.findUnique({
     where: { id: channelId },
-    select: { id: true, userId: true, status: true, deletedAt: true, deleteAfter: true, statusReason: true, purgedAt: true },
+    select: { id: true, userId: true, status: true, deletedAt: true, deleteAfter: true, statusReason: true, purgedAt: true, ownerDeletionSnapshot: true },
   });
   if (!row || row.status !== "DELETED") return fail(new AppError("Nie znaleziono kanału do przywrócenia.", 404, "CHANNEL_NOT_FOUND"));
   if (row.purgedAt) return fail(new AppError("Okres przywracania kanału minął.", 410, "CHANNEL_RESTORE_EXPIRED"));
@@ -423,10 +443,20 @@ export async function restoreChannel(ctx: AppContext, channelId: string): Promis
   }
 
   const now = ctx.now();
+  const snapshot = parseOwnerDeletionSnapshot(row.ownerDeletionSnapshot);
   const restored = await ctx.db.writeTransaction(async (tx: WriteTx) => {
     const updated = await tx.creator.update({
       where: { id: row.id },
-      data: { status: "ACTIVE", deletedAt: null, deleteAfter: null, statusChangedAt: now, statusReason: null, statusDecisionId: null },
+      data: {
+        status: snapshot?.status ?? "ACTIVE",
+        statusReason: snapshot?.statusReason ?? null,
+        statusDecisionId: snapshot?.statusDecisionId ?? null,
+        statusChangedById: snapshot?.statusChangedById ?? null,
+        statusChangedAt: snapshot?.statusChangedAt ? new Date(snapshot.statusChangedAt) : now,
+        deletedAt: null,
+        deleteAfter: null,
+        ownerDeletionSnapshot: Prisma.DbNull,
+      },
       select: SUMMARY_SELECT,
     });
     await recordAuditEvent(ctx, {

@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { DurableJobRepository } from "@/lib/modules/shared/durable-job.repository";
 import { createAppContext } from "@/lib/modules/shared/app-context";
 import type { JobHandler } from "@/lib/modules/shared/durable-job";
-import { isHlsAssetKey, nestedHlsAssetPrefixes } from "../domain/keys";
+import { hlsAssetKey, isHlsAssetKey, nestedHlsAssetPrefixes } from "../domain/keys";
 import { parseVersionNumber } from "../domain/encode-job.state";
 import { HlsWriter, hlsBucketName, makeR2Client, readR2Credentials } from "../infrastructure/r2-storage";
 import { OriginalsMultipart } from "../infrastructure/r2-multipart";
@@ -196,11 +196,14 @@ export async function purgeVideoStorage(
  */
 export async function snapshotVideoStorageInTx(tx: Prisma.TransactionClient, videoId: string): Promise<VideoStorageSnapshot> {
   await tx.$executeRaw`SELECT 1 FROM "Video" WHERE "id" = ${videoId} FOR UPDATE`;
-  const [assets, originals] = await Promise.all([
+  const [assets, originals, jobs] = await Promise.all([
     tx.videoAsset.findMany({ where: { videoId, provider: "SELF_HLS" }, select: { objectKey: true } }),
     tx.videoOriginal.findMany({ where: { videoId }, select: { objectKey: true, uploadId: true, status: true } }),
+    tx.videoEncodeJob.findMany({ where: { videoId }, select: { versionNumber: true } }),
   ]);
-  return { assetKeys: assets.map((a) => a.objectKey), originals };
+  // The whole `v<N>/` of every encode job: an encoder that died left attempt files that no asset row names.
+  const generations = jobs.map((j) => hlsAssetKey(videoId, j.versionNumber));
+  return { assetKeys: [...new Set([...assets.map((a) => a.objectKey), ...generations])], originals };
 }
 
 /**

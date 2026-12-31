@@ -14,6 +14,8 @@ import {
   isDecisionVisibleToCreator,
 } from "../domain/moderation-appeal.policy";
 import { notifyChannelOwnerOfDecision } from "../infrastructure/moderation-notice";
+import { syncCoverAfterModeration } from "../infrastructure/moderation-cover";
+import { parseOwnerDeletionSnapshot } from "./owner-account-channels";
 
 /**
  * Statement of reasons and appeals (DSA art. 17 and 20).
@@ -288,6 +290,58 @@ async function auditFor(tx: WriteTx, decisionId: string, actions: string[]) {
   return (row?.metadata ?? null) as { before?: { status?: string; moderationStatus?: string }; strikeId?: string } | null;
 }
 
+/** The latest earlier decision that set the state we return to, unless its own appeal was already upheld. */
+async function earlierDecisionInForce(
+  tx: WriteTx,
+  decision: { id: string; targetType: string; targetId: string },
+  action: string,
+): Promise<string | null> {
+  const current = await tx.moderationDecision.findUnique({ where: { id: decision.id }, select: { createdAt: true } });
+  if (!current) return null;
+  const earlier = await tx.moderationDecision.findFirst({
+    where: { targetType: decision.targetType as never, targetId: decision.targetId, action, createdAt: { lt: current.createdAt } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (!earlier) return null;
+  const upheld = await tx.moderationAppeal.findFirst({ where: { decisionId: earlier.id, status: "UPHELD" }, select: { id: true } });
+  return upheld ? null : earlier.id;
+}
+
+/**
+ * A channel hidden by a deletion (its owner's, or with the account) keeps the decided status only in the snapshot
+ * it comes back from, so the appeal reverses it there.
+ */
+async function revertInDeletionSnapshot(
+  ctx: AppContext,
+  tx: WriteTx,
+  decision: { id: string; targetType: string; targetId: string },
+  decided: ChannelStatus,
+  adminId: string | null,
+): Promise<Reverted> {
+  const row = await tx.creator.findUnique({ where: { id: decision.targetId }, select: { ownerDeletionSnapshot: true } });
+  const snapshot = parseOwnerDeletionSnapshot(row?.ownerDeletionSnapshot);
+  if (!snapshot || snapshot.status !== decided || snapshot.statusDecisionId !== decision.id) {
+    return { reverted: false, note: "Status kanału zmienił się od tamtej decyzji (teraz: DELETED); nic nie cofnięto." };
+  }
+  const meta = await auditFor(tx, decision.id, ["CHANNEL_STATUS_CHANGED"]);
+  const prev = meta?.before?.status as ChannelStatus | undefined;
+  const target: ChannelStatus = prev && CHANNEL_STATUSES.includes(prev) && prev !== decided ? prev : "ACTIVE";
+  await tx.creator.update({
+    where: { id: decision.targetId },
+    data: {
+      ownerDeletionSnapshot: {
+        status: target,
+        statusReason: "Odwołanie uwzględnione",
+        statusDecisionId: target === "ACTIVE" ? null : await earlierDecisionInForce(tx, decision, `CHANNEL_${target}`),
+        statusChangedAt: ctx.now().toISOString(),
+        statusChangedById: adminId,
+      },
+    },
+  });
+  return { reverted: true, note: `Status kanału po przywróceniu: ${decided} -> ${target}.` };
+}
+
 /**
  * Reverses the effect of the decision inside the caller's transaction: a channel returns to the status it had before,
  * a video to its previous moderation status, a warning is revoked. The effect is reversed only while it is still in
@@ -304,13 +358,18 @@ async function revertDecisionEffect(
     const decided = action.slice(8) as ChannelStatus;
     const channel = await tx.creator.findUnique({ where: { id: decision.targetId }, select: { id: true, status: true, statusDecisionId: true } });
     if (!channel) return { reverted: false, note: "Kanał już nie istnieje." };
+    if (channel.status === "DELETED") return revertInDeletionSnapshot(ctx, tx, decision, decided, adminId);
     if (channel.status !== decided || channel.statusDecisionId !== decision.id) return { reverted: false, note: `Status kanału zmienił się od tamtej decyzji (teraz: ${channel.status}); nic nie cofnięto.` };
     const meta = await auditFor(tx, decision.id, ["CHANNEL_STATUS_CHANGED"]);
     const prev = meta?.before?.status as ChannelStatus | undefined;
     const target: ChannelStatus = prev && CHANNEL_STATUSES.includes(prev) && prev !== decided ? prev : "ACTIVE";
     const { count } = await tx.creator.updateMany({
       where: { id: channel.id, status: decided, statusDecisionId: decision.id },
-      data: { status: target, statusReason: "Odwołanie uwzględnione", statusChangedAt: ctx.now(), statusChangedById: adminId, statusDecisionId: null },
+      data: {
+        status: target, statusReason: "Odwołanie uwzględnione", statusChangedAt: ctx.now(), statusChangedById: adminId,
+        // The restriction that comes back is the earlier decision's again, so its own appeal can still reverse it.
+        statusDecisionId: target === "ACTIVE" ? null : await earlierDecisionInForce(tx, decision, `CHANNEL_${target}`),
+      },
     });
     return count > 0 ? { reverted: true, note: `Status kanału: ${decided} -> ${target}.` } : { reverted: false, note: "Status kanału zmienił się w międzyczasie; nic nie cofnięto." };
   }
@@ -326,7 +385,10 @@ async function revertDecisionEffect(
     // Conditional on the status still being the decided one: a newer decision made between the read and this write wins.
     const { count } = await tx.video.updateMany({
       where: { id: video.id, moderationStatus: decided as never, moderationDecisionId: decision.id },
-      data: { moderationStatus: target as never, moderationDecisionId: null, moderationChangedAt: ctx.now() },
+      data: {
+        moderationStatus: target as never, moderationChangedAt: ctx.now(),
+        moderationDecisionId: target === "VISIBLE" ? null : await earlierDecisionInForce(tx, decision, `VIDEO_${target}`),
+      },
     });
     return count > 0 ? { reverted: true, note: `Moderacja filmu: ${decided} -> ${target}.` } : { reverted: false, note: "Moderacja filmu zmieniła się w międzyczasie; nic nie cofnięto." };
   }

@@ -1153,5 +1153,11 @@
   "Send tip": "Enviar gorjeta",
   "Check the tip amount.": "Confira o valor da gorjeta.",
   "Tips will open when sales start.": "As gorjetas abrem com o início das vendas.",
-  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo."
+  "Your account can't comment on this video.": "A tua conta não pode comentar este vídeo.",
+  "You have reached the daily upload limit. Try again tomorrow.": "Você atingiu o limite diário de envios. Tente novamente amanhã.",
+  "Wait until your previous videos finish processing before adding another.": "Aguarde o processamento dos vídeos anteriores terminar antes de adicionar outro.",
+  "Could not restore the channel.": "Não foi possível restaurar o canal.",
+  "Deleted channel": "Canal excluído",
+  "The channel “{0}” was deleted. You can restore it until {1}.": "O canal “{0}” foi excluído. Você pode restaurá-lo até {1}.",
+  "Restore channel": "Restaurar canal"
 }

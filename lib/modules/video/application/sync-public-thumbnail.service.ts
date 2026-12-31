@@ -20,6 +20,7 @@ type SyncableVideo = {
   status: VideoStatus | string;
   thumbnailUrl: string | null;
   thumbnailPublicUrl: string | null;
+  moderationStatus?: string | null;
 };
 
 function env() {
@@ -50,7 +51,7 @@ async function deletePublicCopyIfUnreferenced(
       OR: [
         { thumbnailPublicUrl: publicUrl, ...notExcluded },
         { thumbnailUrl: publicUrl },
-        ...(privateUrl ? [{ thumbnailUrl: privateUrl, status: VideoStatus.PUBLISHED, ...notExcluded }] : []),
+        ...(privateUrl ? [{ thumbnailUrl: privateUrl, status: VideoStatus.PUBLISHED, moderationStatus: { not: "REMOVED" as const }, ...notExcluded }] : []),
       ],
     },
   });
@@ -66,7 +67,7 @@ async function deletePublicCopyIfUnreferenced(
  * Makes the public R2 bucket match one video's state:
  * - PUBLISHED + thumbnail in the private R2 bucket → copy it to the public bucket
  *   and record `thumbnailPublicUrl`.
- * - anything else → clear `thumbnailPublicUrl` first (DTOs stop advertising it),
+ * - anything else (a film removed by moderation included) → clear `thumbnailPublicUrl` first (DTOs stop advertising it),
  *   then delete the public object.
  *
  * Never throws: a failed sync only means the video keeps going through the
@@ -88,7 +89,7 @@ export async function syncPublicThumbnail(
     }
 
     const privateKey = parsePrivateThumbnailStorageUrl(video.thumbnailUrl, env());
-    const shouldBePublic = video.status === VideoStatus.PUBLISHED && Boolean(privateKey);
+    const shouldBePublic = video.status === VideoStatus.PUBLISHED && video.moderationStatus !== "REMOVED" && Boolean(privateKey);
 
     if (!shouldBePublic) {
       if (!current) return "unchanged";
@@ -108,7 +109,7 @@ export async function syncPublicThumbnail(
     // written only while the video is still PUBLISHED with the same private cover (one atomic statement). Otherwise
     // the fresh copy is dropped again instead of making a draft's cover public.
     const written = await ctx.prisma.video.updateMany({
-      where: { id: video.id, status: VideoStatus.PUBLISHED, thumbnailUrl: video.thumbnailUrl! },
+      where: { id: video.id, status: VideoStatus.PUBLISHED, moderationStatus: { not: "REMOVED" }, thumbnailUrl: video.thumbnailUrl! },
       data: { thumbnailPublicUrl: publicUrl },
     });
     if (written.count === 0) {
@@ -130,7 +131,7 @@ export async function syncPublicThumbnail(
 export async function syncPublicThumbnailById(videoId: string, ctx: AppContext): Promise<PublicThumbnailSyncAction> {
   const video = await ctx.prisma.video.findUnique({
     where: { id: videoId },
-    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true },
+    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true, moderationStatus: true },
   }).catch((error: unknown) => {
     logger.error("Public thumbnail sync lookup failed", { videoId, error });
     return null;
@@ -192,7 +193,7 @@ export async function reconcilePublicThumbnails(
   result.configured = true;
 
   const videos: SyncableVideo[] = await ctx.prisma.video.findMany({
-    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true },
+    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true, moderationStatus: true },
   });
 
   for (const video of videos) {
@@ -206,7 +207,7 @@ export async function reconcilePublicThumbnails(
 
   // Re-read after the sync above (it may have promoted/demoted rows).
   const rows: SyncableVideo[] = dryRun ? videos : await ctx.prisma.video.findMany({
-    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true },
+    select: { id: true, status: true, thumbnailUrl: true, thumbnailPublicUrl: true, moderationStatus: true },
   });
   const advertisedKeys = new Set<string>();
   const referencedKeys = new Set<string>();
@@ -215,7 +216,7 @@ export async function reconcilePublicThumbnails(
     if (advertised) advertisedKeys.add(advertised);
     const storedPublic = parsePublicThumbnailUrl(row.thumbnailUrl, env());
     if (storedPublic) referencedKeys.add(storedPublic);
-    if (row.status === VideoStatus.PUBLISHED) {
+    if (row.status === VideoStatus.PUBLISHED && row.moderationStatus !== "REMOVED") {
       const privateKey = parsePrivateThumbnailStorageUrl(row.thumbnailUrl, env());
       if (privateKey) referencedKeys.add(privateKey);
     }
