@@ -27,9 +27,9 @@ const complete = { NEXT_PUBLIC_SELLER_NIP: "123-456-32-18" };
 const plain = (value: string) => value.replace(/ /g, " ");
 
 describe("seller name and office", () => {
-  it("is POLUTEK sp. z o.o. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
-    expect(SELLER_NAME).toBe("POLUTEK\u00a0sp.\u00a0z\u00a0o.o.");
-    for (const old of ["PERFECT", "P.S.A."]) expect(SELLER_NAME).not.toContain(old);
+  it("is Paweł Perfect Inc. with non-breaking spaces, shared by the checkout and the confirmation email", () => {
+    expect(SELLER_NAME).toBe("Paweł\u00a0Perfect\u00a0Inc.");
+    for (const old of ["POLUTEK", "o.o.", "P.S.A."]) expect(SELLER_NAME).not.toContain(old);
     expect(SELLER_ADDRESS).toBe("ul. Złota 7/28, 00-019 Warszawa");
     expect(CHECKOUT_SELLER_NAME).toBe(SELLER_NAME);
     expect(PURCHASE_CONFIRMATION_SELLER).toBe(SELLER_NAME);

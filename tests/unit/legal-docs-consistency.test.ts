@@ -38,8 +38,8 @@ describe('legal documents consistency', () => {
     expect(LEGAL_CONTACT_EMAIL).toBe('support@polutek.com');
     for (const [name, Doc] of Object.entries(DOCS)) {
       const rendered = text(Doc);
-      expect(rendered, name).toContain('POLUTEK sp. z o.o.');
-      expect(rendered, name).not.toMatch(/PERFECT INC|POLUTEK MEDIA|P\.S\.A\./);
+      expect(rendered, name).toContain('Paweł Perfect Inc.');
+      expect(rendered, name).not.toMatch(/sp\. z o\.o\.|POLUTEK MEDIA|P\.S\.A\./);
       expect(rendered, name).toContain('ul. Złota 7/28, 00-019');
       expect(rendered, name).not.toMatch(/Złota 75|00-819|prowadzi osoba fizyczna|run by a private individual/);
       expect(rendered, name).toContain(LEGAL_CONTACT_EMAIL);
