@@ -13,8 +13,8 @@
 // (SELLER_INCOMPLETE in payments-mode.ts). The build-time variable NEXT_PUBLIC_SELLER_NIP (build.env, inlined by
 // next.config.mjs, so a change needs a new image) overrides SELLER_NIP when set; an INVALID value counts as missing.
 // Before real sales a lawyer confirms the name and the registry data (KRS extract).
-// Owner, 2026-12-28: POLUTEK sp. z o.o. everywhere, the Terms and the Privacy Policy included.
-export const SELLER_NAME = "POLUTEK\u00a0sp.\u00a0z\u00a0o.o.";
+// Owner, 2026-12-31: Paweł Perfect Inc. everywhere, the Terms and the Privacy Policy included (POLUTEK sp. z o.o. from 2026-12-28).
+export const SELLER_NAME = "Paweł\u00a0Perfect\u00a0Inc.";
 
 /** The registered office and the address of the seller. */
 export const SELLER_ADDRESS = "ul. Złota 7/28, 00-019 Warszawa";
