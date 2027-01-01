@@ -6,6 +6,7 @@ import { getActorFromAuth } from "@/lib/api/auth";
 import { createAppContext } from "@/lib/modules/shared/app-context";
 import { listVideoComments, createVideoComment, commentErrorStatus } from "@/lib/modules/comments";
 import { rateLimit } from "@/lib/rate-limit";
+import { getMediaClientIp } from "@/lib/media/rate-limit";
 import { commentErrorResponse, commentSortSchema } from "@/lib/api/comment-response";
 import { z } from "zod";
 import {
@@ -42,6 +43,18 @@ export async function GET(
   );
 
   try {
+    const limited = await rateLimit({
+      key: `comments-read:${getMediaClientIp(request)}`,
+      limit: 120,
+      windowMs: 60 * 1000,
+    });
+    if (!limited.success) {
+      return NextResponse.json(
+        { success: false, message: "Zbyt wiele zapytań. Spróbuj za chwilę.", code: "COMMENTS_RATE_LIMITED" },
+        { status: 429 },
+      );
+    }
+
     const actor = await getActorFromAuth();
     const ctx = createAppContext({ actor });
     const result = await listVideoComments(

@@ -151,6 +151,7 @@ describe('/api/videos/[id]/comments POST', () => {
 describe('/api/videos/[id]/comments GET', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(rateLimit).mockResolvedValue({ success: true, remaining: 119 } as any);
   });
 
   it('allows guests to read published video comments and returns non-interactive viewer capabilities', async () => {
@@ -199,5 +200,18 @@ describe('/api/videos/[id]/comments GET', () => {
     const response = await GET(request, { params: Promise.resolve({ id: 'deleted' }) });
 
     expect(response.status).toBe(404);
+  });
+
+  it('returns 429 when the read rate limit is exceeded', async () => {
+    vi.mocked(getActorFromAuth).mockResolvedValue({ type: 'guest' } as any);
+    vi.mocked(rateLimit).mockResolvedValue({ success: false, remaining: 0 } as any);
+
+    const request = new NextRequest('http://localhost/api/videos/video-id/comments');
+    const response = await GET(request, { params: Promise.resolve({ id: 'video-id' }) });
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(body.code).toBe('COMMENTS_RATE_LIMITED');
+    expect(listVideoComments).not.toHaveBeenCalled();
   });
 });

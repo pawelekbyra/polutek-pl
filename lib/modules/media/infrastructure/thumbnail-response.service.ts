@@ -58,7 +58,15 @@ export class ThumbnailResponseService {
 
       // 3. Stream external URL to avoid Next Image config restrictions
       try {
-        const response = await fetch(thumbnailUrl);
+        const response = await fetch(thumbnailUrl, {
+          // Defence in depth: the host allowlist is checked before this fetch, but an
+          // allowlisted origin could still 3xx-redirect the request to an internal
+          // address, so refuse to follow redirects; time out a slow origin so it cannot
+          // hang the route (mirrors the sns-verifier fetch pattern).
+          redirect: "error",
+          signal: AbortSignal.timeout(5000),
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           return new NextResponse("Error fetching external thumbnail", { status: 502 });
