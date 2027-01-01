@@ -82,8 +82,8 @@ export function getTrustedOrigins(env: Record<string, string | undefined> = proc
   return Array.from(origins);
 }
 
-/** Name the browser shows in the passkey prompt ("Save a passkey for Pawel Perfect"). */
-export const PASSKEY_RP_NAME = "Pawel Perfect";
+/** Name the browser shows in the passkey prompt ("Save a passkey for POLUTEK.COM"). */
+export const PASSKEY_RP_NAME = "POLUTEK.COM";
 /** Longest device name stored for a passkey (the user may type one; the server trims longer input). */
 export const PASSKEY_NAME_MAX_LENGTH = 64;
 

@@ -305,7 +305,7 @@ export function SidebarPlaylist({
             </h4>
             <div className="text-[12px] text-[var(--chan-muted)] flex flex-col mt-0">
               <div className="transition-colors w-fit relative z-20 leading-[1.4]">
-                {video.creator?.name || "PawelPerfect"}
+                {video.creator?.name || "POLUTEK.COM"}
               </div>
               <div className="flex flex-col leading-[1.4]">
                 <span>
