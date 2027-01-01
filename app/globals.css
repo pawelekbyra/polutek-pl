@@ -925,6 +925,18 @@
       --pp-wm-inset-right: max(9px, 2cqmin);
     }
   }
+  /* Hero's featured video (app/components/Hero.tsx, the `data-player-slot` wrapper) sits inside a rounded, clipped
+     card on desktop only (≥1024px: border-radius 22px, overflow hidden) — the player itself stays a plain rectangle
+     (border-radius 0, CLAUDE.md 4.17) and never sees that outer curve, so the gaps above, sized for a square corner,
+     let the mark sit inside it, almost touching the rounded edge (owner 2027-01-02: reported at ~708x398 desktop).
+     Pulled further out here, enough to clear the 22px radius with room to spare; the embed player and this same
+     video on phone/tablet keep a square corner and the closer, intentional gap above. */
+  @media (min-width: 1024px) {
+    [data-player-slot] .pp-wm {
+      --pp-wm-inset-top: max(16px, 1.4cqmin);
+      --pp-wm-inset-right: max(19px, 2cqmin);
+    }
+  }
   /* Safari older than 16 (iPhone 7: iOS 15) has no cq units and no @container. An unknown unit inside a custom property
      makes the whole property invalid, so the mark lost both its size and its place (16px, top LEFT, seen on a real
      iPhone 7 on 2026-12-26). Same values there from the viewport width: the player is 16:9 and about as wide as it. */
