@@ -16,7 +16,7 @@ import { Check } from "../icons";
 import { formatTipAmount } from "./tip-flow-config";
 
 /** The one recipient of a tip (the card, the summary of the method step and the payment step all name them). */
-export const TIP_RECIPIENT_NAME = "Paweł Perfect";
+export const TIP_RECIPIENT_NAME = "POLUTEK.COM";
 
 /**
  * How the gateway takes money, for the shield on the recipient card: Stripe test keys ("test": the shield says so) or live

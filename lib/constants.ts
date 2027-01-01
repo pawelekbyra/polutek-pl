@@ -39,7 +39,7 @@ function positiveRateFromEnv(raw: string | undefined, fallback: number): number 
 export const DISPLAY_CHF_TO_PLN_RATE = positiveRateFromEnv(process.env.DISPLAY_CHF_TO_PLN_RATE, 4.5);
 export const DISPLAY_GBP_TO_PLN_RATE = positiveRateFromEnv(process.env.DISPLAY_GBP_TO_PLN_RATE, 4.9);
 
-export const MAIN_CREATOR_NAME = process.env.MAIN_CREATOR_NAME || 'Configured Creator';
+export const MAIN_CREATOR_NAME = process.env.MAIN_CREATOR_NAME || 'POLUTEK.COM';
 const configuredAppName = process.env.NEXT_PUBLIC_APP_NAME?.trim();
 // Display brand string is "www.polutek.com" (2026-12-28, owner: polutek.com is the only domain; the site had not launched
 // under the earlier ones). A leftover pawelperfect env override is normalized to it; a genuinely different name passes through.

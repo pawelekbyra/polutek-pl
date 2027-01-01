@@ -160,7 +160,7 @@ describe("Better Auth passkeys", () => {
   it("binds passkeys to pawelperfect.com and accepts only the www and apex origins", async () => {
     const options = passkeyOptions(await loadAuth(FULL_ENV));
     expect(options.rpID).toBe("pawelperfect.com");
-    expect(options.rpName).toBe("Pawel Perfect");
+    expect(options.rpName).toBe("POLUTEK.COM");
     expect(options.origin).toEqual(["https://www.pawelperfect.com", "https://pawelperfect.com"]);
   });
 

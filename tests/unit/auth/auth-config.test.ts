@@ -59,7 +59,7 @@ describe("passkey relying party (WebAuthn)", () => {
       rpName: PASSKEY_RP_NAME,
       origin: ["https://www.pawelperfect.com", "https://pawelperfect.com"],
     });
-    expect(PASSKEY_RP_NAME).toBe("Pawel Perfect");
+    expect(PASSKEY_RP_NAME).toBe("POLUTEK.COM");
   });
 
   it("gives the same RP ID when the app URL is the apex or comes from BETTER_AUTH_URL", () => {
