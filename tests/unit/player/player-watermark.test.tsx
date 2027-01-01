@@ -207,6 +207,17 @@ describe("PlayerWatermark in PolutekControls", () => {
       for (const [w, h] of [[708, 398], [390, 219], [1920, 1080]]) expect(size(w, h).right).toBeGreaterThan(size(w, h).top);
     });
 
+    it("Hero's rounded desktop card (data-player-slot, 1024px+, 22px corner) pulls the mark clear of it", () => {
+      expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\[data-player-slot\] \.pp-wm \{/);
+      const start = css.indexOf("@media (min-width: 1024px) {");
+      expect(start, "rule not found").toBeGreaterThan(css.indexOf("@container (min-width: 600px)"));
+      expect(start).toBeLessThan(css.indexOf("@supports not (width: 1cqh)"));
+      const block = css.slice(start, css.indexOf("@supports not (width: 1cqh)", start));
+      // a bigger floor than the plain desktop gap above (6px / 9px), same cqmin scaling for large players
+      expect(block).toContain("--pp-wm-inset-top: max(16px, 1.4cqmin);");
+      expect(block).toContain("--pp-wm-inset-right: max(19px, 2cqmin);");
+    });
+
     it("captions keep their own place at the bottom, above the bar when it is shown", () => {
       expect(rule(".polutek-vidstack-player .vds-captions")).toContain("bottom: max(12px, 3cqmin);");
       expect(rule(".polutek-vidstack-player[data-controls] .vds-captions")).toContain(
