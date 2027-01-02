@@ -13,6 +13,7 @@ import { ResyncButton } from "@admin/components/settings/resync-button";
 import { ThresholdsForm } from "@admin/components/settings/thresholds-form";
 import { SectionTabs, pickParam } from "@admin/components/section-tabs";
 import { ThemeChoice } from "@admin/components/theme-choice";
+import { stepUpHint } from "@admin/lib/config";
 import { Icon } from "@admin/components/icons";
 import { Badge, Card, Check, Empty, PageHead } from "@admin/components/ui";
 import { listAdminAccounts } from "@admin/lib/auth/accounts";
@@ -86,7 +87,7 @@ async function ChannelTab() {
         <DefaultThumbnailCard hasImage={!!thumb?.storageUrl} version={thumb?.updatedAt ?? "0"} creatorOverride={!!thumb?.creatorOverrideUrl} />
       </div>
       <div className="span-4 stack">
-        <ChannelOwnerCard owner={c.user ? { id: c.user.id, email: c.user.email ?? "", name: c.user.name } : null} />
+        <ChannelOwnerCard owner={c.user ? { id: c.user.id, email: c.user.email ?? "", name: c.user.name } : null} stepUpHint={stepUpHint()} />
         <Card id="h-subs" title="Subskrybenci" foot={<ResyncButton />}>
           <div className="hero-num">{fmtInt(c.subscribersCount)}</div>
           <p className="muted">osób ze zgodą na powiadomienia o filmach (przeliczenie liczy wiersze Subscription)</p>

@@ -8,6 +8,7 @@ import { Icon } from "@admin/components/icons";
 import { Empty, PageHead } from "@admin/components/ui";
 import { loadComments, loadFilm } from "@admin/lib/community";
 import { withParams } from "@admin/lib/community-format";
+import { stepUpHint } from "@admin/lib/config";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -40,7 +41,7 @@ export default async function FilmCommentsPage({ params, searchParams }: Props) 
         </label>
         <button className="btn" type="submit"><Icon name="filter" />Filtruj</button>
       </form>
-      {list.items.length === 0 ? <section className="card"><Empty icon="message" title="Brak komentarzy dla tego filtru" /></section> : <CommentList items={list.items} videoSlug={slug} returnPath={withParams(base, { status, page: page > 1 ? page : undefined })} />}
+      {list.items.length === 0 ? <section className="card"><Empty icon="message" title="Brak komentarzy dla tego filtru" /></section> : <CommentList key={withParams(base, { status, page })} items={list.items} videoSlug={slug} returnPath={withParams(base, { status, page: page > 1 ? page : undefined })} stepUpHint={stepUpHint()} />}
       <div className="card card-flush mt-3"><Pager page={list.page} pageSize={list.pageSize} total={list.total} totalPages={list.totalPages} href={(p) => withParams(base, { status, page: p > 1 ? p : undefined })} noun="komentarzy" /></div>
     </>
   );

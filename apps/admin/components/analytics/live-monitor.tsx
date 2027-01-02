@@ -59,6 +59,8 @@ export function isSnapshot(v: unknown): v is LiveSnapshot {
   return !!v && typeof v === "object" && typeof (v as LiveSnapshot).at === "string" && Array.isArray((v as LiveSnapshot).perMinute);
 }
 
+const RECONNECT_MS = 5_000;
+
 const STATUS_TEXT: Record<Status, string> = {
   connecting: "łączenie…",
   live: "na żywo, odświeżanie co kilka sekund",
@@ -72,6 +74,7 @@ export function LiveMonitor({ initial, videoKey }: { initial: LiveSnapshot; vide
   const [status, setStatus] = useState<Status>("connecting");
   const [quiet, setQuiet] = useState(false);
   const lastEvent = useRef(0);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (paused) return;
@@ -90,13 +93,19 @@ export function LiveMonitor({ initial, videoKey }: { initial: LiveSnapshot; vide
         // a malformed event is ignored; the next one replaces it
       }
     });
-    es.onerror = () => setStatus("retrying");
+    let reopen: ReturnType<typeof setTimeout> | undefined;
+    es.onerror = () => {
+      setStatus("retrying");
+      // An HTTP error (e.g. 502 during a deploy) closes the source for good: open a new one.
+      if (es.readyState === EventSource.CLOSED && !reopen) reopen = setTimeout(() => setAttempt((n) => n + 1), RECONNECT_MS);
+    };
     const watch = setInterval(() => setQuiet(Date.now() - lastEvent.current > STALE_AFTER_MS), 5_000);
     return () => {
       es.close();
       clearInterval(watch);
+      clearTimeout(reopen);
     };
-  }, [paused, videoKey]);
+  }, [paused, videoKey, attempt]);
 
   const shown: Status = paused ? "paused" : status;
   const last = snap.perMinute;

@@ -73,7 +73,9 @@ export async function getEdgeSnapshot(deps: AnalyticsDeps): Promise<EdgeSnapshot
 /** Hours (UTC) at which the daily limit runs out at the pace of the last 3 hourly counts; null when it will not. */
 export function workerLimitForecast(snapshot: Extract<EdgeSnapshot, { available: true }>, now: Date): { used: number; limit: number; exhaustAt: Date | null } | null {
   if (snapshot.workerRequests === null) return null;
-  const last = snapshot.workerHourly.slice(-3);
+  // The hour in progress at fetch time is only partly counted and would understate the pace.
+  const fetched = new Date(snapshot.fetchedAt).getTime();
+  const last = snapshot.workerHourly.filter((h) => new Date(h.hour).getTime() + 3_600_000 <= fetched).slice(-3);
   const perHour = last.length ? last.reduce((a, h) => a + h.requests, 0) / last.length : 0;
   const remaining = snapshot.workerLimit - snapshot.workerRequests;
   const endOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));

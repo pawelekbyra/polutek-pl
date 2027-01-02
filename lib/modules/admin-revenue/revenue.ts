@@ -33,9 +33,14 @@ export function summarizeRevenue(rows: PaymentFact[]): RevenueSummary {
   let refundCount = 0;
   const unconverted = new Set<string>();
   for (const r of rows) {
-    if (r.refundedAmountMinor > 0) refundCount += 1;
-    if (!isRevenue(r.status)) continue;
     const cur = r.currency.toUpperCase();
+    // Counted before the revenue filter: a fully refunded tip is not revenue but its amount was returned.
+    if (r.refundedAmountMinor > 0) {
+      refundCount += 1;
+      const refundedInPln = minorToPln(r.refundedAmountMinor, cur);
+      if (refundedInPln !== null) refundedPln += refundedInPln;
+    }
+    if (!isRevenue(r.status)) continue;
     const e = map.get(cur) ?? { currency: cur, grossMinor: 0, refundedMinor: 0, netMinor: 0, count: 0 };
     e.grossMinor += r.amountMinor;
     e.refundedMinor += r.refundedAmountMinor;
@@ -48,8 +53,6 @@ export function summarizeRevenue(rows: PaymentFact[]): RevenueSummary {
       netPln += pln;
       nets.push(pln);
     }
-    const refundedInPln = minorToPln(r.refundedAmountMinor, cur);
-    if (refundedInPln !== null) refundedPln += refundedInPln;
   }
   nets.sort((a, b) => a - b);
   const mid = Math.floor(nets.length / 2);

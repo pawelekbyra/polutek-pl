@@ -7,6 +7,7 @@ import { Icon } from "@admin/components/icons";
 import { Badge, Card, PageHead, State, Tile } from "@admin/components/ui";
 import { auditLabel } from "@admin/lib/audit-labels";
 import { loadProfile } from "@admin/lib/community";
+import { stepUpHint } from "@admin/lib/config";
 import { COMMENT_STATUS, GRANT_SOURCE, PAYMENT_STATUS, initials, muteUntilLabel } from "@admin/lib/community-format";
 
 type Props = { params: Promise<{ id: string }> };
@@ -50,6 +51,7 @@ export default async function PersonPage({ params }: Props) {
             </div>
             <div className="mt-3">
               <ProfileActions
+                stepUpHint={stepUpHint()}
                 userId={u.id}
                 name={u.name}
                 email={u.email}

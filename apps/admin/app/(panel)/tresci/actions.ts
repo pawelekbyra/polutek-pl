@@ -140,7 +140,10 @@ export async function saveFilmAction(_prev: ActionResult | null, fd: FormData): 
       if (!isPublished) publishNow = true;
     }
   } else if (f.when === "now") {
-    if (current.data.premiereAt) update.premiereAt = null;
+    // A published film keeps the date of a premiere that already took place (the list sorts by it); only a pending
+    // premiere (or a leftover one on a draft) is dropped.
+    const premiere = current.data.premiereAt;
+    if (premiere && (!isPublished || new Date(premiere).getTime() > Date.now())) update.premiereAt = null;
     if (!isPublished) publishNow = true;
   } else if (f.when === "draft" && !isPublished && current.data.premiereAt) {
     update.premiereAt = null;
@@ -175,7 +178,10 @@ export async function saveFilmAction(_prev: ActionResult | null, fd: FormData): 
   if (deferPublish) await requestPublishAfterAssetReady(f.id, ctx);
   revalidateFilm(saved.data.slug);
   if (saved.data.slug !== current.data.slug) redirect(`/tresci/${saved.data.slug}/edycja?zapisano=1`);
-  return { ok: true, message: deferPublish ? "Zapisano. Film opublikuje się sam, gdy kodowanie się skończy." : "Zapisano zmiany filmu." };
+  // Exposure is stored for published films only, so the switches of a deferred publication are lost: say so.
+  const lostExposure = deferPublish && (f.showInSidebar === "on" || f.isMainFeatured === "on");
+  const deferred = `Zapisano. Film opublikuje się sam, gdy kodowanie się skończy.${lostExposure ? " Uwaga: przełączniki „Na liście” i „Hero” nie zostały zapisane; włącz je po publikacji." : ""}`;
+  return { ok: true, message: deferPublish ? deferred : "Zapisano zmiany filmu." };
 }
 
 // ---------------------------------------------------------------- status

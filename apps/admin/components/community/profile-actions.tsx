@@ -29,7 +29,8 @@ export type PersonProps = {
 
 type Dialog = "supporter" | "role" | "mute" | "signout" | "view" | "delete" | null;
 
-export function ProfileActions(p: PersonProps) {
+export function ProfileActions(p: PersonProps & { stepUpHint?: string }) {
+  const stepUpHint = p.stepUpHint ?? "Może wymagać potwierdzenia tożsamości.";
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState<Dialog>(null);
@@ -96,7 +97,7 @@ export function ProfileActions(p: PersonProps) {
       </FieldsDialog>
 
       <ConfirmDialog open={open === "role"} busy={pending} error={error} onClose={() => setOpen(null)} onConfirm={() => exec(() => changeRoleAction({ userId: p.userId, role: nextRole }))}
-        options={{ title: nextRole === "ADMIN" ? `Nadać ${p.name} rolę administratora strony?` : `Odebrać ${p.name} rolę administratora strony?`, confirm: nextRole === "ADMIN" ? "Nadaj rolę" : "Odbierz rolę", body: "Wymaga potwierdzenia tożsamości z ostatnich 5 minut. Rola dotyczy konta na stronie, nie logowania do tego panelu.", effect: ["zmiana od razu, przy następnym żądaniu tej osoby", "wpis ADMIN_USER_ROLE_CHANGED w audycie", "ostatniemu administratorowi nie da się odebrać roli"] }} />
+        options={{ title: nextRole === "ADMIN" ? `Nadać ${p.name} rolę administratora strony?` : `Odebrać ${p.name} rolę administratora strony?`, confirm: nextRole === "ADMIN" ? "Nadaj rolę" : "Odbierz rolę", body: `${stepUpHint} Rola dotyczy konta na stronie, nie logowania do tego panelu.`, effect: ["zmiana od razu, przy następnym żądaniu tej osoby", "wpis ADMIN_USER_ROLE_CHANGED w audycie", "ostatniemu administratorowi nie da się odebrać roli"] }} />
 
       <FieldsDialog open={open === "mute"} title={`Wyciszyć komentowanie: ${p.name}?`} confirm="Wycisz" busy={pending} error={error} onClose={() => setOpen(null)}
         onSubmit={(fd) => exec(() => muteUserAction({ userId: p.userId, days: Number(fd.get("days")), reason: String(fd.get("reason") ?? "") }))}
@@ -128,7 +129,7 @@ export function ProfileActions(p: PersonProps) {
         </li>
       </ul>
       <ConfirmDialog open={open === "delete"} busy={pending} error={error} onClose={() => setOpen(null)} onConfirm={(typed) => exec(() => deleteUserAction({ userId: p.userId, confirmEmail: typed }))}
-        options={{ title: `Usunąć konto ${p.name}?`, confirm: "Usuń konto", danger: true, body: "Nieodwracalne. Wymaga potwierdzenia tożsamości z ostatnich 5 minut.", typed: { label: "Wpisz adres e-mail konta", expect: p.email },
+        options={{ title: `Usunąć konto ${p.name}?`, confirm: "Usuń konto", danger: true, body: `Nieodwracalne. ${stepUpHint}`, typed: { label: "Wpisz adres e-mail konta", expect: p.email },
           effect: [`wylogowanie z ${p.impact.sessions} sesji, usunięcie logowań, kluczy i 2FA`, `${p.impact.comments} komentarzy zostaje z podpisem „usunięte konto”, ich treść jest kasowana`, `${p.impact.payments} wpłat zostaje w księgowości bez danych osobowych`, p.impact.activeGrants ? "znacznik wspierającego jest kończony" : "brak aktywnego znacznika wspierającego", "e-mail i subskrypcje są usuwane, historia rozsyłek traci adres", "wpis ADMIN_USER_DELETED w audycie (tylko identyfikatory)"] }} />
     </>
   );

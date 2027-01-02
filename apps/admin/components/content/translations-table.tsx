@@ -8,6 +8,7 @@ import { startTransition, useActionState, useEffect, useId, useRef, useState, us
 import { approveTranslationsAction, generateDraftsAction, saveTranslationAction } from "@admin/app/(panel)/tresci/translation-actions";
 import { removeSubtitleAction } from "@admin/app/(panel)/tresci/actions";
 import type { ActionResult } from "@admin/lib/actions/panel";
+import { ConfirmDialog } from "@admin/components/confirm-dialog";
 import { Icon } from "@admin/components/icons";
 import { useToast } from "@admin/components/shell/toasts";
 import { Field, describe } from "./film-form";
@@ -41,6 +42,7 @@ export function TranslationsTable({ videoId, filmSlug, original, rows, mode = "o
   const [editing, setEditing] = useState<TranslationRow | null>(null);
   const [pending, start] = useTransition();
   const [busySub, setBusySub] = useState<string | null>(null);
+  const [removingSub, setRemovingSub] = useState<TranslationRow | null>(null);
   const drafts = rows.filter((r) => r.translation?.status === "AI_DRAFT").length;
 
   const approve = (language?: string) =>
@@ -54,6 +56,15 @@ export function TranslationsTable({ videoId, filmSlug, original, rows, mode = "o
     start(async () => {
       const res = await generateDraftsAction({ videoId, filmSlug });
       toast(res.ok ? "ok" : "crit", res.ok ? (res.message ?? "Gotowe") : res.message);
+      if (res.ok) router.refresh();
+    });
+
+  const removeSub = () =>
+    start(async () => {
+      if (!removingSub) return;
+      const res = await removeSubtitleAction({ videoId, lang: removingSub.code, slug: filmSlug });
+      toast(res.ok ? "ok" : "crit", res.ok ? res.message ?? "Usunięto" : res.message);
+      setRemovingSub(null);
       if (res.ok) router.refresh();
     });
 
@@ -137,13 +148,7 @@ export function TranslationsTable({ videoId, filmSlug, original, rows, mode = "o
                           <button
                             type="button"
                             className="btn btn-sm btn-ghost"
-                            onClick={() =>
-                              start(async () => {
-                                const res = await removeSubtitleAction({ videoId, lang: r.code, slug: filmSlug });
-                                toast(res.ok ? "ok" : "crit", res.ok ? res.message ?? "Usunięto" : res.message);
-                                if (res.ok) router.refresh();
-                              })
-                            }
+                            onClick={() => setRemovingSub(r)}
                           >
                             Usuń<span className="sr-only"> napisy {r.namePl}</span>
                           </button>
@@ -170,6 +175,13 @@ export function TranslationsTable({ videoId, filmSlug, original, rows, mode = "o
           </table>
         </div>
       </section>
+      <ConfirmDialog
+        open={!!removingSub}
+        busy={pending}
+        onConfirm={removeSub}
+        onClose={() => setRemovingSub(null)}
+        options={{ title: `Usunąć napisy ${removingSub?.namePl ?? ""}?`, confirm: "Usuń napisy", danger: true, effect: ["plik napisów zostaje skasowany", "żeby wróciły, trzeba wgrać go ponownie"] }}
+      />
       <p className="foot-note">
         <Icon name="info" />
         Na stronie działa dziś tylko polski i angielski (angielski zapisuje się też w polach EN filmu). Pozostałe języki czekają na swoje wersje strony; szkic automatyczny będzie tam oznaczony „tłumaczenie automatyczne”, bez indeksowania i poza mapą strony, dopóki ktoś go nie zatwierdzi.

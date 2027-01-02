@@ -60,7 +60,7 @@ export function RefundButton({ target, returnTo }: { target: RefundTarget; retur
           danger: true,
           body: (
             <div className="stack-sm">
-              <p>Wpłata od <strong>{target.email}</strong>. Do zwrotu zostało {target.leftLabel}. Wymaga potwierdzenia tożsamości z ostatnich 5 minut.</p>
+              <p>Wpłata od <strong>{target.email}</strong>. Do zwrotu zostało {target.leftLabel}. Wymaga logowania albo potwierdzenia tożsamości z ostatnich 10 minut.</p>
               <fieldset className="field fieldset-plain">
                 <legend className="field-label">Zakres</legend>
                 <label className="choice"><input type="radio" name={`${uid}-mode`} checked={mode === "full"} onChange={() => setMode("full")} /> Cała pozostała kwota ({target.leftLabel})</label>

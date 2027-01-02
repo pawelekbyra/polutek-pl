@@ -141,6 +141,13 @@ export function isDevAuthBypassEnabled(env: Env = process.env): boolean {
   return !isProd(env) && env.ADMIN_DEV_BYPASS_AUTH === "1";
 }
 
+/** What a dialog of a sensitive (non-money) operation says about the confirmation it needs: true per mode. */
+export function stepUpHint(env: Env = process.env): string {
+  return getAdminAuthMode(env) === "access"
+    ? `Wystarcza logowanie przez Cloudflare Access z ostatnich ${ADMIN_ACCESS_MAX_AGE_SECONDS / 3600} godzin (otwarta sesja panelu).`
+    : `Wymaga potwierdzenia tożsamości z ostatnich ${ADMIN_STEP_UP_SECONDS / 60} minut (klucz dostępu albo TOTP).`;
+}
+
 /** Refusal text of a money operation without a fresh confirmation (DP03): says what to do in the active mode. */
 export function moneyStepUpMessage(env: Env = process.env): string {
   const minutes = ADMIN_ACCESS_MONEY_MAX_AGE_SECONDS / 60;

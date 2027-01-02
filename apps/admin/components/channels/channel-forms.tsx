@@ -120,8 +120,12 @@ export function ReportForm({ reportId, canRemoveVideo }: { reportId: string; can
     field.value = outcome;
     // "Uznaj i ukryj film": one step, the same removal the checkbox performs.
     const remove = form.elements.namedItem("removeVideo");
-    if (hideVideo && remove instanceof HTMLInputElement) remove.checked = true;
+    const box = remove instanceof HTMLInputElement ? remove : null;
+    const before = box?.checked ?? false;
+    if (hideVideo && box) box.checked = true;
     form.requestSubmit();
+    // The submit handler has read the form already: a refused attempt must not leave the box ticked.
+    if (box) box.checked = before;
   };
   return (
     <form ref={formRef} noValidate onSubmit={onSubmit} onKeyDown={keepEnterInField}>

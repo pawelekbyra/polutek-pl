@@ -216,6 +216,9 @@ export function FilmForm({ v }: { v: FilmFormValues }) {
           <h2 id={ids("h-exp")}>Ekspozycja</h2>
           <p className="sub">Tylko dla opublikowanego filmu. Hero musi być publiczny i mieć gotowe wideo. Kolejność: Układ kanału.</p>
         </div>
+        {!published && !v.hlsReady && when !== "draft" ? (
+          <p className="muted">Film czeka na kodowanie: przełączniki zapiszą się dopiero po publikacji. Włącz je wtedy.</p>
+        ) : null}
         <div className="stack-sm">
           <label className="switch">
             <input type="checkbox" name="showInSidebar" defaultChecked={v.showInSidebar} disabled={!published && when === "draft"} /> Na liście filmów

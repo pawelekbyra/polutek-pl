@@ -29,7 +29,9 @@ export async function panelRouteContext(request: Request): Promise<AppContext | 
   const admin = await adminFromRequest(request);
   if (!admin) return null;
   const requestId = request.headers.get("cf-ray") ?? request.headers.get("x-request-id") ?? undefined;
-  return createAppContext({ actor: { type: "admin", userId: admin.userId }, requestId });
+  // Same as panelContext: exports and uploads must say from where they were made.
+  const client = { ip: request.headers.get("cf-connecting-ip")?.trim() || null, userAgent: request.headers.get("user-agent")?.slice(0, 300) || null };
+  return createAppContext({ actor: { type: "admin", userId: admin.userId }, requestId, client });
 }
 
 export function jsonError(status: number, message: string, code?: string): Response {

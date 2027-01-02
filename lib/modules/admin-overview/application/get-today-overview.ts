@@ -143,6 +143,18 @@ const PANEL_ACTION: Record<string, string> = {
   ADMIN_SESSION_EXPIRED: "Sesja panelu wygasła (12 h)",
   ADMIN_PASSKEY_ADDED: "Dodano klucz dostępu",
   ADMIN_TOTP_ENABLED: "Włączono TOTP",
+  ADMIN_ACCESS_SIGN_IN: "Logowanie przez Cloudflare Access",
+  ADMIN_ACCESS_DENIED: "Odmowa dostępu do panelu",
+  ADMIN_SESSION_REVOKED: "Sesja zakończona z panelu",
+};
+
+/** Reasons worth showing; anything else stored in `reason` is technical (e.g. the fingerprint of an Access token). */
+const PANEL_REASON: Record<string, string> = {
+  email_not_allowed: "adres spoza listy",
+  missing_email: "logowanie bez adresu e-mail",
+  passkey_rejected: "odrzucony klucz dostępu",
+  totp: "kod TOTP",
+  totp_invalid: "błędny kod TOTP",
 };
 
 export function buildActivity(rows: ActivityRows, now: Date, take = 10): ActivityItemDto[] {
@@ -161,7 +173,7 @@ export function buildActivity(rows: ActivityRows, now: Date, take = 10): Activit
       icon: "key",
       kind: e.outcome === "failure" ? "warn" : "",
       title: `${PANEL_ACTION[e.action] ?? e.action}${e.outcome === "failure" ? ": nieudane" : ""}`,
-      detail: [e.reason, e.country].filter(Boolean).join(" · ") || "panel",
+      detail: [PANEL_REASON[e.reason?.split(" token ")[0] ?? ""], e.country].filter(Boolean).join(" · ") || "panel",
     });
   }
   return items
