@@ -29,6 +29,7 @@ function fakeStore(rows: Row[], options: { eligibleUserIds?: string[]; leased?: 
       const allowed = options.eligibleUserIds ?? userIds;
       return new Map(userIds.filter((id) => allowed.includes(id)).map((id) => [id, { name: `Nick ${id}` }]));
     }),
+    markSending: vi.fn(async (id) => { Object.assign(rows.find((r) => r.id === id)!, { error: 'SENDING' }); }),
     markSent: vi.fn(async (id, providerId) => { Object.assign(rows.find((r) => r.id === id)!, { status: 'SENT', providerId }); }),
     markSkipped: vi.fn(async (id, reason) => { Object.assign(rows.find((r) => r.id === id)!, { status: 'SKIPPED', error: reason }); }),
     markFailed: vi.fn(async (id, reason, attemptCount) => { Object.assign(rows.find((r) => r.id === id)!, { status: 'FAILED', error: reason, attemptCount }); }),
@@ -179,6 +180,25 @@ describe('broadcast lease ownership', () => {
     expect(result).toMatchObject({ retried: 1, sent: 1 });
     expect(store.rows[0]).toMatchObject({ status: 'PENDING', attemptCount: 1, error: 'send_timeout' });
     expect(store.rows[0].nextAttemptAt).toBeGreaterThan(0);
+  });
+});
+
+describe('provider without idempotency (SES)', () => {
+  it('never resends a recipient whose outcome is unknown: a hung send or a run that died mid-send', async () => {
+    const { store, now } = fakeStore([recipient(1, { error: 'SENDING' }), recipient(2), recipient(3)]);
+    const send = vi.fn<SendBroadcastMail>((_b, r) => (r.id === 'r2' ? new Promise(() => undefined) : Promise.resolve({ ok: true, id: 'x' })));
+    const result = await processBroadcastQueue({ store, send, now, sleep: async () => undefined, sendTimeoutMs: 5, providerDedupes: false });
+    expect(result).toMatchObject({ failed: 2, sent: 1, retried: 0 });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(store.rows[0]).toMatchObject({ status: 'FAILED', error: 'send_outcome_unknown' });
+    expect(store.rows[1]).toMatchObject({ status: 'FAILED', error: 'send_outcome_unknown' });
+  });
+
+  it('keeps a refused recipient sendable after a pause', async () => {
+    const { store, now } = fakeStore([recipient(1)]);
+    const send = vi.fn<SendBroadcastMail>(async () => ({ ok: false, error: { name: 'rate_limit_exceeded', message: 'x', statusCode: 429 } }));
+    await processBroadcastQueue({ store, send, now, sleep: async () => undefined, providerDedupes: false });
+    expect(store.rows[0]).toMatchObject({ status: 'PENDING', attemptCount: 0, error: 'rate_limit_exceeded' });
   });
 });
 

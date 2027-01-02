@@ -1,7 +1,7 @@
 import { logger } from "@/lib/logger";
 import type { AppContext } from "@/lib/modules/shared/app-context";
 import { sendNotification } from "@/lib/modules/notifications";
-import { describeDecisionAction, isAlwaysNotifiedAction, isAppealOutcomeAction } from "../domain/moderation-appeal.policy";
+import { describeDecisionAction, describeDecisionActionEn, isAlwaysNotifiedAction, isAppealOutcomeAction } from "../domain/moderation-appeal.policy";
 
 /**
  * Tells people about a moderation decision AFTER it was committed (DSA art. 16 and 17). Everything here is best
@@ -79,7 +79,7 @@ You can appeal in the "Decisions and appeals" section of the Studio.`,
     await email.sendModerationDecisionEmail({
       to: owner.email,
       language: owner.language === "pl" ? "pl" : "en",
-      headline,
+      headline: owner.language === "pl" ? headline : describeDecisionActionEn(input.action),
       subject: input.subjectLabel ?? (owner.channelName || null),
       reasonPublic: reason,
       decisionId: input.decisionId,

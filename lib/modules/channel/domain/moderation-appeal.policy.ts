@@ -62,6 +62,26 @@ export function describeDecisionAction(action: string): string {
   return ACTION_LABELS[action] ?? "Decyzja moderacyjna";
 }
 
+const ACTION_LABELS_EN: Record<string, string> = {
+  CHANNEL_ACTIVE: "Your channel is fully active again",
+  CHANNEL_LIMITED: "Your channel's features have been limited",
+  CHANNEL_SUSPENDED: "Your channel has been suspended",
+  CHANNEL_BANNED: "Your channel has been banned",
+  CHANNEL_STRIKE_ISSUED: "Your channel received a warning",
+  VIDEO_VISIBLE: "The video is fully visible again",
+  VIDEO_LIMITED: "The video's reach has been limited",
+  VIDEO_AGE_RESTRICTED: "The video is now for signed-in viewers only (age restriction)",
+  VIDEO_REMOVED: "The video was removed by moderation",
+  REPORT_ACTION_TAKEN: "A report about your content was upheld",
+  APPEAL_UPHELD: "Your appeal was upheld",
+  APPEAL_REJECTED: "Your appeal was rejected",
+};
+
+/** English counterpart of `describeDecisionAction`, for mail to non-Polish recipients. */
+export function describeDecisionActionEn(action: string): string {
+  return ACTION_LABELS_EN[action] ?? "Moderation decision";
+}
+
 /** Notification and mail headline for a decision made now (same wording as the Studio list). */
 export const describeDecisionHeadline = describeDecisionAction;
 

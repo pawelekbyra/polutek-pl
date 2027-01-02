@@ -272,6 +272,12 @@ describe("notifyNewVideoPublished", () => {
     expect(kick).not.toHaveBeenCalled();
   });
 
+  it("does not announce again a video announced longer ago than read notifications are kept", async () => {
+    const { db, raw } = makeDb({ video: makeVideo({ premiereNotifiedAt: new Date(NOW.getTime() - 91 * 86_400_000) }) });
+    expect(await notifyNewVideoPublished("v1", { db, now: () => NOW, kick: vi.fn() })).toEqual({ status: "skipped", reason: "ALREADY_ANNOUNCED" });
+    expect(raw.durableJob.createMany).not.toHaveBeenCalled();
+  });
+
   it("skips a missing video", async () => {
     const { db } = makeDb({ video: null });
     expect(await notifyNewVideoPublished("nope", { db, now: () => NOW, kick: vi.fn() })).toEqual({ status: "skipped", reason: "NOT_FOUND" });

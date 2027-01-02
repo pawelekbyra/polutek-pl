@@ -73,7 +73,7 @@ export function buildIntegrationChecks(env: Env, last: IntegrationLast): Integra
 export async function getIntegrationStatus(ctx: Pick<AppContext, "prisma">, env: Env = process.env): Promise<IntegrationCheck[]> {
   const [stripeEvent, emailEvent, payment, broadcast] = await Promise.all([
     ctx.prisma.stripeEvent.findFirst({ where: { status: "PROCESSED" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
-    ctx.prisma.emailEvent.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    ctx.prisma.emailEvent.findFirst({ where: { type: { not: "email.sent_ses" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ctx.prisma.payment.findFirst({ where: { status: { in: ["SUCCEEDED", "PARTIALLY_REFUNDED", "REFUNDED", "DISPUTED"] } }, orderBy: { updatedAt: "desc" }, select: { updatedAt: true } }),
     ctx.prisma.broadcastEmail.findFirst({ where: { sentAt: { not: null } }, orderBy: { sentAt: "desc" }, select: { sentAt: true } }),
   ]);

@@ -4,9 +4,10 @@ import { logger } from "@/lib/logger";
 import { sellerIdentityLine } from "@/lib/legal/seller";
 import { htmlToPlainText, wrapEmailDocument } from "../domain/email-content";
 import { toHeaderText } from "../domain/render-email";
-import type { EmailSendError, EmailSendResult } from "../domain/email-provider";
+import { SEND_OUTCOME_UNKNOWN, type EmailSendError, type EmailSendResult } from "../domain/email-provider";
 import { isProviderUnavailable, postmarkToken, sendViaPostmark, type PostmarkMessage } from "./postmark-email.transport";
-import { getSesConfig, isSesUnavailable, sendViaSes } from "./ses-email.transport";
+import { getSesConfig, isSesOutcomeUnknown, isSesUnavailable, sendViaSes } from "./ses-email.transport";
+import { recordSesSend } from "./ses-send-log";
 
 /**
  * The one place that hands mail to Resend. Every automatic mail (system mails, broadcasts, broadcast
@@ -84,7 +85,7 @@ export type OutgoingEmail = {
   unsubscribe?: EmailUnsubscribe | null;
   /** 'news' = mass mail, sent from the separate news sender (getNewsEmailFrom). Default: transactional. */
   stream?: 'news';
-  /** Resend deduplicates sends with the same key for 24 h (safe retries). */
+  /** Resend deduplicates sends with the same key for 24 h (safe retries). SES (SMTP) has no such key. */
   idempotencyKey?: string;
   headers?: Record<string, string>;
 };
@@ -182,6 +183,13 @@ export async function sendEmail(input: OutgoingEmail): Promise<EmailSendResult> 
     const result = await sendViaSes({ from, to: input.to, subject, html, text, replyTo, headers, kind: input.kind, stream: input.stream });
     // SES itself cannot send right now (outage, throttling, sandbox, rejected credentials): fall back to Resend
     // instead of losing the mail. Recipient problems (a bad address) are final, not retried elsewhere.
+    if (result.ok) await recordSesSend(input.kind, result.id);
+    // Mass mail only: when SES may already have the message, a second copy is worse than a missing one. Account and
+    // payment mail still falls back (a duplicate link or receipt is better than none).
+    else if (input.stream === 'news' && isSesOutcomeUnknown(result.error)) {
+      logger.error('[email] SES outcome unknown, not resending', { name: result.error.name });
+      return { ok: false, error: { name: SEND_OUTCOME_UNKNOWN, message: result.error.message, statusCode: null } };
+    }
     if (result.ok || !isSesUnavailable(result.error) || !process.env.RESEND_API_KEY) {
       if (!result.ok) logger.error('[email] SES did not send', { name: result.error.name, statusCode: result.error.statusCode });
       return result;

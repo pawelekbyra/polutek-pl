@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
+import { BROADCAST_IN_FLIGHT } from "../domain/broadcast-queue.policy";
 import type { BroadcastCounts } from "../domain/email.dto";
 import { findEligibleRecipients } from "./broadcast-audience";
 
@@ -19,6 +20,8 @@ export type QueuedRecipient = {
   email: string;
   language: string;
   attemptCount: number;
+  /** Last error, or `BROADCAST_IN_FLIGHT` when a previous run died during the send. */
+  error?: string | null;
 };
 
 /** Everything the broadcast sender needs from the database (a fake implements it in tests). */
@@ -29,6 +32,8 @@ export interface BroadcastQueueStore {
   loadDueRecipients(broadcastId: string, limit: number): Promise<QueuedRecipient[]>;
   /** For each user id that may still receive the broadcast: the nickname to greet them with. */
   stillEligible(userIds: string[]): Promise<Map<string, { name: string | null }>>;
+  /** Written before the mail goes to a provider without idempotency (SES). */
+  markSending(recipientId: string): Promise<void>;
   markSent(recipientId: string, providerEmailId: string | null): Promise<void>;
   markSkipped(recipientId: string, reason: string): Promise<void>;
   markFailed(recipientId: string, reason: string, attemptCount: number): Promise<void>;
@@ -106,13 +111,20 @@ export class BroadcastQueueRepository implements BroadcastQueueStore {
       },
       orderBy: { createdAt: "asc" },
       take: limit,
-      select: { id: true, userId: true, email: true, language: true, attemptCount: true },
+      select: { id: true, userId: true, email: true, language: true, attemptCount: true, error: true },
     });
   }
 
   async stillEligible(userIds: string[]) {
     const eligible = await findEligibleRecipients(this.db, userIds);
     return new Map(eligible.map((r) => [r.userId, { name: r.name }]));
+  }
+
+  async markSending(recipientId: string) {
+    await this.db.broadcastEmailRecipient.updateMany({
+      where: { id: recipientId, status: "PENDING" },
+      data: { error: BROADCAST_IN_FLIGHT },
+    });
   }
 
   async markSent(recipientId: string, providerEmailId: string | null) {

@@ -142,6 +142,15 @@ describe('sendEmail with EMAIL_PROVIDER=ses', () => {
     expect(emailsSend).toHaveBeenCalledTimes(1);
   });
 
+  it('does not resend mass mail through Resend when SES may already have it; account mail still falls back', async () => {
+    sendMail.mockRejectedValue(Object.assign(new Error('Timeout'), { code: 'ETIMEDOUT' }));
+    expect(await sendEmail({ ...base, stream: 'news' })).toMatchObject({ ok: false, error: { name: 'send_outcome_unknown' } });
+    expect(emailsSend).not.toHaveBeenCalled();
+    expect(await sendEmail(base)).toEqual({ ok: true, id: 'rs_1' });
+    sendMail.mockRejectedValue(Object.assign(new Error('connect ECONNREFUSED 1.2.3.4:587'), { code: 'ESOCKET' }));
+    expect(await sendEmail({ ...base, stream: 'news' })).toEqual({ ok: true, id: 'rs_1' });
+  });
+
   it('does not fall back for a recipient error: the address is the problem, not the provider', async () => {
     sendMail.mockRejectedValue(Object.assign(new Error('Invalid address syntax'), { responseCode: 501 }));
     const r = await sendEmail(base);

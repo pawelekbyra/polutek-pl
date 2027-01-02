@@ -16,7 +16,8 @@ export type SignedUnsubscribeResult =
   | { status: 'invalid'; language: null };
 
 function toLanguage(value: string | null | undefined): UnsubscribeLanguage {
-  return value === 'en' ? 'en' : 'pl';
+  // Same rule as the mails: Polish only for a recipient whose stored language is Polish.
+  return value === 'pl' ? 'pl' : 'en';
 }
 
 export class SignedContentUnsubscribeUseCase {
