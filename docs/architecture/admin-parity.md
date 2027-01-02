@@ -69,7 +69,7 @@ A Analityka i tryb premiery (równolegle od fazy 2, gdy jest 7+ dni danych) · 5
 | Lista użytkowników, filtry, szukaj, sortowanie | **Społeczność → Użytkownicy** `/spolecznosc?tab=uzytkownicy` (szukaj, 9 segmentów, 6 sortowań, strona w URL, tabela kart na telefonie) | 2 | zrobione |
 | 4 kafelki statystyk (`/users/stats`) | kafle nad listą (konta, nowe 7 dni, ze znacznikiem, niezweryfikowane), każdy to link do segmentu | 2 | zrobione |
 | Eksport CSV (`/users/export`) | „Eksport CSV” (POST, step-up, limit 5/h, audyt `USERS_EXPORT`, komórki odporne na wstrzyknięcie formuł, limit 20 000 wierszy) | 2 | zrobione |
-| „Wyślij wiadomość” (martwy) | DROP (wysyłka do jednej osoby: PP Support) | – | DROP |
+| „Wyślij wiadomość” (martwy) | DROP (wysyłka do jednej osoby: Polutek Support) | – | DROP |
 | Nadaj / cofnij znacznik wspierającego (dialog z powodem) | profil 360°: „Znacznik wspierającego…” (okno z obowiązkowym powodem, idempotentne, audyt) | 2 | zrobione |
 | Szczegóły: Podsumowanie, suma wpłat | profil 360° `/spolecznosc/u/<id>` | 2 | zrobione |
 | Szczegóły: Wpłaty | karta „Napiwki” w profilu | 2 | zrobione |

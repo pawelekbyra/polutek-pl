@@ -1,5 +1,5 @@
 /**
- * PP Support: warstwa marki przed panelem (support.pawelperfect.com).
+ * Polutek Support: warstwa marki przed panelem (support.polutek.com i dawny support.pawelperfect.com).
  * Wstrzykuje CSS/JS i ikony do stron HTML panelu oraz serwuje wlasne zasoby pod /pp-support/*.
  * Wszystko inne (API, websockety, ingress poczty, zasoby statyczne) idzie 1:1 do origin.
  * Kill switch: binding BRAND_ENABLED=0 (node workers/support-brand/deploy.mjs --disable) = czysty pass-through.

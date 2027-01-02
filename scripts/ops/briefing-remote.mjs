@@ -5,7 +5,7 @@
 // - baza: jedno połączenie psql na kontener, sesja READ ONLY (PGOPTIONS + SET SESSION
 //   CHARACTERISTICS), limit czasu zapytania, same SELECT z LIMIT;
 // - Docker/systemd/journal: wyłącznie polecenia listujące (ps, stats, logs, list-timers, show);
-// - PP Support: wyłącznie GET na lokalnym API tokenem agenta (token czytany z pliku, nigdy wypisywany);
+// - Polutek Support: wyłącznie GET na lokalnym API tokenem agenta (token czytany z pliku, nigdy wypisywany);
 // - Redis: SCAN + MGET.
 // Wynik: jeden JSON na stdout. Błąd jednego zbieracza nie przerywa pozostałych.
 // Treść od ludzi (maile, komentarze, logi) wychodzi stąd surowa, ale ucięta; czyszczenie i
@@ -342,7 +342,7 @@ function collectDb() {
   return { ...data, errors };
 }
 
-// ---------------------------------------------------------------- PP Support (GET na lokalnym API)
+// ---------------------------------------------------------------- Polutek Support (GET na lokalnym API)
 
 async function collectSupport() {
   const token = readFileSync(SUPPORT_TOKEN_FILE, 'utf8').trim();

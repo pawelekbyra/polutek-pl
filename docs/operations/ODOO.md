@@ -18,7 +18,7 @@ Wszystkie kwoty w module to szacunek, nie porada podatkowa.
 | Kod modułu | repozytorium: `odoo/addons/l10n_pl_jdg_ryczalt/` (README i CHANGELOG w środku), `odoo/deploy/`, `odoo/README.md` |
 | Moduły OCA | `/opt/serwerek/apps/odoo/oca/` przypięte do commitów (`PINS.txt`): `currency_rate_update` (OCA/currency 19.0), `currency_rate_update_nbp` (OCA/l10n-poland 19.0), licencja AGPL-3 |
 
-Limity pamięci są twarde: serwer (CX33, 8 GB RAM) dzieli ją z produkcją (strona, baza, Redis, enkoder, PP Support). Nie podnoś ich bez sprawdzenia `free -m`.
+Limity pamięci są twarde: serwer (CX33, 8 GB RAM) dzieli ją z produkcją (strona, baza, Redis, enkoder, Polutek Support). Nie podnoś ich bez sprawdzenia `free -m`.
 `odoo.conf`: `workers = 2`, `max_cron_threads = 1`, `limit_memory_soft/hard` 768 MB / 1 GB na proces, `proxy_mode = True`, `without_demo = True`, brak poczty wychodzącej (środowisko testowe).
 
 ## Uruchomienie, zatrzymanie, logi

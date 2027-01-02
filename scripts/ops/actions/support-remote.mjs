@@ -1,7 +1,7 @@
-// Wykonawca działań PP Support NA SERWERZE. NIE uruchamiaj ręcznie: wysyła go lib.mjs (runSupportOperation):
+// Wykonawca działań Polutek Support NA SERWERZE. NIE uruchamiaj ręcznie: wysyła go lib.mjs (runSupportOperation):
 //   ssh serwerek node --input-type=module - <parametry base64url>   (skrypt na stdin)
 //
-// Rozmawia wyłącznie z lokalnym API PP Support (http://127.0.0.1:3010) tokenem użytkownika „Agent AI” czytanym z
+// Rozmawia wyłącznie z lokalnym API Polutek Support (http://127.0.0.1:3010) tokenem użytkownika „Agent AI” czytanym z
 // pliku na serwerze (nigdy nie wypisywany). Operacje:
 //   conversation.inspect  GET rozmowy i wiadomości (tylko odczyt)
 //   conversation.note     POST wiadomości z private:true (notatka prywatna = szkic; klient jej NIE dostaje)
@@ -48,7 +48,7 @@ async function api(method, path, body) {
 async function loadConversation(id) {
   const conv = await api('GET', `/conversations/${id}`);
   if (conv.status === 404) return null;
-  if (conv.status !== 200) throw new Error(`PP Support HTTP ${conv.status} dla rozmowy`);
+  if (conv.status !== 200) throw new Error(`Polutek Support HTTP ${conv.status} dla rozmowy`);
   const msgs = await api('GET', `/conversations/${id}/messages`);
   const list = msgs.status === 200 ? (msgs.body?.payload ?? []) : [];
   const incoming = list.filter((m) => m.message_type === 0 && !m.private);

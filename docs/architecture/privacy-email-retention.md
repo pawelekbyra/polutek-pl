@@ -29,7 +29,7 @@ Stan 2026-10-05. Kod: `lib/modules/privacy/`, `lib/modules/email/`, `lib/email-d
 - **Rozsyłki** to kolejka w Postgresie: panel tylko tworzy `BroadcastEmail` + odbiorców `PENDING` (idempotentny `requestKey`, jedna aktywna rozsyłka); `/api/cron/send-broadcasts` (timer co minutę) wysyła ≤ 4/s z kluczem idempotencji
   Resend na odbiorcę, wstrzymuje się przy 429. Odbiorcy: subskrybenci ze zgodą na powiadomienia o treści, których nie ma w `EmailSuppression`; jedna grupa odbiorców (`broadcast-audience.ts`), brak segmentu wspierających
   (profilowanie po płatnościach). Obowiązkowa stopka z wypisaniem. Nigdy nie wysyłaj rozsyłek w żądaniu HTTP.
-- **Webhook** `/api/webhooks/resend`: weryfikowany `resend.webhooks.verify` (odrzucenia z powodem w logu); reaguje tylko na zdarzenia maili z tagiem `app=pawelperfect` (konto Resend jest wspólne z PP Support).
-  Poczta przychodząca nie jest obsługiwana tutaj (MX to Cloudflare → PP Support).
+- **Webhook** `/api/webhooks/resend`: weryfikowany `resend.webhooks.verify` (odrzucenia z powodem w logu); reaguje tylko na zdarzenia maili z tagiem `app=pawelperfect` (konto Resend jest wspólne z Polutek Support).
+  Poczta przychodząca nie jest obsługiwana tutaj (MX to Cloudflare → Polutek Support).
 - **Webhook** `/api/webhooks/ses` (Amazon SES przez SNS): podpis SNS, host certyfikatu i temat z `SES_SNS_TOPIC_ARN` sprawdzane przed czymkolwiek; trwałe odbicia i skargi trafiają do `EmailSuppression` (`source = SES_SNS`), w `EmailEvent` tylko identyfikatory. Szczegóły: `docs/operations/EMAIL_SES.md`.
 - Zmiennymi `{{firstName}}` i `{{preferencesLink}}` (podpisana strona `/unsubscribe`) wypełnia serwer; maile `welcome-email`, `become-patron` i `thank-you-donation` nie obiecują dostępu za napiwek.

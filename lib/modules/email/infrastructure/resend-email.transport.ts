@@ -27,7 +27,7 @@ export const EMAIL_SENDER_NAME = 'POLUTEK.COM';
 export const EMAIL_IDENTITY_LINE = `${sellerIdentityLine().replace(/ /g, ' ')} · support@polutek.com`;
 
 /**
- * Tag on every mail this app sends. The Resend account is shared with PP Support, and webhooks are
+ * Tag on every mail this app sends. The Resend account is shared with Polutek Support, and webhooks are
  * per account, so the webhook acts only on events that carry this tag.
  */
 export const APP_EMAIL_TAG = { name: 'app', value: 'pawelperfect' } as const;
@@ -59,7 +59,7 @@ export function getNewsEmailFrom(): string {
 
 /**
  * Automatic mail goes out from a no-reply address, but people do reply to it. Replies must land in
- * the real support mailbox (support@, routed to PP Support), so every send carries this Reply-To.
+ * the real support mailbox (support@, routed to Polutek Support), so every send carries this Reply-To.
  */
 function getEmailReplyTo(): string {
   return process.env.EMAIL_REPLY_TO?.trim() || 'support@polutek.com';

@@ -30,7 +30,7 @@ export default async function CommunicationPage({ searchParams }: { searchParams
     <>
       <PageHead
         title="Komunikacja"
-        lede="E-maile, rozsyłki, szablony i PP Support"
+        lede="E-maile, rozsyłki, szablony i Polutek Support"
         actions={<Link className="btn btn-primary" href="/komunikacja?tab=rozsylki&nowa=1"><Icon name="mail" />Nowa rozsyłka</Link>}
       />
       <SectionTabs label="Sekcje komunikacji" items={TAB_ITEMS} current={tab} />
@@ -78,8 +78,8 @@ async function Overview() {
           <div className="limit"><div className="limit-head"><span className="limit-name">Ten miesiąc</span><span className="limit-val">{fmtInt(d.sentMonth)} / {fmtInt(d.limits.perMonth)}</span></div><Meter percent={monthPct} label="E-maile w miesiącu" valueText={`${d.sentMonth} z ${d.limits.perMonth}`} warnAt={70} critAt={90} /></div>
           <p className="limit-note">Plan Free; zmiana planu: RESEND_DAILY_LIMIT / RESEND_MONTHLY_LIMIT w admin.env. Liczone ze zdarzeń webhooka{d.lastEventAt ? `, ostatnie ${fmtRelative(d.lastEventAt, now)}` : ", brak zdarzeń"}.</p>
         </Card>
-        <Card id="h-pps" title="PP Support" foot={<ExternalLink className="btn btn-sm" href="https://support.pawelperfect.com" hint="skrzynka za Cloudflare Access, nowa karta">Otwórz skrzynkę</ExternalLink>}>
-          <p className="text-2">Poczta przychodząca (support@, hello@) trafia do PP Support. Liczby wątków pojawią się na tym ekranie z kolektorem (API wymaga tokenu agenta, którego panel nie przechowuje).</p>
+        <Card id="h-pps" title="Polutek Support" foot={<ExternalLink className="btn btn-sm" href="https://support.polutek.com" hint="skrzynka za Cloudflare Access, nowa karta">Otwórz skrzynkę</ExternalLink>}>
+          <p className="text-2">Poczta przychodząca (support@, hello@) trafia do Polutek Support. Liczby wątków pojawią się na tym ekranie z kolektorem (API wymaga tokenu agenta, którego panel nie przechowuje).</p>
         </Card>
       </div>
       <div className="span-7 stack">

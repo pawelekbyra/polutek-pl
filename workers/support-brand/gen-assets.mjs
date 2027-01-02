@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generuje logo/favicony marki "Support" z public/logo-glasses.svg (nasz znak okularow).
+ * Generuje logo/favicony marki "Support" z liter logo strony (polutek-wordmark-blue-paths.ts) i znaku okularow (public/logo-glasses.svg).
  * Wyniki sa w assets/ i sa commitowane; deploy.mjs nie wymaga sharp.
  *   node workers/support-brand/gen-assets.mjs        (wymaga `npm i` w repo: sharp)
  */
@@ -15,17 +15,20 @@ const src = await readFile(path.join(here, '../../public/logo-glasses.svg'), 'ut
 const inner = src.replace(/<\?xml[^>]*>/, '').replace(/<svg[^>]*>/, '').replace('</svg>', '').trim();
 const recolor = (s, dark, light) => s.replace(/#272727|#292929/g, dark).replace(/#FEFEFE/gi, light);
 const GW = 2048, GH = 506;
-const label = cfg.shortName.replace(/^PP\s*/, '') || 'Support';
+const label = cfg.shortName.replace(/^Polutek\s*/, '') || 'Support';
 
-// Logo poziome: okulary + napis (napis jako tekst systemowy: <img> nie laduje fontow webowych).
-const h = 56, scale = h / GH, gw = Math.round(GW * scale);
-const logo = (dark, light, text) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${gw + 150} 64" width="${gw + 150}" height="64">
-<g transform="translate(0,4) scale(${scale.toFixed(5)})">${recolor(inner, dark, light)}</g>
-<text x="${gw + 14}" y="43" font-family="Geist, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="-0.5" fill="${text}">${label}</text>
+// Logo poziome: litery POLUTEK z gornego paska strony + napis (napis jako tekst systemowy: <img> nie laduje fontow webowych).
+const paths = await readFile(path.join(here, '../../app/components/brand/polutek-wordmark-blue-paths.ts'), 'utf8');
+const pick = (name) => paths.match(new RegExp(`${name} =\\s*"([^"]+)"`))[1];
+const [, , ww, wh] = pick('WORDMARK_BLUE_VIEWBOX').split(' ').map(Number);
+const h = 27, scale = h / wh, tw0 = Math.round(ww * scale);
+const logo = (ink, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tw0 + 134} 48" width="${tw0 + 134}" height="48">
+<path transform="translate(0,10) scale(${scale.toFixed(5)})" fill="${ink}" d="${pick('WORDMARK_BLUE_PATH')}"/>
+<text x="${tw0 + 13}" y="36" font-family="Geist, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="32" font-weight="600" letter-spacing="-0.5" fill="${accent}">${label}</text>
 </svg>
 `;
-await writeFile(path.join(here, 'assets/logo.svg'), logo('#272727', '#fefefe', '#111827'));
-await writeFile(path.join(here, 'assets/logo-dark.svg'), logo('#f5f5f5', '#272727', '#f5f5f5'));
+await writeFile(path.join(here, 'assets/logo.svg'), logo(pick('WORDMARK_BLUE_INK'), cfg.accent));
+await writeFile(path.join(here, 'assets/logo-dark.svg'), logo('#f5f5f5', '#7aa2ff'));
 
 // Znaczek kwadratowy: niebieski kafelek z bialymi okularami.
 const pad = 96, tw = 512 - 2 * pad, ts = tw / GW, ty = (512 - GH * ts) / 2;

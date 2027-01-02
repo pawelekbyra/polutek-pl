@@ -8,7 +8,7 @@ response times degrade. Results and method: `docs/operations/LOAD-TEST.md`.
 - The generator (k6 in a throw-away container, `--cpus 0.5 --memory 256m`, `--network host`) runs **on the
   server** against `http://127.0.0.1:3000` with `Host: www.pawelperfect.com`. Never through Cloudflare.
 - Guest GET requests only: `/pl`, `/api/channel/sidebar`, `/api/comments`, `/api/media-source/<id>`,
-  `/api/videos/<id>/thumbnail`. No logins, writes, payments, `/api/admin`, PP Support.
+  `/api/videos/<id>/thumbnail`. No logins, writes, payments, `/api/admin`, Polutek Support.
 - Every request carries `User-Agent: pp-loadtest/1` and a fake `CF-Connecting-IP` from `198.18.0.0/15`
   (RFC 2544 benchmark range), so each iteration looks like a new visitor (the app trusts that header behind the
   tunnel). `/api/media-source` creates one `VideoPlaybackSession` row per call; `cleanup.sh` deletes exactly

@@ -32,7 +32,7 @@ for c in $want; do grep -qx "$c" <<<"$running" || issues+=("container-down-$c");
 pub=$(curl -s -o /dev/null -m 15 -w '%{http_code}' https://www.pawelperfect.com/api/health || echo 000)
 [ "$pub" = "200" ] || issues+=("public-site-$pub")
 
-# PP Support.
+# Polutek Support.
 for c in pp-support-web-1 pp-support-sidekiq-1 pp-support-db-1 pp-support-redis-1; do grep -qx "$c" <<<"$running" || issues+=("container-down-$c"); done
 cw=$(curl -s -o /dev/null -m 10 -w "%{http_code}" http://127.0.0.1:3010/api || echo 000)
 [ "$cw" = "200" ] || issues+=("pp-support-health-$cw")

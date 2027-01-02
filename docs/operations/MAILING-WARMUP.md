@@ -36,7 +36,7 @@ Na stronie jest przycisk subskrypcji (powiadomienia o nowościach), więc mamy d
 
 Dlaczego: skargi na newsletter (a one-click unsubscribe i „to spam” zdarzają się zawsze) liczą się na domenę nadawcy. Gdy masówka i reset hasła siedzą na tej samej domenie, jedna zła kampania wrzuca do spamu także maile logowania. Gmail, Yahoo i Microsoft przy ponad 5000 maili dziennie wymagają też one-click unsubscribe i skarg poniżej 0,10%.
 
-Czy trzeba skrzynek: **fizyczna skrzynka `newsletter@` nie jest potrzebna.** Wystarczy `Reply-To: support@pawelperfect.com` (odpowiedzi trafiają do PP Support i same budują reputację). Potrzebne są natomiast adresy zwyczajowe dla poczty wychodzącej: `postmaster@` i `abuse@` (RFC 2142) przekierowane do PP Support przez Cloudflare Email Routing. Adres typu `newsletter@news.pawelperfect.com` w polu From nie wymaga MX, ale lepiej, by odpowiedź na niego nie ginęła (Reply-To załatwia sprawę).
+Czy trzeba skrzynek: **fizyczna skrzynka `newsletter@` nie jest potrzebna.** Wystarczy `Reply-To: support@pawelperfect.com` (odpowiedzi trafiają do Polutek Support i same budują reputację). Potrzebne są natomiast adresy zwyczajowe dla poczty wychodzącej: `postmaster@` i `abuse@` (RFC 2142) przekierowane do Polutek Support przez Cloudflare Email Routing. Adres typu `newsletter@news.pawelperfect.com` w polu From nie wymaga MX, ale lepiej, by odpowiedź na niego nie ginęła (Reply-To załatwia sprawę).
 
 Do sprawdzenia w kodzie: czy zapis na subskrypcję wysyła mail potwierdzający (**double opt-in**). Dla newslettera to wymóg praktyczny: chroni przed literówkami i pułapkami na spam (spam traps), a potwierdzenie jest tanim mailem „transakcyjnym” z `news.`-owej tożsamości.
 
@@ -52,7 +52,7 @@ Do sprawdzenia w kodzie: czy zapis na subskrypcję wysyła mail potwierdzający 
 - [x] Nagłówek `Feedback-ID: <rodzaj>:<tx|news>:pp:ppmail` na każdym mailu (`buildFeedbackId()`), `List-Unsubscribe` + one-click już były na broadcastach.
 - [x] Subskrypcja wymaga zalogowanego konta, a e-mail konta jest zweryfikowany (link w mailu lub Google), więc to praktycznie double opt-in; dodatkowy mail potwierdzający niepotrzebny.
 - [ ] Rekord TXT dla Google Postmaster Tools v2 (gdy właściciel poda kod weryfikacyjny).
-- [x] `postmaster@` i `abuse@`: osobne reguły niepotrzebne, catch-all w Cloudflare Email Routing kieruje każdy adres `@pawelperfect.com` do workera PP Support (sprawdzone 2026-10-07).
+- [x] `postmaster@` i `abuse@`: osobne reguły niepotrzebne, catch-all w Cloudflare Email Routing kieruje każdy adres `@pawelperfect.com` do workera Polutek Support (sprawdzone 2026-10-07).
 - [x] PTR IPv4 i IPv6 serwerka ustawione 2026-10-07 na `mail.pawelperfect.com` (Hetzner API) + rekordy A i AAAA `mail.pawelperfect.com` w Cloudflare (DNS only). Poprzedni PTR v4: `static.115.211.224.46.clients.your-server.de`. Forward i reverse zgodne. Wpis w dzienniku zmian serwerka.
 - [ ] Wyjaśnić 2 twarde bounce z ostatnich 30 dni (które adresy, czy zostały zawieszone) i zadbać, by twardy bounce zawsze dodawał adres do listy zawieszeń.
 - [ ] Testy mail-tester.com (wymaga zezwolenia przeglądarki na stronę lub ręcznego adresu testowego; 3 testy na dobę, bez konta).

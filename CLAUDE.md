@@ -31,7 +31,7 @@ Profil produktu (decyzja właściciela 2026-11-30, jedyny obowiązujący; pełny
 
 ## 2. Stos
 
-Next.js 16 (App Router) + React 19 + TypeScript (strona i panel: dwie aplikacje w jednym repo, bez workspaces) · PostgreSQL 17 przez Prisma · Better Auth (własne UI; panel ma osobną instancję) · Stripe · własny HLS (R2 → kolejka w Postgresie → kontener `encoder` z ffmpeg → prywatny bucket `polutek-hls` → Worker z tokenem) · e-mail: Amazon SES (główny), Resend (awaryjny), poczta przychodząca Cloudflare Email Routing → PP Support · Redis przez bramkę REST `srh` · timery systemd wołające `/api/cron/*` · Tailwind + shadcn/ui, tokeny `--chan-*` · Vitest + bramki `scripts/check-*`.
+Next.js 16 (App Router) + React 19 + TypeScript (strona i panel: dwie aplikacje w jednym repo, bez workspaces) · PostgreSQL 17 przez Prisma · Better Auth (własne UI; panel ma osobną instancję) · Stripe · własny HLS (R2 → kolejka w Postgresie → kontener `encoder` z ffmpeg → prywatny bucket `polutek-hls` → Worker z tokenem) · e-mail: Amazon SES (główny), Resend (awaryjny), poczta przychodząca Cloudflare Email Routing → Polutek Support · Redis przez bramkę REST `srh` · timery systemd wołające `/api/cron/*` · Tailwind + shadcn/ui, tokeny `--chan-*` · Vitest + bramki `scripts/check-*`.
 
 ## 3. Mapa repozytorium
 

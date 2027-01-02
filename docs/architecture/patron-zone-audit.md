@@ -104,7 +104,7 @@ Wniosek: dziś **nikt nie może zapłacić prawdziwie** (to jest bezpieczne), al
 ### P1-5. Kto widzi płatności i patronów (panel admina, zwroty, spory, obsługa)
 
 - **Ustalenie.** Panel admina (`admin-revenue`) pokazuje płatności, spory i eksport, a pełny zwrot z panelu trafia w to samo `handleRefund`. **Płatność strefy patrona jest w liście nieodróżnialna od napiwku** (zapytania nie wybierają `metadata.purpose`/`productId`). Nie istnieje żaden widok „kto ma dostęp do strefy, do kiedy, z jakiej płatności”: dostęp leży w `AppSetting` (`xp.premium_pass:<userId>`), poza `PatronGrant`/`Entitlement`; `admin-community` (profil użytkownika) o nim nie wie, nie ma ręcznego nadania/odebrania dostępu (np. po reklamacji). Czas odpowiedzi na spór ma Stripe (termin w `Payment.metadata.dispute.dueBy`), ale bez powiadomienia o terminie.
-- **Zrobić.** Dev: kolumna „Produkt” w liście płatności; sekcja „Strefa patrona” w profilu użytkownika (stan, do kiedy, płatności, zgody) z akcjami „przedłuż / odbierz” zapisanymi w audycie; alert przy `payment.dispute_opened` na skrzynkę właściciela. Właściciel/obsługa: opisać w `PP-SUPPORT-GUIDE.md` obsługę zwrotu i reklamacji strefy. **Kto:** dev, właściciel.
+- **Zrobić.** Dev: kolumna „Produkt” w liście płatności; sekcja „Strefa patrona” w profilu użytkownika (stan, do kiedy, płatności, zgody) z akcjami „przedłuż / odbierz” zapisanymi w audycie; alert przy `payment.dispute_opened` na skrzynkę właściciela. Właściciel/obsługa: opisać w `POLUTEK-SUPPORT-GUIDE.md` obsługę zwrotu i reklamacji strefy. **Kto:** dev, właściciel.
 
 ### P1-6. Wybór filmów premium: tylko lista w `app.env`
 

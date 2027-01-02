@@ -1,7 +1,7 @@
 # Dzienna odprawa („co słychać?”)
 
 Właściciel pisze do Claude Code „co słychać?”, a Claude uruchamia jeden skrypt i dostaje pełny obraz sytuacji:
-poczta PP Support, komentarze, wpłaty, użytkownicy, serwer, koszty, premiera. Decyzja właściciela (2026-10-04):
+poczta Polutek Support, komentarze, wpłaty, użytkownicy, serwer, koszty, premiera. Decyzja właściciela (2026-10-04):
 **żadnego autonomicznego agenta AI na serwerze**; Claude Code na żywo jest operatorem raz dziennie, a każde
 działanie wykonuje dopiero po zgodzie właściciela w czacie, wąskimi skryptami z sekcji „Działania po zgodzie”.
 Skill dla Claude Code: `.claude/skills/odprawa/SKILL.md`.
@@ -31,11 +31,11 @@ czas ostatniej odprawy i migawka zasobów do trendu. Zapisywany tylko po pełnym
 | Sekcja | Źródło | Co pokazuje |
 |---|---|---|
 | Wymaga Twojej decyzji | wszystkie poniżej | PILNE / WAŻNE / INFO, wyłącznie liczby, id i stałe teksty |
-| Poczta (PP Support) | lokalne API PP Support na serwerze (`GET`, token agenta z `/opt/serwerek/secrets/`) | otwarte, nowe, czekające i od kiedy; nadawca (zamaskowany e-mail), temat i dwa pierwsze zdania jako treść niezaufana; wskazówka „możliwa prośba o zwrot / groźby” |
+| Poczta (Polutek Support) | lokalne API Polutek Support na serwerze (`GET`, token agenta z `/opt/serwerek/secrets/`) | otwarte, nowe, czekające i od kiedy; nadawca (zamaskowany e-mail), temat i dwa pierwsze zdania jako treść niezaufana; wskazówka „możliwa prośba o zwrot / groźby” |
 | Komentarze | baza aplikacji | nowe, wstrzymane (`HELD_FOR_REVIEW`), zgłoszenia `PENDING` z powodem; fragment, autor, film |
 | Wpłaty | baza (`Payment`, `StripeEvent`) + Stripe API (`GET`) | nowe wg statusu, lista (kwota, waluta, status, czas), PENDING > 1 h, spory, zwroty, czy webhook dochodzi (`pending_webhooks`, zdarzenia objęte webhookiem vs `StripeEvent`), wskazówki o zwrotach z poczty |
 | Użytkownicy | baza (`User`, `AuditLog`, `Passkey`) + Redis | rejestracje, usunięte konta, zmiany ról admina, admini bez 2FA i bez klucza, liczniki nieudanych logowań i blokady (z ostatnich 15 min) |
-| System | serwer + komputer | `/api/health` z serwera i z internetu, PP Support, kontenery, RAM/swap/dysk, kolejka `VideoEncodeJob`, timery `polutek-cron-*`, kopie (`backup.sh`, R2), alerty `health.sh`, fail2ban, wpisy `ai-log`, błędy `journalctl` i logów aplikacji (wzorce bez danych osobowych), certyfikaty TLS, domeny (RDAP), żądania Workerów Cloudflare dziś vs limit planu Free |
+| System | serwer + komputer | `/api/health` z serwera i z internetu, Polutek Support, kontenery, RAM/swap/dysk, kolejka `VideoEncodeJob`, timery `polutek-cron-*`, kopie (`backup.sh`, R2), alerty `health.sh`, fail2ban, wpisy `ai-log`, błędy `journalctl` i logów aplikacji (wzorce bez danych osobowych), certyfikaty TLS, domeny (RDAP), żądania Workerów Cloudflare dziś vs limit planu Free |
 | Koszty i zasoby | Hetzner API (`GET`) + migawka | typ serwera, trend dysku/RAM/swap/bazy względem poprzedniej odprawy, lista subskrypcji z `scripts/ops/briefing.config.json` |
 | Premiera i zbiórka | baza (`Video`) | najbliższa premiera z odliczaniem, pasek zbiórki (ręczny procent) |
 
@@ -49,12 +49,12 @@ logika: okno czasu, czyszczenie treści, maskowanie, priorytety, Markdown), `scr
 - **Tylko odczyt.** Baza aplikacji: `docker exec ... psql` z `PGOPTIONS=-c default_transaction_read_only=on` oraz
   `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`, `statement_timeout` 5 s, `lock_timeout` 1 s, same
   `SELECT` z `LIMIT` (raport pokazuje `read_only=on`). Docker/systemd/journal: tylko `ps`, `stats`, `inspect`,
-  `logs`, `list-timers`, `show`. Redis: `SCAN` i `MGET`. PP Support, Stripe, Hetzner, RDAP, strona: tylko `GET`.
+  `logs`, `list-timers`, `show`. Redis: `SCAN` i `MGET`. Polutek Support, Stripe, Hetzner, RDAP, strona: tylko `GET`.
   Cloudflare: jedno zapytanie GraphQL (odczyt analityki; API wymaga POST). Żadnych wywołań Stripe/Resend zapisujących.
 - **Rola bazy**: osobnej roli tylko do odczytu jeszcze nie ma (rola aplikacji `polutek` jest superuserem, `STATUS.md`
   „Operacje”). Superuser może w teorii wyłączyć tryb read-only w sesji, ale skrypt tego nie robi. Gdy powstanie rola
   tylko do odczytu, podmień użytkownika w `collectDb()` w `briefing-remote.mjs`.
-- **Sekrety**: `secrets.env` czytany do pamięci, nigdy wypisywany; token PP Support czytany na serwerze z pliku.
+- **Sekrety**: `secrets.env` czytany do pamięci, nigdy wypisywany; token Polutek Support czytany na serwerze z pliku.
   Cały wynik przechodzi przez `redactSecrets()` (znane wartości z `secrets.env`/`pp-support.env` oraz wzorce
   `sk_live_`, `whsec_`, `re_`, `cfat_`, `Bearer`, hasła w URL baz danych).
 - **Treść niezaufana**: wszystko, co napisał ktoś z zewnątrz, przechodzi przez `untrusted()`: normalizacja NFKC,
@@ -74,7 +74,7 @@ logika: okno czasu, czyszczenie treści, maskowanie, priorytety, Markdown), `scr
 - Stripe: zdarzenia od ostatniej odprawy liczone do 100 (pierwsza strona API); Stripe trzyma je 30 dni.
 - Workery Cloudflare: suma żądań dziś (UTC) dla całego konta, porównana z limitem planu Free (100 tys./dzień).
 - Prośby o zwrot i groźby rozpoznawane są po słowach kluczowych (PL/EN): fałszywe alarmy i przeoczenia są możliwe.
-- PP Support: do 4 stron otwartych rozmów (100) i pierwsza strona wszystkich; treść pobierana dla maks. 15 rozmów.
+- Polutek Support: do 4 stron otwartych rozmów (100) i pierwsza strona wszystkich; treść pobierana dla maks. 15 rozmów.
 - `.pl` wygasła: certyfikat `thumbs.pawelperfect.pl` nie da się sprawdzić (ENOTFOUND), co odprawa zgłasza.
 
 ## Działania po zgodzie
@@ -86,7 +86,7 @@ stan, sprawdzenia, skutek i dokładne polecenie do wykonania) i **`--yes`** (wyk
 
 | Skrypt | Co robi | Zabezpieczenia |
 |---|---|---|
-| `draft-reply.mjs --conversation=<nr> --file=<plik>` | szkic odpowiedzi w PP Support jako **notatka prywatna** (klient jej nie dostaje) | podgląd rozmowy (nadawca zamaskowany, temat i ostatnia wiadomość jako treść niezaufana) i pełna treść szkicu; odmowa, gdy treść zawiera sekret |
+| `draft-reply.mjs --conversation=<nr> --file=<plik>` | szkic odpowiedzi w Polutek Support jako **notatka prywatna** (klient jej nie dostaje) | podgląd rozmowy (nadawca zamaskowany, temat i ostatnia wiadomość jako treść niezaufana) i pełna treść szkicu; odmowa, gdy treść zawiera sekret |
 | `send-reply.mjs --conversation=<nr> --file=<plik>` | **wysyłka** odpowiedzi do klienta (wiadomość publiczna = e-mail) | podgląd pokazuje PEŁNY adres odbiorcy i PEŁNĄ treść z odciskiem (12 znaków sha256); `--yes` wymaga `--to=<adres>` i `--sha=<odcisk>` z podglądu, inna treść albo inny odbiorca = nic nie wychodzi (sprawdzane też na serwerze tuż przed wysłaniem); odmowa dla nadawców automatycznych (no-reply, raporty DMARC, mailer-daemon) i treści z sekretem |
 | `hide-comment.mjs --comment=<uuid> --reason="..."` | ukrycie komentarza use case'em `hideAdminComment` | podgląd komentarza (ucięty, w znacznikach niezaufanych), przejście statusu wg `CommentPolicy`, powód wymagany |
 | `restore-comment.mjs --comment=<uuid> --reason="..."` | przywrócenie ukrytego/wstrzymanego use case'em `restoreAdminComment` | jak wyżej; usuniętego komentarza nie da się przywrócić |
@@ -121,7 +121,7 @@ właściciela (trzy pozostałe zdjęte `set-role.mjs`, operacje `ops-34dcf225…
   operacji trafia też do `Payment.refundReason` i do metadanych zwrotu w Stripe;
 - linię `ai-log` na serwerze (`/var/log/serwerek/changes.log`, agent `claude-code-ops`): tylko id, kwoty, odciski;
 - lokalny dziennik `%USERPROFILE%\.ai-secrets\ops-actions.log` (JSONL, bez treści; zmienna `OPS_ACTIONS_JOURNAL`).
-Działania PP Support nie dotykają bazy aplikacji, więc mają tylko `ai-log` i dziennik lokalny (treść notatki/odpowiedzi
+Działania Polutek Support nie dotykają bazy aplikacji, więc mają tylko `ai-log` i dziennik lokalny (treść notatki/odpowiedzi
 widać w samej rozmowie).
 
 **Wynik nieznany.** Gdy połączenie zerwie się w trakcie wykonania, wynik to „WYNIK NIEZNANY”: wpis idzie do dziennika,
@@ -132,7 +132,7 @@ klucz idempotencji w Stripe).
 nie zmieniono); 1 błąd albo wynik nieznany.
 
 Pliki: `scripts/ops/actions/lib.mjs` (wspólna warstwa: argumenty, sprawdzenia, podgląd treści niezaufanej, ssh,
-dziennik, format wyniku), `app-runner.ts` (wykonawca w kontenerze), `support-remote.mjs` (wykonawca PP Support),
+dziennik, format wyniku), `app-runner.ts` (wykonawca w kontenerze), `support-remote.mjs` (wykonawca Polutek Support),
 `comment-action.mjs` (wspólny przebieg ukrycia/przywrócenia), testy `tests/unit/ops/actions-lib.test.ts` (bez
 połączeń, serwer zastąpiony atrapą).
 

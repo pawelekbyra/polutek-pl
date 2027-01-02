@@ -1,8 +1,8 @@
-# PP Support: przewodnik (dla wlasciciela i przyszlej obslugi)
+# Polutek Support: przewodnik (dla wlasciciela i przyszlej obslugi)
 
 > **Od 2026-12-29:** panel to `https://support.polutek.com` (to samo logowanie Access), adres skrzynki i nadawca `support@polutek.com`, wysyłka przez Amazon SES (dostęp jak w aplikacji, `SMTP_USERNAME`/`SMTP_PASSWORD` w `.env`), odpowiedzi wracają na `inbound.polutek.com`. Ingest Workera i aplikacja mobilna nadal korzystają z `support.pawelperfect.com`. Opis poniżej o Resend i starym adresie jest historyczny.
 
-Stan na 2026-10-03. PP Support to nasza wspolna skrzynka obslugi klienta: wszystkie maile na `support@pawelperfect.com` laduja w jednym panelu, gdzie widac je jako rozmowy, mozna je przypisac osobie, oznaczyc, skomentowac wewnetrznie i odpowiedziec klientowi jako `support@pawelperfect.com`.
+Stan na 2026-10-03. Polutek Support to nasza wspolna skrzynka obslugi klienta: wszystkie maile na `support@pawelperfect.com` laduja w jednym panelu, gdzie widac je jako rozmowy, mozna je przypisac osobie, oznaczyc, skomentowac wewnetrznie i odpowiedziec klientowi jako `support@pawelperfect.com`.
 
 Ten dokument tlumaczy **jak tego uzywac i jak to dziala**. Techniczne szczegoly (komendy, limity, rollbacki) sa w runbooku [`SUPPORT-CENTER.md`](SUPPORT-CENTER.md), a decyzje projektowe w [`../architecture/support-center.md`](../architecture/support-center.md). Oprogramowanie osob trzecich, na ktorym to stoi, i jego licencja: wylacznie [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -11,7 +11,7 @@ Ten dokument tlumaczy **jak tego uzywac i jak to dziala**. Techniczne szczegoly 
 | Pytanie | Odpowiedz |
 |---|---|
 | Gdzie jest panel? | `https://support.pawelperfect.com` |
-| Kto wejdzie? | tylko osoby z polityki Cloudflare Access `serwerek owners` (kod PIN na e-mail), a potem z kontem w PP Support |
+| Kto wejdzie? | tylko osoby z polityki Cloudflare Access `serwerek owners` (kod PIN na e-mail), a potem z kontem w Polutek Support |
 | Jaki adres widza klienci? | `support@pawelperfect.com` (rowniez `hello@` i te same nazwy na `.pl` trafiaja do tej samej skrzynki) |
 | Czym wysylamy? | Resend (SMTP 587), nadawca `support@pawelperfect.com`, DKIM/SPF/DMARC przechodza |
 | Gdzie to dziala? | serwer Hetzner "serwerek", katalog `/opt/serwerek/apps/pp-support`, dane w `/opt/serwerek/data/pp-support` |
@@ -28,7 +28,7 @@ Ten dokument tlumaczy **jak tego uzywac i jak to dziala**. Techniczne szczegoly 
         |
         v
  Email Worker "polutek-support-mail"  (workers/support-mail-ingest/)
-        |   1) POST maila do PP Support (haslo + service token Access)
+        |   1) POST maila do Polutek Support (haslo + service token Access)
         |   2) ZAWSZE kopia do archiwum Gmail (naglowek X-Support-Ingest: ok | failed:... | skipped:...)
         v
  Cloudflare Tunnel -> 127.0.0.1:3010 na serwerku
@@ -57,8 +57,8 @@ Wazne zasady architektury:
 ### 3.1 Logowanie
 1. Otworz `https://support.pawelperfect.com`.
 2. Cloudflare Access poprosi o e-mail: wpisz swoj adres z listy (dzis `hello@pawelperfect.com` lub `pawel.perfect@gmail.com`) i kod PIN z poczty.
-3. Zaloguj sie do PP Support. Jesli nie znasz hasla: "Nie pamietam hasla" (mail z linkiem przyjdzie do skrzynki PP Support, czyli na `hello@`).
-4. Zalecane: wlacz 2FA (TOTP) w profilu; PP Support nie pozwala jej wymusic, wiec kazda osoba robi to sama.
+3. Zaloguj sie do Polutek Support. Jesli nie znasz hasla: "Nie pamietam hasla" (mail z linkiem przyjdzie do skrzynki Polutek Support, czyli na `hello@`).
+4. Zalecane: wlacz 2FA (TOTP) w profilu; Polutek Support nie pozwala jej wymusic, wiec kazda osoba robi to sama.
 
 ### 3.2 Rozmowy
 - **Rozmowy** (Conversations) to lista watkow. Kazdy mail klienta to rozmowa; kolejne maile tego samego klienta w watku dopisuja sie do niej (odpowiedzi wracaja przez adres `reply+...@inbound.pawelperfect.com`).
@@ -104,8 +104,8 @@ Konto "Agent AI" (`agent-ai@pawelperfect.com`, rola agent, czlonek skrzynki Wspa
 ## 7. Poczta: adresy i przeplyw
 
 - Adresy: `support@pawelperfect.com` (publiczny), `hello@pawelperfect.com` i te same nazwy na `.pl` trafiaja do tej samej skrzynki. Reszta (catch-all) idzie tylko do archiwum Gmail (`X-Support-Ingest: skipped:unlisted-recipient`).
-- Przychodzaca: Email Routing -> Worker -> PP Support, zawsze z kopia do archiwum. Typowo rozmowa pojawia sie po 20-40 s.
-- Wychodzaca: PP Support -> Resend (`smtp.resend.com:587`, STARTTLS). Klucz Resend `pp-support-smtp` (sending-only) siedzi w `.env` na serwerze i w ustawieniach kanalu skrzynki. Nadawca maili systemowych: "PP Support <support@pawelperfect.com>", odpowiedzi do klientow: nazwa nadawcy kanalu (zmieniasz w panelu: Ustawienia, Skrzynki, Wsparcie).
+- Przychodzaca: Email Routing -> Worker -> Polutek Support, zawsze z kopia do archiwum. Typowo rozmowa pojawia sie po 20-40 s.
+- Wychodzaca: Polutek Support -> Resend (`smtp.resend.com:587`, STARTTLS). Klucz Resend `pp-support-smtp` (sending-only) siedzi w `.env` na serwerze i w ustawieniach kanalu skrzynki. Nadawca maili systemowych: "Polutek Support <support@pawelperfect.com>", odpowiedzi do klientow: nazwa nadawcy kanalu (zmieniasz w panelu: Ustawienia, Skrzynki, Wsparcie).
 - Google Workspace nie odbiera juz poczty. Anulowanie Workspace robi wlasciciel po ok. 7 dniach stabilnej pracy (SUPPORT-CENTER.md sekcja 6).
 
 ## 8. Marka i zmiana nazwy
@@ -132,11 +132,11 @@ Marka dziala warstwowo: ustawienia instalacji w bazie (`apply-brand`), pliki nad
 
 | Objaw | Sprawdz |
 |---|---|
-| Mail nie dochodzi do PP Support | Czy jest w archiwum Gmail? Naglowek `X-Support-Ingest`: `ok` = dotarl (szukaj w panelu, moze w innej skrzynce/rozmowie), `failed:http-401` = zle haslo/token ingestu, `failed:http-403` = Access blokuje, `failed:error-...` = panel nie odpowiada, `skipped:unlisted-recipient` = adres spoza allowlisty. Nieudany mail wrzucisz recznie (SUPPORT-CENTER.md sekcja 5). Swiezo dodana regula Email Routing moze przez ok. minute dawac 550. |
+| Mail nie dochodzi do Polutek Support | Czy jest w archiwum Gmail? Naglowek `X-Support-Ingest`: `ok` = dotarl (szukaj w panelu, moze w innej skrzynce/rozmowie), `failed:http-401` = zle haslo/token ingestu, `failed:http-403` = Access blokuje, `failed:error-...` = panel nie odpowiada, `skipped:unlisted-recipient` = adres spoza allowlisty. Nieudany mail wrzucisz recznie (SUPPORT-CENTER.md sekcja 5). Swiezo dodana regula Email Routing moze przez ok. minute dawac 550. |
 | Mail na `hello@` znika bez rozmowy | Worker musi dopisywac `X-Original-To: support@pawelperfect.com`; sprawdz Worker `polutek-support-mail` (SUPPORT-CENTER.md sekcja 6). |
 | Odpowiedz ma status bledu wysylki | Haslo SMTP kanalu (klucz Resend) wygaslo lub zle; sprawdz `SMTP_PASSWORD` w `.env` i ustawienia kanalu, port musi byc 587 (nie 465). Sprawdz tez, czy adres klienta nie jest na liscie supresji Resend. |
 | Panel zwraca 5xx / "Bad Gateway" | `docker compose ps` w `/opt/serwerek/apps/pp-support`, logi: `docker compose logs --since 30m web sidekiq \| tail -50`; po restarcie serwera kontenery wstaja same (`unless-stopped`); start web trwa do ok. 90 s. |
-| Wolno / brak pamieci | `free -m`, alert health `ram-avail-under-300mb`/`swap-over-2gb`. Enkoder wideo (limit 1500 MB) razem z PP Support potrafi wyczerpac 4 GB: nie koduj filmow w godzinach pracy skrzynki; chwilowo `docker compose stop sidekiq web` (poczta dalej trafia do archiwum). |
+| Wolno / brak pamieci | `free -m`, alert health `ram-avail-under-300mb`/`swap-over-2gb`. Enkoder wideo (limit 1500 MB) razem z Polutek Support potrafi wyczerpac 4 GB: nie koduj filmow w godzinach pracy skrzynki; chwilowo `docker compose stop sidekiq web` (poczta dalej trafia do archiwum). |
 | Panel w przegladarce przekierowuje do logowania Cloudflare | To normalne (Access). Adres musi byc na polityce `serwerek owners`. |
 | Aplikacja mobilna nie loguje | Czy `https://support.pawelperfect.com/api` odpowiada 200 bez logowania Access; limity prob logowania (429 po 5 probach). |
 | Zmienilem nazwe, a panel pokazuje stara | Powtorz `apply-brand.sh`, odtworz web/sidekiq, podbij `?v=` logo (SUPPORT-CENTER.md sekcja 8); cache przegladarki. |
@@ -152,7 +152,7 @@ Marka dziala warstwowo: ustawienia instalacji w bazie (`apply-brand`), pliki nad
 
 ## 12. Plan rozwoju
 
-1. **Nakladka `/admin/support`** w naszej aplikacji (zaplanowana, niezbudowana): strona admina z kontekstem klienta obok rozmowy (konto, ostatnie platnosci, wpis `PatronGrant`, stan wysylki maili), tylko do odczytu, przez wewnetrzny endpoint serwis-serwis; panel PP Support zostaje glownym miejscem pracy.
+1. **Nakladka `/admin/support`** w naszej aplikacji (zaplanowana, niezbudowana): strona admina z kontekstem klienta obok rozmowy (konto, ostatnie platnosci, wpis `PatronGrant`, stan wysylki maili), tylko do odczytu, przez wewnetrzny endpoint serwis-serwis; panel Polutek Support zostaje glownym miejscem pracy.
 2. **PWA z Web Push na kluczach VAPID**: zastapienie oficjalnej aplikacji mobilnej i wylaczenie relaya push.
 3. **Automatyczny agent AI** (webhook zdarzen, kontekst z bazy, szkice jako notatki prywatne, zatwierdzanie przez czlowieka): projekt w `../architecture/support-center.md`.
 4. Ewentualnie wiekszy serwer (CPX32, 8 GB RAM) lub ograniczenie enkodera, jesli RAM bedzie sie konczyl (decyzja wlasciciela, koszt).

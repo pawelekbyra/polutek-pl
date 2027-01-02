@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Wdraza warstwe marki PP Support (Cloudflare Worker przed panelem) przez API Cloudflare (bez wranglera).
- * Env (nie wypisywane): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Opcjonalnie SUPPORT_ZONE_ID (domyslnie strefa pawelperfect.com).
+ * Wdraza warstwe marki Polutek Support (Cloudflare Worker przed panelem) przez API Cloudflare (bez wranglera).
+ * Env (nie wypisywane): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Adresy i strefy: pole `hosts` w brand.config.json.
  *
  *   node workers/support-brand/deploy.mjs            wdroz (Worker + trasy)
  *   node workers/support-brand/deploy.mjs --disable  kill switch: Worker zostaje, ale jest czystym pass-through
@@ -23,12 +23,10 @@ if (missing.length) {
   process.exit(2);
 }
 const mode = process.argv[2] || '';
-const zone = e.SUPPORT_ZONE_ID || '02cb23af5c0000a110f6915b00bbb8ef';
 const cfg = JSON.parse(await readFile(path.join(here, 'brand.config.json'), 'utf8'));
 const name = 'pp-support-brand';
 const headers = { Authorization: `Bearer ${e.CLOUDFLARE_API_TOKEN}` };
 const acct = `https://api.cloudflare.com/client/v4/accounts/${e.CLOUDFLARE_ACCOUNT_ID}`;
-const zoneApi = `https://api.cloudflare.com/client/v4/zones/${zone}/workers/routes`;
 
 async function api(url, init = {}) {
   const res = await fetch(url, { ...init, headers: { ...headers, ...(init.headers || {}) } });
@@ -40,17 +38,24 @@ async function api(url, init = {}) {
   return json;
 }
 
-const host = cfg.host;
-const excluded = ['api', 'auth', 'cable', 'rails', 'webhooks', 'vite', 'packs', 'assets'].map((p) => `${host}/${p}*`);
-const wanted = [...excluded.map((pattern) => ({ pattern })), { pattern: `${host}/*`, script: name }];
+const EXCLUDED = ['api', 'auth', 'cable', 'rails', 'webhooks', 'vite', 'packs', 'assets'];
+const targets = [];
+for (const { host, zone } of cfg.hosts) {
+  const found = (await api(`https://api.cloudflare.com/client/v4/zones?name=${zone}`)).result[0];
+  if (!found) {
+    console.error(`brak strefy ${zone} na koncie`);
+    process.exit(1);
+  }
+  targets.push({ host, zoneApi: `https://api.cloudflare.com/client/v4/zones/${found.id}/workers/routes` });
+}
 
-async function routes() {
+async function routes({ host, zoneApi }) {
   const j = await api(zoneApi);
   return j.result.filter((r) => r.pattern.startsWith(`${host}/`));
 }
 
 if (mode === '--off') {
-  for (const r of await routes()) await api(`${zoneApi}/${r.id}`, { method: 'DELETE' });
+  for (const t of targets) for (const r of await routes(t)) await api(`${t.zoneApi}/${r.id}`, { method: 'DELETE' });
   console.log('trasy usuniete: panel idzie bezposrednio do origin');
   process.exit(0);
 }
@@ -98,11 +103,15 @@ await api(`${acct}/workers/scripts/${name}`, { method: 'PUT', body: form });
 console.log(`worker ${name} wgrany (wersja ${version}, BRAND_ENABLED=${mode === '--disable' ? 0 : 1}, ${(code.length / 1024).toFixed(0)} KB)`);
 
 // --- trasy ---
-const existing = await routes();
-for (const w of wanted) {
-  const have = existing.find((r) => r.pattern === w.pattern);
-  if (have && (have.script || undefined) === w.script) continue;
-  if (have) await api(`${zoneApi}/${have.id}`, { method: 'DELETE' });
-  await api(zoneApi, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(w) });
+for (const t of targets) {
+  const wanted = [...EXCLUDED.map((p) => ({ pattern: `${t.host}/${p}*` })), { pattern: `${t.host}/*`, script: name }];
+  const existing = await routes(t);
+  for (const w of wanted) {
+    const have = existing.find((r) => r.pattern === w.pattern);
+    if (have && (have.script || undefined) === w.script) continue;
+    if (have) await api(`${t.zoneApi}/${have.id}`, { method: 'DELETE' });
+    await api(t.zoneApi, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(w) });
+  }
+  console.log(`trasy ok (${wanted.length}): ${t.host}/* -> ${name}`);
 }
-console.log(`trasy ok (${wanted.length}): ${host}/* -> ${name}; wykluczenia bez skryptu: ${excluded.map((p) => p.slice(host.length)).join(' ')}`);
+console.log(`wykluczenia bez skryptu: ${EXCLUDED.map((p) => `/${p}*`).join(' ')}`);

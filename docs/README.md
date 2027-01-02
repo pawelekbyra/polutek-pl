@@ -42,7 +42,7 @@ Typowe zadania:
 ```txt
 widz ── Cloudflare (DNS, Tunnel, Access, Turnstile) ──┬── www.pawelperfect.com ──> serwerek: kontener app (Next.js, strona)
                                                       ├── admin.pawelperfect.com (za Access) ──> kontener admin (apps/admin)
-                                                      ├── support.pawelperfect.com (za Access) ──> PP Support (osobny stos)
+                                                      ├── support.pawelperfect.com (za Access) ──> Polutek Support (osobny stos)
                                                       └── video.pawelperfect.com ──> Worker hls-edge ──> R2 polutek-hls (prywatny)
 
 serwerek (Hetzner CX33, Docker compose `polutek`):
@@ -155,7 +155,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | **manifest / ledger / kotwica** | dowód wydania: sumy obrazów, dopisywany łańcuch hashy, kopia końca łańcucha w R2 |
 | **dryRun** | tryb crona, który tylko liczy kandydatów i niczego nie kasuje |
 | **odprawa** | raport tylko do odczytu na pytanie „co słychać?” |
-| **PP Support** | skrzynka obsługi `support@pawelperfect.com` (osobna aplikacja za Access) |
+| **Polutek Support** | skrzynka obsługi `support@pawelperfect.com` (osobna aplikacja za Access) |
 | **beta** | strona z `noindex` i pustą mapą strony do decyzji o starcie publicznym |
 | **wyłącznik** (`PLATFORM_GATE_*`) | przełącznik możliwości platformy; domyślnie `off` |
 
@@ -216,7 +216,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`MAIL-LAB.md`](operations/MAIL-LAB.md), [`MAIL-OWN-TRANSPORT.md`](operations/MAIL-OWN-TRANSPORT.md) | własna wysyłka z serwera: **wycofane** (2026-11-26 / 2026-12-01), historia |
 | [`DNS_BACKUP_mail_2026-10-02.md`](operations/DNS_BACKUP_mail_2026-10-02.md) | kopia rekordów DNS poczty sprzed przełączenia (historyczna) |
 | [`I18N.md`](operations/I18N.md) | osiem języków interfejsu, `tx()`, katalogi |
-| [`SUPPORT-CENTER.md`](operations/SUPPORT-CENTER.md), [`PP-SUPPORT-GUIDE.md`](operations/PP-SUPPORT-GUIDE.md) | PP Support: runbook i przewodnik |
+| [`SUPPORT-CENTER.md`](operations/SUPPORT-CENTER.md), [`POLUTEK-SUPPORT-GUIDE.md`](operations/POLUTEK-SUPPORT-GUIDE.md) | Polutek Support: runbook i przewodnik |
 | [`THIRD_PARTY_NOTICES.md`](operations/THIRD_PARTY_NOTICES.md) | licencje materiałów obcych |
 
 ### Inne projekty na tym samym serwerze (`operations/`)
@@ -247,7 +247,7 @@ komentarz `<!-- docs-check:ignore -->`; dokument historyczny albo opis innego re
 | [`i18n-and-legal.md`](architecture/i18n-and-legal.md), [`privacy-email-retention.md`](architecture/privacy-email-retention.md) | język, dokumenty prawne, prywatność, retencja |
 | [`database-and-migrations.md`](architecture/database-and-migrations.md), [`db-cleanup-2026-10-05.md`](architecture/db-cleanup-2026-10-05.md) | baza, migracje, czyszczenie schematu |
 | [`admin-panel.md`](architecture/admin-panel.md), [`admin-parity.md`](architecture/admin-parity.md), `admin-phase*.md`, [`admin-telemetry.md`](architecture/admin-telemetry.md), [`admin-world-map.md`](architecture/admin-world-map.md) | panel administratora: plan, fazy (wdrożone), telemetria |
-| [`support-center.md`](architecture/support-center.md) | PP Support |
+| [`support-center.md`](architecture/support-center.md) | Polutek Support |
 | [`translations-concept.md`](architecture/translations-concept.md), [`self-hosted-mail-plan.md`](architecture/self-hosted-mail-plan.md), [`crypto-gateway-plan.md`](architecture/crypto-gateway-plan.md), [`payments-resilience.md`](architecture/payments-resilience.md), [`censorship-resilience.md`](architecture/censorship-resilience.md) | koncepty na później (nieaktywne) |
 
 ### Prawo, projekt graficzny

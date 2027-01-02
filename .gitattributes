@@ -4,3 +4,5 @@ deploy/serwerek/** text eol=lf
 scripts/serwerek/** text eol=lf
 scripts/ops/** text eol=lf
 deploy/release/** text eol=lf
+# Obrazy w tym katalogu sa binarne: bez tej reguly git psul PNG (zamiana CRLF na LF)
+deploy/serwerek/**/*.png binary

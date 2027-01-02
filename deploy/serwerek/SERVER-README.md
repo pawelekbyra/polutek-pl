@@ -9,7 +9,7 @@ Na serwerze działa **kilka niezależnych projektów**. Projekt **główny** to 
 
 | Nazwa | Opis | Adres | Katalog | Kontener / port | noindex? | Dokumentacja |
 |---|---|---|---|---|---|---|
-| **pawelperfect** (GŁÓWNY) | Platforma Next.js + Postgres + Redis + kodowanie wideo + kolektor; panel admina i PP Support (oba za Cloudflare Access); Odoo z modułem księgowości JDG | https://www.pawelperfect.com, https://admin.pawelperfect.com, https://support.polutek.com, https://firma.pawelperfect.com/web/login | `/opt/serwerek/apps/polutek/`, `/opt/serwerek/apps/pp-support/`, `/opt/serwerek/apps/odoo/` | `polutek-app-1` 127.0.0.1:3000, `polutek-admin-1` :3100, `pp-support-web-1` :3010, `odoo-proxy-1` :3200 (+ bazy, redis, encoder, collector); tunel Cloudflare | nie (strona publiczna); admin, support i Odoo za logowaniem | `docs/operations/STATUS.md`, `SERWEREK.md`, `ADMIN-PANEL.md`, `PP-SUPPORT-GUIDE.md`, `ODOO.md` |
+| **pawelperfect** (GŁÓWNY) | Platforma Next.js + Postgres + Redis + kodowanie wideo + kolektor; panel admina i Polutek Support (oba za Cloudflare Access); Odoo z modułem księgowości JDG | https://www.pawelperfect.com, https://admin.pawelperfect.com, https://support.polutek.com, https://firma.pawelperfect.com/web/login | `/opt/serwerek/apps/polutek/`, `/opt/serwerek/apps/pp-support/`, `/opt/serwerek/apps/odoo/` | `polutek-app-1` 127.0.0.1:3000, `polutek-admin-1` :3100, `pp-support-web-1` :3010, `odoo-proxy-1` :3200 (+ bazy, redis, encoder, collector); tunel Cloudflare | nie (strona publiczna); admin, support i Odoo za logowaniem | `docs/operations/STATUS.md`, `SERWEREK.md`, `ADMIN-PANEL.md`, `POLUTEK-SUPPORT-GUIDE.md`, `ODOO.md` |
 | **pawelperfect.pl** (domena) | Domena z home.pl (NS nadal home.pl). Strefa Cloudflare `pending`: przekierowanie 301 na `.com` i Email Routing przygotowane, ale nieaktywne do zmiany NS na Cloudflare (robi właściciel w home.pl) | pawelperfect.pl | brak (nic tu nie hostujemy) | brak | nie dotyczy | `DOMENA-PAWELPERFECT-PL.md` |
 | **nasza-gazetka** | Statyczna strona (eksport Next.js) w nginx. Migracja z Vercela w toku: NS już u Cloudflare (strefa `active`), ale rekordy nadal wskazują na Vercel; przełączenie na tunel (`cutover.sh to-tunnel`) czeka na zgodę właściciela | https://nasza-gazetka.pl (Vercel), testowo https://test-gazetka.pawelperfect.com (ten serwer, tunel Cloudflare) | `/opt/serwerek/apps/nasza-gazetka/` (strona: `data/nasza-gazetka/site`) | `nasza-gazetka-web` 127.0.0.1:3300, sieć `nasza-gazetka-net`, 64 MB, 0,25 CPU | tak na adresie testowym (X-Robots-Tag); po przełączeniu domeny decyduje właściciel | `NASZA-GAZETKA.md` |
 
@@ -20,14 +20,14 @@ Na serwerze działa **kilka niezależnych projektów**. Projekt **główny** to 
 ## Co to jest
 
 Serwer produkcyjny Hetzner CX33 (4 vCPU, 8 GB RAM, 80 GB dysku od 2026-11-02) z projektem głównym `www.pawelperfect.com`: aplikacja Next.js w Dockerze za Cloudflare Tunnel, Postgres 17, Redis, kodowanie wideo (`encoder`), kolektor telemetrii (`collector`),
-panel administratora (`admin.pawelperfect.com`), PP Support (poczta pomocy), Odoo (`firma.pawelperfect.com`) i zadania z systemd. Obok działają mniejsze projekty i eksperymenty z tabeli wyżej.
+panel administratora (`admin.pawelperfect.com`), Polutek Support (poczta pomocy), Odoo (`firma.pawelperfect.com`) i zadania z systemd. Obok działają mniejsze projekty i eksperymenty z tabeli wyżej.
 
 ## Gdzie co leży
 
 | Co | Gdzie |
 |---|---|
 | Aplikacja: compose, `deploy.sh`, `deploy-admin.sh`, pliki env, `src/` (kod wdrożonego commita) | `/opt/serwerek/apps/polutek/` |
-| PP Support | `/opt/serwerek/apps/pp-support/` |
+| Polutek Support | `/opt/serwerek/apps/pp-support/` |
 | Pozostałe projekty (odoo, nasza-gazetka) | `/opt/serwerek/apps/<nazwa>/` |
 | Dane (Postgres, Redis, praca kodowania) | `/opt/serwerek/data/` |
 | Skrypty hosta (kopie, test odtworzenia, health, crony) | `/opt/serwerek/scripts/` |
