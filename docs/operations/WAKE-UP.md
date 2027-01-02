@@ -42,7 +42,7 @@ bazy z R2 (rozdz. 2.5). Zwykła ścieżka z rozdz. 1 jest pewniejsza, bo nie zal
 | Dostęp do konsoli Hetzner albo `HETZNER_API_TOKEN` plus zgoda na koszt | nowy serwer, zapora, rDNS | konto właściciela |
 | Klucz SSH | wejście na nowy serwer | prywatny klucz jest tylko u właściciela; nowy klucz publiczny trzeba dodać w Hetznerze |
 | Dostęp do repo GitHub `pawelekbyra/polutek-pl` (prywatne) | pobranie kodu | `gh auth login` właściciela; zapasowo klon na komputerze właściciela |
-| Skrzynka `pawel.perfect@gmail.com` | kody PIN Cloudflare Access (panel, PP Support), alerty, odzyskiwanie kont | Gmail właściciela |
+| Skrzynka `pawel.perfect@gmail.com` | kody PIN Cloudflare Access (panel, Polutek Support), alerty, odzyskiwanie kont | Gmail właściciela |
 | Dostęp do Stripe Dashboard, AWS (SES, region `eu-north-1`), Resend, Postmark, Google Cloud | tylko gdy trzeba przestawić webhooki lub klienta OAuth (rozdz. 6) | konta właściciela, spis w `ACCOUNTS.md` |
 
 ### 0.4 Zegar 15 dni
@@ -178,7 +178,7 @@ shred -u /dev/shm/age.key
 tar xzf /root/restore/secrets-${TS}.tar.gz -C /          # pliki env stron/paneli/kolektora, /etc/serwerek/*.env, /opt/serwerek/secrets (tryby 600 zachowane)
 shred -u /root/restore/secrets-${TS}.tar.gz
 STG=/root/restore/stg && mkdir -p $STG && tar xzf /root/restore/configs-${TS}.tar.gz -C $STG
-cp -a $STG/opt/serwerek/apps/.    /opt/serwerek/apps/       # compose, deploy.sh, overrides PP Support (bez env, bez src)
+cp -a $STG/opt/serwerek/apps/.    /opt/serwerek/apps/       # compose, deploy.sh, overrides Polutek Support (bez env, bez src)
 cp -a $STG/opt/serwerek/scripts/. /opt/serwerek/scripts/
 cp -a $STG/opt/serwerek/docs/.    /opt/serwerek/docs/
 cp -a $STG/etc/systemd/system/.   /etc/systemd/system/       # polutek-cron*, serwerek-*, cloudflared-serwerek.service
@@ -216,7 +216,7 @@ Ta dokładna sekwencja (z `DROP DATABASE`) **nie była przećwiczona**; tygodnio
 **Warunek zakończenia:** liczby `User`, `Video`, migracji są > 0 i zbliżone do ostatniego `restore-test-last` (`/var/log/serwerek/restore-test.log` na starym serwerze, jeśli dostępny).
 Dane od ostatniej nocnej kopii (do ok. 24 h) są utracone: zapisz to w raporcie dla właściciela.
 
-### 2.5 Baza i załączniki PP Support (jeśli PP Support ma wrócić, rozdz. 5)
+### 2.5 Baza i załączniki Polutek Support (jeśli Polutek Support ma wrócić, rozdz. 5)
 
 Postępuj wg rozdz. 5.1. Pliki do użycia: `pg-pp-support-db-1-${TS}.sql.gz`, `pp-support-storage-${TS}.tar.gz` (z `/root/restore`).
 
@@ -266,7 +266,7 @@ source /root/.ai-secrets/load-secrets.sh
 HLS_TOKEN_SECRET="$(sed -n 's/^HLS_TOKEN_SECRET=//p' /opt/serwerek/apps/polutek/app.env)" node workers/hls-edge/deploy.mjs
 # strażnik: WATCHDOG_PING_TOKEN i klucz Resend (tylko wysyłka) z alert.env
 ( set -a; . /etc/serwerek/alert.env; set +a; WATCHDOG_RESEND_API_KEY="$RESEND_API_KEY" node workers/pp-watchdog/deploy.mjs )
-# poczta do PP Support: hasło ingestu z .env PP Support, token Access z secrets.env (SUPPORT_ACCESS_CLIENT_ID/_SECRET)
+# poczta do Polutek Support: hasło ingestu z .env Polutek Support, token Access z secrets.env (SUPPORT_ACCESS_CLIENT_ID/_SECRET)
 SUPPORT_INGEST_PASSWORD="$(sed -n 's/^RAILS_INBOUND_EMAIL_PASSWORD=//p' /opt/serwerek/apps/pp-support/.env)" node workers/support-mail-ingest/deploy.mjs
 node workers/support-brand/deploy.mjs
 ```
@@ -357,12 +357,12 @@ Tryb logowania panelu to Cloudflare Access (`ADMIN_AUTH_MODE=access`): wymaga is
 **Warunek zakończenia:** `docker compose ps` pokazuje `app` (healthy), `db`, `redis`, `srh`, `encoder`, `collector`, `admin`; `curl -s http://127.0.0.1:3000/api/health` zwraca `{"ok":true}`; `curl -s http://127.0.0.1:3100/api/health` także;
 istnieją `.current-image` i `.current-admin-image`.
 
-## 5. PP Support i mail lab (opcjonalne)
+## 5. Polutek Support i mail lab (opcjonalne)
 
-PP Support to skrzynka obsługi `support@pawelperfect.com` (rozmowy klientów, ingest poczty przez Worker). Bez niego poczta na `support@` trafia tylko do archiwum Gmail (`PP-SUPPORT-GUIDE.md`); strona działa bez niego.
+Polutek Support to skrzynka obsługi `support@pawelperfect.com` (rozmowy klientów, ingest poczty przez Worker). Bez niego poczta na `support@` trafia tylko do archiwum Gmail (`POLUTEK-SUPPORT-GUIDE.md`); strona działa bez niego.
 Pełny runbook: [`SUPPORT-CENTER.md`](SUPPORT-CENTER.md) §3-§5.
 
-### 5.1 PP Support
+### 5.1 Polutek Support
 
 **Wejścia:** `/opt/serwerek/apps/pp-support/.env` (`SECRET_KEY_BASE`, `POSTGRES_PASSWORD`, `RAILS_INBOUND_EMAIL_PASSWORD`, `SMTP_PASSWORD`), zrzut i załączniki z rozdz. 2.2, **obraz `pp-support:4.18.0`**.
 
@@ -464,7 +464,7 @@ Wykonaj po rozdz. 6.0. Testy z logowaniem lub płatnością wykonuje **właścic
 | 10 | Crony | bez sekretu: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/api/cron/send-broadcasts`; z sekretem: `systemctl start polutek-cron@send-broadcasts.service` oraz zapytanie `dryRun` z bloku pod tabelą | bez sekretu 401; z sekretem 2xx (pusta kolejka = brak efektu, `dryRun` tylko liczy) |
 | 11 | Kopia i test odtworzenia | `systemctl start serwerek-backup.service`, `tail -5 /var/log/serwerek/backup.log`; potem `systemctl start serwerek-restore-test.service`, `cat /var/lib/serwerek/restore-test-last` | `fail=0`, `r2 upload ok`; test odtworzenia `ok` |
 | 12 | Kodowanie wideo | `docker compose logs --tail 20 encoder`; w panelu wgraj krótki plik na szkic (właściciel) | `started`, zadanie przechodzi do `SUCCEEDED` (`VIDEO-PIPELINE.md` §4) |
-| 13 | PP Support | mail z zewnątrz na `support@pawelperfect.com`; `curl -s http://127.0.0.1:3010/api` | nowa rozmowa po 20-40 s (`SUPPORT-CENTER.md` §5), kopia w archiwum Gmail |
+| 13 | Polutek Support | mail z zewnątrz na `support@pawelperfect.com`; `curl -s http://127.0.0.1:3010/api` | nowa rozmowa po 20-40 s (`SUPPORT-CENTER.md` §5), kopia w archiwum Gmail |
 | 14 | Telemetria | `docker compose logs --tail 20 collector` przy ruchu | linia `pp-collector stats` co minutę |
 | 15 | Bezpieczeństwo | `ss -tlnp` | publicznie nasłuchuje tylko SSH (22); reszta na `127.0.0.1` |
 
@@ -535,6 +535,6 @@ Zapytanie do testu 10 (sekret idzie przez konfigurację `curl` na stdin, tak jak
 | Opis serwera i sekretów dla agenta | [`HANDOFF-SERVER-AGENT.md`](HANDOFF-SERVER-AGENT.md), [`AGENT_ACCESS.md`](AGENT_ACCESS.md) |
 | Panel administratora | [`ADMIN-PANEL.md`](ADMIN-PANEL.md) |
 | Poczta | [`EMAIL_SES.md`](EMAIL_SES.md), [`EMAIL_SETUP.md`](EMAIL_SETUP.md), [`EMAIL_POSTMARK.md`](EMAIL_POSTMARK.md), [`MAIL-LAB.md`](MAIL-LAB.md), [`MAIL-OWN-TRANSPORT.md`](MAIL-OWN-TRANSPORT.md) |
-| PP Support | [`SUPPORT-CENTER.md`](SUPPORT-CENTER.md), [`PP-SUPPORT-GUIDE.md`](PP-SUPPORT-GUIDE.md) |
+| Polutek Support | [`SUPPORT-CENTER.md`](SUPPORT-CENTER.md), [`POLUTEK-SUPPORT-GUIDE.md`](POLUTEK-SUPPORT-GUIDE.md) |
 | Wideo | [`VIDEO-PIPELINE.md`](VIDEO-PIPELINE.md), [`HLS-SELF-HOSTED.md`](HLS-SELF-HOSTED.md) |
 | Koszty skalowania, opcje Hetznera | [`../audit/2026-10-12/koszty-skalowania.md`](../audit/2026-10-12/koszty-skalowania.md) |

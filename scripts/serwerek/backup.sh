@@ -69,7 +69,7 @@ tar czf "$D/configs-$TS.tar.gz" --exclude='*/node_modules' --exclude='*.env' --e
   -C / opt/serwerek/apps opt/serwerek/docs opt/serwerek/scripts etc/cron.d $units 2>/dev/null \
   && [ -s "$D/configs-$TS.tar.gz" ] && echo "configs ok" || { echo "configs FAILED"; rm -f "$D/configs-$TS.tar.gz"; fail=1; }
 
-# 2b. PP Support attachments (local ActiveStorage).
+# 2b. Polutek Support attachments (local ActiveStorage).
 if [ -d /opt/serwerek/data/pp-support/storage ]; then
   tar czf "$D/pp-support-storage-$TS.tar.gz" -C /opt/serwerek/data/pp-support storage \
     && [ -s "$D/pp-support-storage-$TS.tar.gz" ] && echo "pp-support-storage ok" || { echo "pp-support-storage FAILED"; fail=1; }

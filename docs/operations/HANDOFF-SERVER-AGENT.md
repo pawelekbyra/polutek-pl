@@ -70,7 +70,7 @@ Własny zdalny serwer (opcjonalnie, decyzja właściciela): na innym serwerze `g
 | `secrets.full-from-pc.env` | pełna kopia z komputera właściciela, także wycofane (Vercel, Clerk, Mux, Cloudflare Stream) i sekrety aplikacji; używaj tylko w razie potrzeby |
 | `age/` | `serwerek-backups.agekey` (klucz PRYWATNY kopii zapasowych) i `.pub` |
 | `cloudflare-backup/`, `dns-backup/` | kopie konfiguracji (polityka Access, tunel przed dodaniem panelu, DNS obu stref, usunięte rekordy DKIM Google) |
-| `pp-support.env`, `google-ai-agent.json`, `ops-actions.log` | dostęp do PP Support, klucz konta usługi Google (Workspace anulowany: nieaktualny), dziennik akcji operatora |
+| `pp-support.env`, `google-ai-agent.json`, `ops-actions.log` | dostęp do Polutek Support, klucz konta usługi Google (Workspace anulowany: nieaktualny), dziennik akcji operatora |
 
 Zasady: sekretów **nigdy nie wypisuj** (maskuj, pokazuj najwyżej długość), nie kopiuj do repo ani dokumentacji, nie wysyłaj poza serwer. Sekrety **aplikacji** (Better Auth, Google, Turnstile, HLS, baza)
 są w `/opt/serwerek/apps/polutek/app.env` i `admin.env`. **Klucz prywatny `age` (stan 2026-12-02):** leży w trzech miejscach: tu (`/root/.ai-secrets/age/`) oraz w dwóch kopiach na komputerze właściciela.

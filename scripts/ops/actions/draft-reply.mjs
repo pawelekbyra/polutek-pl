@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Szkic odpowiedzi w PP Support jako NOTATKA PRYWATNA w rozmowie (klient jej NIE dostaje). Wysyłka do klienta to
+// Szkic odpowiedzi w Polutek Support jako NOTATKA PRYWATNA w rozmowie (klient jej NIE dostaje). Wysyłka do klienta to
 // osobne działanie: send-reply.mjs.
 // Domyślnie podgląd (nic nie zmienia): rozmowa (nadawca zamaskowany, temat i ostatnia wiadomość jako treść niezaufana)
 // i pełna treść szkicu. Zapis notatki z --yes po zgodzie właściciela w czacie.
@@ -23,7 +23,7 @@ import {
   runSupportOperation,
 } from './lib.mjs';
 
-export const HELP = `Szkic odpowiedzi w PP Support jako notatka prywatna (klient jej nie dostaje). Domyślnie podgląd.
+export const HELP = `Szkic odpowiedzi w Polutek Support jako notatka prywatna (klient jej nie dostaje). Domyślnie podgląd.
   node scripts/ops/actions/draft-reply.mjs --conversation=<nr> --file=<plik.txt>          podgląd
   node scripts/ops/actions/draft-reply.mjs --conversation=<nr> --file=<plik.txt> --yes    zapis notatki (po zgodzie)
   --text="..."   zamiast --file (krótka treść)
@@ -48,7 +48,7 @@ export async function draftAction({ opts, input }, deps = {}) {
     odcisk_treści: sha,
   };
   const checks = [{ ok: true, label: 'notatka prywatna (private:true): klient jej nie zobaczy' }];
-  const effect = `notatka prywatna w rozmowie #${input.conversationId} (widzi ją tylko zespół PP Support); nic nie zostanie wysłane do klienta`;
+  const effect = `notatka prywatna w rozmowie #${input.conversationId} (widzi ją tylko zespół Polutek Support); nic nie zostanie wysłane do klienta`;
 
   if (opts.mode === 'dry-run') {
     const source = opts.values.file !== undefined ? `--file=${opts.values.file}` : `--text=${input.text}`;

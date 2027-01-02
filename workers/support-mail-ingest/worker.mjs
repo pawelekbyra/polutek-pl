@@ -1,12 +1,12 @@
 /**
- * Cloudflare Email Worker: inbound support mail -> PP Support (self-hosted) + archive copy.
+ * Cloudflare Email Worker: inbound support mail -> Polutek Support (self-hosted) + archive copy.
  *
  * Contract (docs/architecture/support-center.md):
- *  1. POST the raw RFC822 message to the PP Support Action Mailbox relay ingress
+ *  1. POST the raw RFC822 message to the Polutek Support Action Mailbox relay ingress
  *     (basic auth + Cloudflare Access service token, because the host sits behind Access).
  *  2. ALWAYS forward a copy to the archive address (verified destination), with the header
  *     X-Support-Ingest: ok | failed:<reason>, so a failed ingest still leaves the mail in the archive.
- *  3. Never bounce because PP Support is down: an Email Worker cannot send a temporary (4xx) failure,
+ *  3. Never bounce because Polutek Support is down: an Email Worker cannot send a temporary (4xx) failure,
  *     a reject would be permanent. The archive copy is the safety net; re-ingest is in the runbook.
  *
  * Bindings: SUPPORT_INGEST_URL, INGEST_PASSWORD (secret), ACCESS_CLIENT_ID,
@@ -14,13 +14,13 @@
  */
 const MAX_RAW_BYTES = 25 * 1024 * 1024;
 
-// Recipients that become PP Support conversations. Everything else that reaches the catch-all
+// Recipients that become Polutek Support conversations. Everything else that reaches the catch-all
 // (guessed addresses, spam to random@...) is only forwarded to the archive, so the inbox stays clean.
 // Replies to conversations arrive at reply+<uuid>@inbound.<domain> and the forward address at
 // <uuid>@inbound.<domain>: any address on an `inbound.` subdomain is ingested.
 const INGEST_LOCAL_PARTS = new Set(['support', 'hello']);
 
-// PP Support matches a message to its inbox by the To/Cc addresses and the X-Original-To header
+// Polutek Support matches a message to its inbox by the To/Cc addresses and the X-Original-To header
 // (EmailChannelFinder). The inbox channel address is support@polutek.com, so mail that arrived for
 // hello@ or for the old domains gets this header prepended; the stored message otherwise stays untouched.
 export const CHANNEL_ADDRESS = 'support@polutek.com';

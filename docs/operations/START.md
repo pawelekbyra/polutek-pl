@@ -128,7 +128,7 @@ jest INDEKS.md: spis plików i nazw zmiennych, bez wartości. Najważniejsze pli
 | Plik | Do czego |
 |---|---|
 | `serwerek-backups.agekey` (`root/.ai-secrets/age/`) | klucz prywatny `age`: odszyfrowanie kopii zapasowych z R2 |
-| `secrets.env` | tokeny operatora: Cloudflare, Hetzner, R2, Stripe, Resend, SES, dostęp do PP Support |
+| `secrets.env` | tokeny operatora: Cloudflare, Hetzner, R2, Stripe, Resend, SES, dostęp do Polutek Support |
 | `app.env` | produkcyjne środowisko aplikacji |
 | `backup.env` | klucze kopii zapasowych (R2, `AGE_RECIPIENT`) |
 | `tunnel.env` | token tunelu Cloudflare |

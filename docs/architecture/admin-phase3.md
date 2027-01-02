@@ -32,7 +32,7 @@ maili, bo śledzenie jest wyłączone), nigdy zero. Pod `ADMIN_DEV_FIXTURES=1` e
 * **Progi alertów:** dysk, RAM, swap (ostrzeżenie i błąd, `AppSetting admin_alert_thresholds`); sterują kolorem kropki zdrowia, Centrum zdrowia i limitami w „Dzisiaj”
   (`OverviewDeps.limits`, domyślnie dotychczasowe `LIMITS`). **Godziny ciszy i kanały alertów: DROP do czasu, aż panel cokolwiek wysyła z alertów**
   (dziś nie ma do czego tego podłączyć). Próg Workera HLS: brak pomiaru, więc brak progu.
-* **Integracje:** `getIntegrationStatus`: Stripe (tryb z publicznego prefiksu klucza, test na produkcji = ostrzeżenie), webhook, Resend, R2, Access, telemetria, Redis, PP Support;
+* **Integracje:** `getIntegrationStatus`: Stripe (tryb z publicznego prefiksu klucza, test na produkcji = ostrzeżenie), webhook, Resend, R2, Access, telemetria, Redis, Polutek Support;
   ostatnie ślady z naszych tabel. **Żadnej wartości sekretu i żadnego wywołania zewnętrznego przy wyświetlaniu** (test sprawdza, że sekrety nie trafiają do wyniku).
 * **Konto:** twoje konto panelu (klucze, TOTP, rola, ostatnie logowanie) i instrukcja odzyskiwania (`admin-enroll --reset` przez SSH).
 
@@ -60,7 +60,7 @@ Testy zwrotu: Stripe jest zawsze mockowany (`getStripeClient`), żaden test nie 
 ## 4. Komunikacja (`/komunikacja`: Przegląd · Rozsyłki · Szablony · Wypisy i blokady · Powiadomienia)
 
 * **Przegląd:** dostarczalność 30 dni z `EmailEvent` (wysłane, doręczone, odbicia ze celem < 4 %, skargi < 0,08 %, limity Resend Free 100/dzień i 3000/miesiąc,
-  nadpisywalne `RESEND_DAILY_LIMIT` / `RESEND_MONTHLY_LIMIT`), kolejka rozsyłek, PP Support jako link (liczby wątków wymagają tokenu agenta, którego panel nie trzyma; czekają na kolektor).
+  nadpisywalne `RESEND_DAILY_LIMIT` / `RESEND_MONTHLY_LIMIT`), kolejka rozsyłek, Polutek Support jako link (liczby wątków wymagają tokenu agenta, którego panel nie trzyma; czekają na kolektor).
   Otwarć i kliknięć **nie ma**: śledzenie jest wyłączone w Resend.
 * **Szablony:** lista (systemowe z oznaczeniem „zmieniony/domyślny” i własne), edytor PL/EN, **podgląd na żywo** w `<iframe sandbox>` zasilanym przez
   `POST /api/email/preview` (HTML sanityzowany jak przy zapisie, wartości przykładowe z rejestru, odpowiedź z własnym CSP `default-src 'none'`; CSP panelu ma `frame-src 'self'`,

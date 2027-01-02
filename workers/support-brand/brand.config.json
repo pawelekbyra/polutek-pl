@@ -1,11 +1,14 @@
 {
   "_comment": "JEDYNE zrodlo nazwy produktu. Zmien tutaj, potem: node workers/support-brand/deploy.mjs oraz deploy/serwerek/support/apply-brand.sh (patrz docs/operations/SUPPORT-CENTER.md, sekcja Marka).",
-  "name": "PP Support",
-  "shortName": "PP Support",
-  "url": "https://www.pawelperfect.com",
-  "termsUrl": "https://www.pawelperfect.com/regulamin",
-  "privacyUrl": "https://www.pawelperfect.com/polityka-prywatnosci",
+  "name": "Polutek Support",
+  "shortName": "Polutek Support",
+  "url": "https://www.polutek.com",
+  "termsUrl": "https://www.polutek.com/regulamin",
+  "privacyUrl": "https://www.polutek.com/polityka-prywatnosci",
   "accent": "#2563eb",
   "accentDark": "#1d4ed8",
-  "host": "support.pawelperfect.com"
+  "hosts": [
+    { "host": "support.polutek.com", "zone": "polutek.com" },
+    { "host": "support.pawelperfect.com", "zone": "pawelperfect.com" }
+  ]
 }

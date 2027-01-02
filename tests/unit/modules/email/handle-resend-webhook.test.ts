@@ -70,7 +70,7 @@ describe('handleResendWebhook', () => {
     expect(EmailEventLockService.prototype.acquireLock).not.toHaveBeenCalled();
   });
 
-  it('ignores a bounce of mail this app did not send (PP Support shares the Resend account)', async () => {
+  it('ignores a bounce of mail this app did not send (Polutek Support shares the Resend account)', async () => {
     const { ctx, prisma } = makeCtx();
     const untagged = await handleResendWebhook(ctx, event('email.bounced', { tags: undefined }));
     const otherApp = await handleResendWebhook(ctx, event('email.bounced', { tags: { app: 'pp-support' } }));

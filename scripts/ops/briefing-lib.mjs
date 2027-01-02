@@ -341,10 +341,10 @@ function nick(value) {
   return value ? untrusted(value, 40) : '(bez nazwy)';
 }
 
-// ------------------------------------------------------------ PP Support
+// ------------------------------------------------------------ Polutek Support
 
 function buildSupport(inputs, ctx) {
-  const s = newSection('poczta', 'Skrzynka pomocy (PP Support)');
+  const s = newSection('poczta', 'Skrzynka pomocy (Polutek Support)');
   const d = [];
   const sup = collector(inputs, 'support');
   if (!sup.ok) {
@@ -380,13 +380,13 @@ function buildSupport(inputs, ctx) {
 
   const over24 = waiting.filter((r) => r.waitingMs > DAY_MS);
   if (over24.length) {
-    d.push(decision('WAŻNE', 'PP Support', `${over24.length} rozm. czeka na odpowiedź dłużej niż 24 h (najdłużej ${formatDuration(over24[0].waitingMs)}): ${listIds(over24.map((r) => `#${r.c.id}`))}. Odpowiedz w panelu albo zamknij testowe.`));
+    d.push(decision('WAŻNE', 'Polutek Support', `${over24.length} rozm. czeka na odpowiedź dłużej niż 24 h (najdłużej ${formatDuration(over24[0].waitingMs)}): ${listIds(over24.map((r) => `#${r.c.id}`))}. Odpowiedz w panelu albo zamknij testowe.`));
   }
   for (const r of rows.filter((x) => (x.isNew || x.waitingMs != null) && x.flags.refund)) {
-    d.push(decision('PILNE', 'PP Support', `Rozmowa #${r.c.id} (${maskEmail(r.c.senderEmail) || 'brak adresu'}): możliwa prośba o zwrot pieniędzy (słowa kluczowe). Sprawdź w panelu; zwrot tylko po Twojej decyzji i z potwierdzeniem kwoty.`));
+    d.push(decision('PILNE', 'Polutek Support', `Rozmowa #${r.c.id} (${maskEmail(r.c.senderEmail) || 'brak adresu'}): możliwa prośba o zwrot pieniędzy (słowa kluczowe). Sprawdź w panelu; zwrot tylko po Twojej decyzji i z potwierdzeniem kwoty.`));
   }
   for (const r of rows.filter((x) => (x.isNew || x.waitingMs != null) && x.flags.threat)) {
-    d.push(decision('PILNE', 'PP Support', `Rozmowa #${r.c.id} (${maskEmail(r.c.senderEmail) || 'brak adresu'}): możliwe groźby (słowa kluczowe). Przeczytaj w panelu.`));
+    d.push(decision('PILNE', 'Polutek Support', `Rozmowa #${r.c.id} (${maskEmail(r.c.senderEmail) || 'brak adresu'}): możliwe groźby (słowa kluczowe). Przeczytaj w panelu.`));
   }
   ctx.refundHints = rows.filter((x) => x.flags.refund && (x.isNew || x.waitingMs != null)).map((x) => `#${x.c.id}`);
   return { section: s, decisions: d };
@@ -574,9 +574,9 @@ function buildSystem(inputs, ctx) {
   if (http.ok) {
     const app = http.data.app;
     const sup = http.data.support;
-    s.summary.push(`Aplikacja (127.0.0.1:3000/api/health): HTTP ${app.status}${app.ok ? ' ok' : ''} · PP Support: HTTP ${sup.status}, wersja ${sup.version ?? '?'}, kolejka ${sup.queue ?? '?'}, dane ${sup.data ?? '?'}`);
+    s.summary.push(`Aplikacja (127.0.0.1:3000/api/health): HTTP ${app.status}${app.ok ? ' ok' : ''} · Polutek Support: HTTP ${sup.status}, wersja ${sup.version ?? '?'}, kolejka ${sup.queue ?? '?'}, dane ${sup.data ?? '?'}`);
     if (app.status !== 200 || !app.ok) d.push(decision('PILNE', 'System', `Aplikacja na serwerze nie odpowiada poprawnie na /api/health (HTTP ${app.status}).`));
-    if (sup.status !== 200 || sup.queue !== 'ok' || sup.data !== 'ok') d.push(decision('PILNE', 'System', `PP Support nie jest zdrowy (HTTP ${sup.status}, kolejka ${sup.queue}, dane ${sup.data}).`));
+    if (sup.status !== 200 || sup.queue !== 'ok' || sup.data !== 'ok') d.push(decision('PILNE', 'System', `Polutek Support nie jest zdrowy (HTTP ${sup.status}, kolejka ${sup.queue}, dane ${sup.data}).`));
   } else s.unavailable.push(`zdrowie z serwera: ${http.reason}`);
   if (pub.ok) {
     s.summary.push(`Strona z internetu (${pub.data.url}): HTTP ${pub.data.status}${pub.data.ok ? ' ok' : ''}, ${pub.data.ms} ms`);
@@ -822,7 +822,7 @@ function buildPremiere(inputs, ctx) {
 // ------------------------------------------------------------ złożenie
 
 const BUILDERS = [
-  ['poczta', 'Skrzynka pomocy (PP Support)', buildSupport],
+  ['poczta', 'Skrzynka pomocy (Polutek Support)', buildSupport],
   ['komentarze', 'Komentarze', buildComments],
   ['wplaty', 'Wpłaty (napiwki)', buildPayments],
   ['uzytkownicy', 'Użytkownicy', buildUsers],

@@ -12,7 +12,7 @@ Kopia dokumentacji leży na serwerze w `/opt/serwerek/docs/` (odświeżana przez
 
 Jedyny serwer produkcyjny pawelperfect.com (Hetzner Cloud, Norymberga). Na nim działają: strona `www.pawelperfect.com`
 (Next.js w Dockerze za Cloudflare Tunnel), lokalny Postgres 17 i Redis, kodowanie wideo (kontener `encoder`), kolektor telemetrii,
-panel administratora (`admin.pawelperfect.com`), centrum obsługi PP Support (`support.pawelperfect.com`) oraz zadania cykliczne z systemd.
+panel administratora (`admin.pawelperfect.com`), centrum obsługi Polutek Support (`support.pawelperfect.com`) oraz zadania cykliczne z systemd.
 Wideo dla widzów idzie z Cloudflare (R2 plus Worker `video.pawelperfect.com`), nie przez ten serwer. Vercel i Neon nie obsługują już
 produkcji. Decyzja właściciela: wszystko na jednym serwerze, drugi dopiero na samym końcu.
 
@@ -52,11 +52,11 @@ Opcje powiększenia i przenoszenia na inny serwer opisuje `STATUS.md` (sekcja �
 ```
 /opt/serwerek/
   apps/polutek/        produkcja strony: compose, deploy.sh, pliki env, src/ (kod wdrożonego commita), dzienniki wdrożeń
-  apps/pp-support/     PP Support: compose, .env, overrides/ (marka), apply-brand.sh
+  apps/pp-support/     Polutek Support: compose, .env, overrides/ (marka), apply-brand.sh
   apps/cloudflared/    tylko README (tunel jest zarządzany zdalnie)
   apps/placeholder/    index.html dawnego placeholdera (usługa wyłączona)
   data/polutek/{pg,redis}   dane Postgresa i Redisa strony
-  data/pp-support/{pg,redis,storage}   dane PP Support (storage = załączniki)
+  data/pp-support/{pg,redis,storage}   dane Polutek Support (storage = załączniki)
   data/video-work/     katalog roboczy kodowania wideo (jeden film naraz, czyszczony po zadaniu)
   data/backups/        ręczne zrzuty jednorazowe (nie objęte nocną kopią)
   backups/             kopie lokalne (700) + RESTORE.md
@@ -64,7 +64,7 @@ Opcje powiększenia i przenoszenia na inny serwer opisuje `STATUS.md` (sekcja �
   docs/                kopia dokumentacji z repo (odświeżana przez deploy.sh)
   repo/                roboczy klon repozytorium z bundla przekazania (patrz HANDOFF-SERVER-AGENT.md)
   handoff/             bundle gita, MAIN-SHA.txt, secrets-names.txt (700)
-  secrets/             token agenta PP Support (700)
+  secrets/             token agenta Polutek Support (700)
   README.md            krótki opis (z deploy/serwerek/SERVER-README.md, odświeżany przez deploy.sh)
 /etc/serwerek/         alert.env, backup.env, cron.env, tunnel.env (600)
 /etc/systemd/system/   nasze jednostki (lista w „Zadania cykliczne”)
@@ -109,7 +109,7 @@ Aplikacja widzi bazę pod nazwą hosta `db`. Użytkownicy bazy: właściciel sch
 Wspólna skrzynka obsługi dla `support@pawelperfect.com`. Kontenery: `pp-support-web-1` (`127.0.0.1:3010`, 700 MiB), `pp-support-sidekiq-1` (640 MiB),
 `pp-support-db-1` (`pgvector/pgvector:0.8.7-pg17`, `127.0.0.1:5434`, 256 MiB, baza i rola `pp_support`), `pp-support-redis-1` (128 MiB, `noeviction`).
 Obraz `pp-support:4.18.0` to lokalny tag obrazu opisanego w `THIRD_PARTY_NOTICES.md`; kontenery aplikacji działają jako root. Runbook: `SUPPORT-CENTER.md`,
-przewodnik: `PP-SUPPORT-GUIDE.md`, architektura: `../architecture/support-center.md`. Panel jest za Cloudflare Access.
+przewodnik: `POLUTEK-SUPPORT-GUIDE.md`, architektura: `../architecture/support-center.md`. Panel jest za Cloudflare Access.
 
 ### Usługi systemd
 
@@ -158,7 +158,7 @@ Uwagi: od 2026-12-08 w strefie `pawelperfect.com` włączone jest **Always Use H
 `thumbs.pawelperfect.pl` nie odpowiadają (domena `.pl` wygasła 2026-10-03, do przywrócenia w home.pl do 2026-11-02 wg `STATUS.md`).
 
 Cloudflare Access: organizacja `pawelperfect` (logowanie `https://pawelperfect.cloudflareaccess.com`), plan Free, dostawca tożsamości One-time PIN,
-polityka `serwerek owners` (id `d83fe7c1-f52c-432a-80e5-d8dc5fe1851a`): zezwala tylko Gmailowi właściciela (adres `hello@` usunięto 2026-10-04, bo jego poczta trafia do PP Support
+polityka `serwerek owners` (id `d83fe7c1-f52c-432a-80e5-d8dc5fe1851a`): zezwala tylko Gmailowi właściciela (adres `hello@` usunięto 2026-10-04, bo jego poczta trafia do Polutek Support
 czytanej przez token agenta AI). Aplikacje Access: `serwerek test`, `serwerek apptest`, support, admin (dwie ostatnie: nazwy i identyfikatory niezweryfikowane).
 Konfiguracja Cloudflare nie ma kodu IaC; kopie polityki Access, tunelu sprzed dodania panelu i DNS obu stref leżą w `/root/.ai-secrets/cloudflare-backup/` i `dns-backup/`
 (nie czytane przy tym przeglądzie). Plik `/opt/serwerek/DNS_BACKUP_www_2026-10-01.json` to stary rekord `www` z czasów Vercela.
@@ -169,8 +169,8 @@ Konfiguracja Cloudflare nie ma kodu IaC; kopie polityki Access, tunelu sprzed do
 |---|---|---|
 | `polutek-hls-edge` | `workers/hls-edge/` | dostarczanie HLS z prywatnego bucketa `polutek-hls` po tokenie (`HLS_TOKEN_SECRET` wspólny z aplikacją); `node workers/hls-edge/deploy.mjs` |
 | `pp-watchdog` | `workers/pp-watchdog/` | zewnętrzny strażnik (patrz „Zdrowie, alerty, strażnik”); D1 `pp-watchdog` |
-| `polutek-support-mail` | `workers/support-mail-ingest/` | Email Worker: poczta przychodząca do PP Support (+ kopia archiwalna do Gmaila) |
-| `pp-support-brand` | `workers/support-brand/` | warstwa marki przed panelem PP Support |
+| `polutek-support-mail` | `workers/support-mail-ingest/` | Email Worker: poczta przychodząca do Polutek Support (+ kopia archiwalna do Gmaila) |
+| `pp-support-brand` | `workers/support-brand/` | warstwa marki przed panelem Polutek Support |
 
 Workery wdraża się poleceniem `node workers/<nazwa>/deploy.mjs` z tokenem Cloudflare w środowisku (z serwerka: `source /root/.ai-secrets/load-secrets.sh`); wdrożenie Workera, jak wdrożenie strony, idzie bez pytania o zgodę (kopia poprzedniej wersji przed, rollback w gotowości).
 Buckety R2: `polutek` (oryginały wideo, prywatny), `polutek-hls` (prywatny), `polutek-thumbnails-private`, `polutek-thumbnails` (publiczny, host `NEXT_PUBLIC_R2_PUBLIC_HOST`),
@@ -296,7 +296,7 @@ Przykład ręcznego przebiegu (`premiere-notifications`; historia instalacji teg
 `backup.sh` (timer `serwerek-backup.timer`, 02:30 czasu lokalnego, `Nice=10`, `OnFailure` = e-mail):
 
 - **lokalnie** w `/opt/serwerek/backups` (katalog 700, pliki 600), rotacja 7 dni: `pg-<kontener>-<ts>.sql.gz` (`pg_dumpall` każdego działającego kontenera Postgresa: `polutek-db-1` i `pp-support-db-1`),
-  `configs-<ts>.tar.gz` (apps, docs, scripts, cron.d, nasze jednostki systemd; BEZ plików env, `*.bak*`, `*.log`, `src/`), `pp-support-storage-<ts>.tar.gz` (załączniki PP Support).
+  `configs-<ts>.tar.gz` (apps, docs, scripts, cron.d, nasze jednostki systemd; BEZ plików env, `*.bak*`, `*.log`, `src/`), `pp-support-storage-<ts>.tar.gz` (załączniki Polutek Support).
   `manifest-<ts>.txt` (nazwa, rozmiar i SHA-256 każdego pliku przebiegu, `complete=yes|no`; szyfrowany i wysyłany razem z resztą).
   Lista wymaganych baz: `BACKUP_REQUIRED_DBS` (domyślnie `polutek-db-1 pp-support-db-1`, można ustawić w `backup.env`). Zatrzymany lub brakujący wymagany kontener, pusty (< `BACKUP_MIN_DUMP_BYTES`, domyślnie 200 B) lub uszkodzony zrzut albo brak `configs-<ts>.tar.gz` kończą przebieg `fail=1` i kodem 1. Nieudany przebieg kasuje tylko pliki starsze niż 14 dni (udany: 7 dni).
   Zrzuty przedwdrożeniowe `pre-deploy-*.sql.gz` rotuje `deploy.sh` (10 ostatnich);
@@ -357,7 +357,7 @@ przed ryzykowną zmianą zrób `backup.sh` albo zrzut ręczny. Snapshot całego 
 - usługi: `ssh fail2ban ufw docker cloudflared-serwerek`;
 - aplikacja: `http://127.0.0.1:3000/api/health` = 200 (od 2026-12-26 trasa pyta też bazę: gdy baza nie odpowiada, zwraca 503), kontenery `polutek-app-1 polutek-db-1 polutek-redis-1 polutek-srh-1` oraz `polutek-encoder-1` i `polutek-collector-1`, gdy istnieją ich pliki env
   (kontenera `polutek-admin-1` nie sprawdza), publiczne `https://www.pawelperfect.com/api/health` = 200;
-- PP Support: cztery kontenery i `http://127.0.0.1:3010/api` = 200;
+- Polutek Support: cztery kontenery i `http://127.0.0.1:3010/api` = 200;
 - zadania: nieudane jednostki `polutek-cron@*` i `serwerek-*`, wiek ostatniej kopii (< 26 h) i testu odtworzenia (< 8 dni), plik `/run/reboot-required` (mail najwyżej raz w tygodniu);
 - przy WARN: wpis w `alerts.log` i JEDEN e-mail na problem (nie częściej niż co 6 h) przez Resend (`/etc/serwerek/alert.env`: `RESEND_API_KEY` ograniczony do wysyłki, `ALERT_TO` = Gmail właściciela, `ALERT_FROM` = `no-reply@pawelperfect.com`);
   po powrocie do OK następny incydent alarmuje od razu;
@@ -401,8 +401,8 @@ Log dostępowy (kto, co, kiedy, czas odpowiedzi): na razie brak na serwerze. `cl
 | | `collector.env` | `TELEMETRY_DATABASE_URL`, `TELEMETRY_ALLOWED_HOSTS` |
 | | `admin.env` | baza, `ADMIN_AUTH_SECRET`, `ADMIN_APP_URL`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, zmienne R2 panelu |
 | | `.env` | token dla `srh` (compose) |
-| `/opt/serwerek/apps/pp-support/.env` (root 600) | | sekrety PP Support |
-| `/opt/serwerek/secrets/` (700) | | token agenta PP Support |
+| `/opt/serwerek/apps/pp-support/.env` (root 600) | | sekrety Polutek Support |
+| `/opt/serwerek/secrets/` (700) | | token agenta Polutek Support |
 | `/root/.ai-secrets/` (700) | `secrets.env`, `load-secrets.sh`, `secrets.full-from-pc.env`, `age/`, `cloudflare-backup/`, `dns-backup/`, `pp-support.env`, `ops-actions.log` | sekrety właściciela dla agenta (opis: `HANDOFF-SERVER-AGENT.md` §4) |
 
 Zasady (te same co `CLAUDE.md` §8.1):
@@ -450,7 +450,7 @@ Stan 2026-10-05: włączona (kontener `polutek-collector-1` healthy).
 
 Rzeczy zweryfikowane na żywo 2026-10-05 oznaczono (S); pozostałe pochodzą z audytu `docs/audit/2026-10-03/audit-ops.md` i mogły się zmienić.
 
-- (S) Brak rotacji logów kontenerów: `app`, `db`, `redis`, `srh` i kontenery PP Support mają `json-file` bez limitu rozmiaru; nie ma `/etc/docker/daemon.json`. Limity mają tylko `encoder`, `collector`, `admin`.
+- (S) Brak rotacji logów kontenerów: `app`, `db`, `redis`, `srh` i kontenery Polutek Support mają `json-file` bez limitu rozmiaru; nie ma `/etc/docker/daemon.json`. Limity mają tylko `encoder`, `collector`, `admin`.
 - (S) Swap ok. 1,5-1,9 GB w spoczynku, próg alertu 2 GB: ostrzeżenie `swap-over-2gb` wraca przy wdrożeniach i kodowaniu (ostatnie 2026-10-05 09:25). Rozważ podniesienie progu lub powiększenie serwera (decyzja właściciela).
 - ~~(S) `http://www.pawelperfect.com/` zwraca 200 bez przekierowania na HTTPS.~~ Naprawione 2026-12-08: Always Use HTTPS w strefie (rozdz. 6).
 - (S) `/etc/motd` na serwerze jest nieaktualny (mówi „nie produkcja”, wymienia tylko `test.`/`apptest.` i „sekrety tylko w /etc/serwerek”). Do poprawy przy najbliższej zmianie na serwerze.
@@ -458,7 +458,7 @@ Rzeczy zweryfikowane na żywo 2026-10-05 oznaczono (S); pozostałe pochodzą z a
 - (S) Wpisy tunelu `test.` i `apptest.` są zbędne (usługa `serwerek-placeholder` wyłączona 2026-10-05); `apptest.` kieruje na produkcyjną aplikację (za Access). Zmienne `MUX_*` usunięto z `app.env` 2026-10-05 10:06 (wpis w `ai-log`; działa od następnego restartu `app`).
 - (S) Domena `pawelperfect.pl` wygasła (nie odpowiada); nie działają przekierowania z `.pl`, poczta `@pawelperfect.pl` ani `thumbs.pawelperfect.pl`. Decyzja właściciela (`STATUS.md`).
 - (S) W `/opt/serwerek/apps/polutek/` leży ok. 30 plików `deploy-*.log` i kopie `*.bak*` bez rotacji; `backup.log`, `changes.log` i `restore-test.log` nie mają logrotate (health.sh przycina tylko `health.log`).
-- (S) Kontenery PP Support działają jako root; `srh` używa tagu `latest` (obraz sprzed lat), `pp-support:4.18.0` to retag zewnętrznego obrazu. Brak procesu aktualizacji obrazów i `unattended-upgrades` nie obejmuje Dockera, containerd, cloudflared i rclone (repo zewnętrzne).
+- (S) Kontenery Polutek Support działają jako root; `srh` używa tagu `latest` (obraz sprzed lat), `pp-support:4.18.0` to retag zewnętrznego obrazu. Brak procesu aktualizacji obrazów i `unattended-upgrades` nie obejmuje Dockera, containerd, cloudflared i rclone (repo zewnętrzne).
 - (S) Wydanie restartuje `encoder` w trakcie kodowania (kodowanie zaczyna od zera; przy migracjach wideo `RD_DRAIN_ENCODER=1`). Budowa obrazów na serwerze zostaje tylko w trybie awaryjnym `deploy.sh`.
 - (S) Samoczynny przebieg `serwerek-backup.timer` potwierdzony: 2026-10-05 02:30:26, `fail=0`, 5 plików zaszyfrowanych i zweryfikowanych w R2 (drugi, ręczny przebieg 09:10 przed wdrożeniem).
 - Kopia bazy produkcyjnej co godzinę (RPO do 1 h od 2026-11-30, DP08), pozostałych baz raz na dobę, bez WAL/PITR. Oryginały wideo i HLS w R2 bez kopii i bez blokady usuwania; jeden token R2 w `app.env` i `worker.env` może je skasować (audyt OPS-05).

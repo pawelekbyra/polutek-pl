@@ -1,6 +1,6 @@
-/* PP Support: drobne poprawki interfejsu po stronie przegladarki (wstrzykiwane przez Worker). Zadnych danych nie wysyla. */
+/* Polutek Support: drobne poprawki interfejsu po stronie przegladarki (wstrzykiwane przez Worker). Zadnych danych nie wysyla. */
 (function () {
-  var B = window.PP_BRAND || { name: 'PP Support', termsUrl: '', privacyUrl: '' };
+  var B = window.PP_BRAND || { name: 'Polutek Support', termsUrl: '', privacyUrl: '' };
   var TEST = /chatwoot/i;
   var ALL = /chatwoot/gi;
   var SKIP = 'script,style,textarea,input,pre,code,[contenteditable],[class*="bubble"],[class*="message-text"],[data-pp-keep]';

@@ -95,7 +95,7 @@ export function parseUuid(value, name) {
 
 export function parseConversationId(value) {
   const v = String(value ?? '').trim();
-  if (!/^[1-9]\d{0,8}$/.test(v)) throw new ActionInputError(`--conversation musi być numerem rozmowy z PP Support (np. 12), podano: ${v.slice(0, 30) || '(nic)'}`);
+  if (!/^[1-9]\d{0,8}$/.test(v)) throw new ActionInputError(`--conversation musi być numerem rozmowy z Polutek Support (np. 12), podano: ${v.slice(0, 30) || '(nic)'}`);
   return Number(v);
 }
 
@@ -405,7 +405,7 @@ export function commentPreview(comment) {
   };
 }
 
-/** Rozmowa PP Support do podglądu. `revealEmail` tylko przy wysyłce: właściciel musi widzieć pełny adres odbiorcy. */
+/** Rozmowa Polutek Support do podglądu. `revealEmail` tylko przy wysyłce: właściciel musi widzieć pełny adres odbiorcy. */
 export function conversationPreview(conversation, { revealEmail = false } = {}) {
   if (!conversation) return null;
   return {
@@ -604,7 +604,7 @@ export function runAppOperation(op, params, { host = DEFAULT_SSH_HOST, spawnImpl
   return runRemote({ host, command: buildAppRunCommand(b64), script: readScript(), spawnImpl });
 }
 
-/** Operacja na lokalnym API PP Support (127.0.0.1:3010 na serwerze, token agenta czytany z pliku na serwerze). */
+/** Operacja na lokalnym API Polutek Support (127.0.0.1:3010 na serwerze, token agenta czytany z pliku na serwerze). */
 export function runSupportOperation(op, params, { host = DEFAULT_SSH_HOST, spawnImpl = spawn, readScript = () => readFileSync(path.join(HERE, 'support-remote.mjs'), 'utf8') } = {}) {
   const b64 = encodeParams({ op, ...params });
   return runRemote({ host, command: buildSupportRunCommand(b64), script: readScript(), spawnImpl, timeoutMs: 60000 });

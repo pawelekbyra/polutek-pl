@@ -4,7 +4,7 @@
 **Obraz aplikacji w teście głównym:** `polutek-app:m10040944` (`/opt/serwerek/apps/polutek/.current-image`).
 Liczenie zapytań do bazy powtórzono po wdrożeniu `polutek-app:pol10041252` (wynik dla strony głównej identyczny).
 **Serwer:** Hetzner CPX22 (2 vCPU, 4 GB RAM, swap 4 GB), Docker Compose: `app` (limit 1 GiB), `db`
-(Postgres 17, limit 512 MiB, `shared_buffers=128MB`), `redis` + `srh`, `encoder`, obok PP Support.
+(Postgres 17, limit 512 MiB, `shared_buffers=128MB`), `redis` + `srh`, `encoder`, obok Polutek Support.
 **Skrypty:** `scripts/loadtest/` (README tam opisuje uruchomienie, bezpieczniki i sprzątanie).
 
 ## Najważniejsze w skrócie

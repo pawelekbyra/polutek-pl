@@ -66,7 +66,7 @@ export function buildIntegrationChecks(env: Env, last: IntegrationLast): Integra
     { id: "access", label: "Cloudflare Access (warstwa 1)", kind: access ? "ok" : production ? "crit" : "info", detail: access ? "zespół i znacznik aplikacji ustawione" : "brak CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD (produkcja odmawia każdego żądania)", lastAt: null },
     { id: "telemetry", label: "Telemetria (baza tylko do odczytu)", kind: has(env, "ADMIN_TELEMETRY_DATABASE_URL") ? "ok" : "info", detail: has(env, "ADMIN_TELEMETRY_DATABASE_URL") ? "adres bazy ustawiony" : "nie ustawiono ADMIN_TELEMETRY_DATABASE_URL: ekrany ruchu bez danych", lastAt: null },
     { id: "kv", label: "Redis (limity, pamięć podręczna)", kind: (has(env, "KV_REST_API_URL") || has(env, "UPSTASH_REDIS_REST_URL")) ? "ok" : "info", detail: (has(env, "KV_REST_API_URL") || has(env, "UPSTASH_REDIS_REST_URL")) ? "adres i token ustawione" : "sondowanie Redisa wyłączone w tym środowisku", lastAt: null },
-    { id: "support", label: "PP Support", kind: "info", detail: "tylko odnośnik do skrzynki (support.pawelperfect.com); liczby wątków pojawią się z kolektorem", lastAt: null },
+    { id: "support", label: "Polutek Support", kind: "info", detail: "tylko odnośnik do skrzynki (support.polutek.com); liczby wątków pojawią się z kolektorem", lastAt: null },
   ];
 }
 

@@ -9,7 +9,7 @@ import { APP_EMAIL_TAG } from "../infrastructure/resend-email.transport";
 
 /**
  * Delivery events we act on. Opens and clicks are not tracked (tracking is off in Resend), and
- * incoming mail goes to PP Support, not here (MX is Cloudflare Email Routing since 2026-10-02).
+ * incoming mail goes to Polutek Support, not here (MX is Cloudflare Email Routing since 2026-10-02).
  * See https://resend.com/docs/dashboard/webhooks/event-types.
  */
 export const HANDLED_RESEND_EVENTS = [
@@ -23,7 +23,7 @@ export const HANDLED_RESEND_EVENTS = [
 ] as const;
 
 /**
- * The Resend account (and so its webhooks) is shared with PP Support. Only mail this app sent carries
+ * The Resend account (and so its webhooks) is shared with Polutek Support. Only mail this app sent carries
  * the `app=pawelperfect` tag; anything else is acknowledged and ignored, so a bounce on a support
  * reply can never block a user here.
  */

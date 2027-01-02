@@ -1,4 +1,4 @@
-# PP Support: ustawia wartosci marki w konfiguracji instalacji (tabela installation_configs).
+# Polutek Support: ustawia wartosci marki w konfiguracji instalacji (tabela installation_configs).
 # Uruchamiane przez apply-brand.sh (rails runner). Idempotentne. Nie dotyka planu/licencji (INSTALLATION_PRICING_PLAN itd.).
 require 'json'
 
@@ -13,9 +13,9 @@ values = {
   'TERMS_URL' => cfg.fetch('termsUrl'),
   'PRIVACY_URL' => cfg.fetch('privacyUrl'),
   # ?v= omija cache przegladarki po zmianie pliku logo (podbij wartosc po zmianie assets)
-  'LOGO' => '/brand-assets/logo.svg?v=pp1',
-  'LOGO_DARK' => '/brand-assets/logo_dark.svg?v=pp1',
-  'LOGO_THUMBNAIL' => '/brand-assets/logo_thumbnail.svg?v=pp1',
+  'LOGO' => '/brand-assets/logo.svg?v=ps1',
+  'LOGO_DARK' => '/brand-assets/logo_dark.svg?v=ps1',
+  'LOGO_THUMBNAIL' => '/brand-assets/logo_thumbnail.svg?v=ps1',
   # false: panel nie dokleja domyslnych ikon/opisu/manifestu producenta; ikony i manifest dodaje warstwa Cloudflare (workers/support-brand)
   'DISPLAY_MANIFEST' => false,
   # wbudowany widget wsparcia producenta (konsola super-admina): puste = nie ladowac

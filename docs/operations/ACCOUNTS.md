@@ -15,7 +15,7 @@ Oznaczenia: **DO POTWIERDZENIA** = informacja z dokumentów repo, której nie sp
 | **GitHub** | repozytorium (źródło prawdy), prywatne | aktywne; Actions: `ci.yml` sprawdza PR-y (od 2026-11-24) | `gh` na komputerze właściciela; `GITHUB_TOKEN` puste | nie da się pobrać kodu na nowy serwer; zapas: klon na komputerze właściciela |
 | **Stripe** | napiwki, webhook, zwroty | aktywne, tryb live | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (+ opcjonalnie `PREMIUM_PASS_STRIPE_*`, niżej) | okno napiwku nie działa; film i konta nie są dotknięte |
 | **Amazon SES (AWS)** | główny nadawca poczty od 2026-10-11 | aktywne, dostęp produkcyjny | `SES_SMTP_USER`, `SES_SMTP_PASS`, `EMAIL_PROVIDER=ses` | poczta spada na Resend (jeśli klucz działa) |
-| **Resend** | poczta awaryjna, wysyłka PP Support, alerty serwera i strażnika | aktywne, plan darmowy | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SMTP_PASSWORD` (PP Support), `/etc/serwerek/alert.env` | PP Support nie odpowiada klientom, brak alertów, brak poczty awaryjnej |
+| **Resend** | poczta awaryjna, wysyłka Polutek Support, alerty serwera i strażnika | aktywne, plan darmowy | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SMTP_PASSWORD` (Polutek Support), `/etc/serwerek/alert.env` | Polutek Support nie odpowiada klientom, brak alertów, brak poczty awaryjnej |
 | **Postmark** | rezerwa dostawcy poczty | skonfigurowany, nieużywany | `POSTMARK_SERVER_TOKEN`, `POSTMARK_WEBHOOK_*` (jeśli ustawione) | nic |
 | **Google** | klient OAuth logowania (One Tap), Workspace (do anulowania), Gmail właściciela | stan niejasny | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | logowanie Google przestaje działać (hasło i klucz dostępu zostają) |
 | **Rejestratory domen** | `pawelperfect.com` (Cloudflare Registrar), `pawelperfect.pl` (home.pl, porzucona) | patrz rozdz. 3 | konsole rejestratorów | wygaśnięcie `.com` = śmierć projektu (adres, poczta, klucze dostępu) |
@@ -72,10 +72,10 @@ Konta „centralne”, bez których nie odzyskasz reszty (rozdz. 5): skrzynka `p
 
 ### 2.6 Resend
 
-- **Do czego:** poczta awaryjna aplikacji, wysyłka PP Support (SMTP, klucz `pp-support-smtp`), alerty serwera (`/etc/serwerek/alert.env`), mail strażnika `pp-watchdog`, webhook zdarzeń (`/api/webhooks/resend`). Domena `pawelperfect.com` zweryfikowana (region `eu-west-1`); domena `pawelperfect.pl` usunięta 2026-10-07.
-- **Poświadczenia:** `RESEND_API_KEY` (aplikacja), osobne klucze wysyłkowe: alerty (`alert.env`), `SMTP_PASSWORD` w `.env` PP Support, `WATCHDOG_RESEND_API_KEY` (Worker), `RESEND_WEBHOOK_SECRET`.
-- **Rozliczenia:** plan darmowy: 100 maili/dobę i 3000/mies., dzielone przez aplikację, alerty i PP Support. Plan Pro dopiero przy starcie publicznym (decyzja właściciela, „nic za pieniądze”).
-- **Gdy wygaśnie:** klucz unieważniony = PP Support nie wysyła odpowiedzi, serwer nie wysyła alertów (`health.sh`), strażnik nie wysyła maili, awaria SES nie ma zapasu. **To jest cicha zależność krytyczna dla nadzoru.**
+- **Do czego:** poczta awaryjna aplikacji, wysyłka Polutek Support (SMTP, klucz `pp-support-smtp`), alerty serwera (`/etc/serwerek/alert.env`), mail strażnika `pp-watchdog`, webhook zdarzeń (`/api/webhooks/resend`). Domena `pawelperfect.com` zweryfikowana (region `eu-west-1`); domena `pawelperfect.pl` usunięta 2026-10-07.
+- **Poświadczenia:** `RESEND_API_KEY` (aplikacja), osobne klucze wysyłkowe: alerty (`alert.env`), `SMTP_PASSWORD` w `.env` Polutek Support, `WATCHDOG_RESEND_API_KEY` (Worker), `RESEND_WEBHOOK_SECRET`.
+- **Rozliczenia:** plan darmowy: 100 maili/dobę i 3000/mies., dzielone przez aplikację, alerty i Polutek Support. Plan Pro dopiero przy starcie publicznym (decyzja właściciela, „nic za pieniądze”).
+- **Gdy wygaśnie:** klucz unieważniony = Polutek Support nie wysyła odpowiedzi, serwer nie wysyła alertów (`health.sh`), strażnik nie wysyła maili, awaria SES nie ma zapasu. **To jest cicha zależność krytyczna dla nadzoru.**
 - **Logowanie / 2FA:** konsola Resend; adres konta i 2FA: brak danych w repo.
 
 ### 2.7 Postmark
@@ -89,7 +89,7 @@ Konta „centralne”, bez których nie odzyskasz reszty (rozdz. 5): skrzynka `p
 - **Klient OAuth logowania** (`GOOGLE_CLIENT_ID`/`_SECRET`): autoryzowane źródło `https://www.pawelperfect.com`, przekierowanie `https://www.pawelperfect.com/api/auth/callback/google`. Projekt: `pawelperfect-ai` w organizacji `pawelperfect.pl` (stara lokalizacja) albo osobisty projekt `polutek` na `pawel.perfect@gmail.com` (docelowa; przeniesienie to krok właściciela, `GOOGLE_ACCESS.md`). **Który projekt trzyma działający klient i czy ekran zgody jest opublikowany (a nie „Testing”): DO POTWIERDZENIA.**
 - **Google Workspace:** admin `hello@pawelperfect.com`; domena główna Workspace to `pawelperfect.pl` (porzucona, wygasła 2026-10-03), `pawelperfect.com` jest domeną dodatkową. Poczta nie idzie już przez Workspace od 2026-10-02. Stan subskrypcji: `HANDOFF-SERVER-AGENT.md` §4 (2026-10-05) mówi „anulowany”, `scripts/ops/briefing.config.json` (2026-10-09) „do anulowania po przeniesieniu klienta OAuth”: **DO POTWIERDZENIA**. Koszt do czasu anulowania: brak danych w repo.
 - **Konto usługi** `ai-agent@pawelperfect-ai.iam.gserviceaccount.com` z delegowaniem domeny: nieaktualne po anulowaniu Workspace (klucz w `google-ai-agent.json`; do usunięcia).
-- **Gmail `pawel.perfect@gmail.com`:** konto-klucz (rozdz. 5): jedyny adres w polityce Access, archiwum poczty PP Support, odbiorca alertów i maili o nowych kontach (`NEW_USER_NOTIFY_EMAIL`), adres kodów PIN.
+- **Gmail `pawel.perfect@gmail.com`:** konto-klucz (rozdz. 5): jedyny adres w polityce Access, archiwum poczty Polutek Support, odbiorca alertów i maili o nowych kontach (`NEW_USER_NOTIFY_EMAIL`), adres kodów PIN.
 - **Search Console / weryfikacja domeny:** nie sprawdzano (`GOOGLE_ACCESS.md`); rekordy `google-site-verification` do przejrzenia.
 - **2FA:** `ADMIN-PANEL.md` zaleca weryfikację dwuetapową Google na `pawel.perfect@gmail.com`, bo jest drugim czynnikiem panelu; czy włączona: brak danych w repo.
 - **Gdy wygaśnie:** utrata projektu z klientem OAuth wyłącza logowanie Google; hasło i klucze dostępu (RP ID `pawelperfect.com`) zostają.
@@ -136,7 +136,7 @@ Gdzie leży komplet kluczy i sekretów (folder na pulpicie właściciela, INDEKS
 
 | Rzecz | Dlaczego krytyczna | Stan zabezpieczenia |
 |---|---|---|
-| Skrzynka `pawel.perfect@gmail.com` | kody PIN Cloudflare Access (panel, PP Support), alerty serwera i strażnika, archiwum poczty `support@`, powiadomienia o nowych kontach, prawdopodobnie odzyskiwanie kont zewnętrznych | 2FA: brak danych w repo |
+| Skrzynka `pawel.perfect@gmail.com` | kody PIN Cloudflare Access (panel, Polutek Support), alerty serwera i strażnika, archiwum poczty `support@`, powiadomienia o nowych kontach, prawdopodobnie odzyskiwanie kont zewnętrznych | 2FA: brak danych w repo |
 | Komputer właściciela | jedyny prywatny klucz SSH do serwera, kopia folderu sekretów, klon repo, `gh` | klucz SSH tylko u właściciela (`HANDOFF-SERVER-AGENT.md` §4); drugi klucz awaryjny zaproponowany w `docs/audit/2026-10-03/audit-ops.md`, wykonanie: brak danych w repo |
 | Klucz prywatny `age` | bez niego kopie w R2 są nieczytelne | druga kopia offline: **otwarta praca** |
 | Folder sekretów agenta (`/root/.ai-secrets/`) | tokeny Cloudflare, Hetzner, Stripe, Resend, SES; kopie konfiguracji Cloudflare | **nie jest w kopii R2**; kopia właściciela poza serwerem |
@@ -153,7 +153,7 @@ Gdzie leży komplet kluczy i sekretów (folder na pulpicie właściciela, INDEKS
 | 2026-11 (połowa) | próg „30 dni” wieku domeny dla reputacji poczty (Microsoft) | `EMAIL_SES.md` | agent przy odprawie | informacyjnie; dziś testy Outlooka wstrzymane |
 | ok. 2027-04 | koniec kredytów AWS dla nowego konta (200 USD na 6 miesięcy) | `MAILING-WARMUP.md` + data założenia konta | właściciel | wnioskowanie; data założenia konta AWS: brak danych w repo |
 | **2027-09-30** | **wygaśnięcie domeny `pawelperfect.com`** | RDAP 2026-10-12 | właściciel (Cloudflare Registrar) | odnowić z zapasem >= 30 dni; sprawdzić automatyczne odnawianie i ważność karty |
-| 2027-10-02 | wygaśnięcie service tokenu Access `support-mail-ingest` | `SUPPORT-CENTER.md` §5 | właściciel / agent | po wygaśnięciu poczta przestaje trafiać do PP Support (zostaje archiwum Gmail); odnowić w Zero Trust i ponownie wdrożyć `polutek-support-mail` |
+| 2027-10-02 | wygaśnięcie service tokenu Access `support-mail-ingest` | `SUPPORT-CENTER.md` §5 | właściciel / agent | po wygaśnięciu poczta przestaje trafiać do Polutek Support (zostaje archiwum Gmail); odnowić w Zero Trust i ponownie wdrożyć `polutek-support-mail` |
 | co rok od założenia | opłata Cloudflare za domenę, ewentualne opłaty rejestratora | brak danych w repo | właściciel | |
 
 ### 6.2 Zdarzenia cykliczne i bez daty
@@ -178,7 +178,7 @@ Gdzie leży komplet kluczy i sekretów (folder na pulpicie właściciela, INDEKS
 
 | Co | Kto / co pilnuje dziś | Jak powiadamia | Luka |
 |---|---|---|---|
-| Strona publiczna, wideo, PP Support, serce serwera | `pp-watchdog` (Worker, co 5 min) i `health.sh` (co 5 min na serwerze) | mail przez Resend na Gmail właściciela, maks. 20 dziennie | zależność od Resend (2.6); nie sprawdza `admin.pawelperfect.com` |
+| Strona publiczna, wideo, Polutek Support, serce serwera | `pp-watchdog` (Worker, co 5 min) i `health.sh` (co 5 min na serwerze) | mail przez Resend na Gmail właściciela, maks. 20 dziennie | zależność od Resend (2.6); nie sprawdza `admin.pawelperfect.com` |
 | Kopie (wiek < 26 h) i test odtworzenia (< 8 dni) | `health.sh` | mail | wygasanie w R2 po 15 dniach nie ma alertu poza „serwer nie działa” |
 | Dysk, RAM, swap, usługi, jednostki `failed`, `reboot-required` | `health.sh` | mail | brak logrotate; brak automatycznych restartów |
 | Termin domeny | tylko skill `odprawa` (RDAP, `scripts/ops/briefing.config.json`) | raport przy ręcznym uruchomieniu | **nikt nie sprawdza, gdy nikt nie uruchamia odprawy**; polegasz na mailach rejestratora (**DO POTWIERDZENIA**, że przychodzą na Gmail) |
@@ -186,7 +186,7 @@ Gdzie leży komplet kluczy i sekretów (folder na pulpicie właściciela, INDEKS
 | Reputacja poczty SES, odbicia, skargi | konsola AWS (maile AWS), lista zawieszeń konta | maile AWS na adres konta (brak danych w repo) | aplikacja nie przetwarza zdarzeń (brak trasy SNS) |
 | Spory i zwroty Stripe | Stripe (maile), panel „Przychody” | mail Stripe | panel tylko na żądanie |
 | Wygaśnięcie service tokenu Access i tokenów API | nikt | brak | ustaw przypomnienie u właściciela (rozdz. 6.1) |
-| Poczta `support@` | PP Support i archiwum Gmail | powiadomienia w panelu i na e-mail | gdy nikt nie czyta, rozmowy czekają (17 > 24 h wg `STATUS.md`) |
+| Poczta `support@` | Polutek Support i archiwum Gmail | powiadomienia w panelu i na e-mail | gdy nikt nie czyta, rozmowy czekają (17 > 24 h wg `STATUS.md`) |
 
 Kto: **automaty** (`health.sh`, `pp-watchdog`), **właściciel** (poczta, rejestrator, Stripe, AWS, Hetzner, 2FA), **przyszły agent** (odprawa `DAILY-BRIEFING.md`, wyłącznie na żywo, bez autonomicznego agenta na serwerze: decyzja 2026-10-04).
 

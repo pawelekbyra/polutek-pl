@@ -11,7 +11,7 @@ Krótka ściąga dla agenta na dyżurze. Szczegóły są w dokumentach, do któr
 
 ## Skąd wiadomo, że jest awaria
 
-- E-mail od `health.sh` (co 5 min na serwerze: dysk, RAM, swap, usługi, kontenery, `/api/health`, PP Support, nieudane timery, wiek kopii) albo od `pp-watchdog` (Worker z zewnątrz: strona, wideo, support, heartbeat serwera): [`SERWEREK.md`](SERWEREK.md) §10.
+- E-mail od `health.sh` (co 5 min na serwerze: dysk, RAM, swap, usługi, kontenery, `/api/health`, Polutek Support, nieudane timery, wiek kopii) albo od `pp-watchdog` (Worker z zewnątrz: strona, wideo, support, heartbeat serwera): [`SERWEREK.md`](SERWEREK.md) §10.
 - Panel administratora: System (stan hosta, kopie, wyniki zadań).
 - Odprawa „co słychać?” ([`DAILY-BRIEFING.md`](DAILY-BRIEFING.md)).
 

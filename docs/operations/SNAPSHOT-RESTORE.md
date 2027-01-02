@@ -5,7 +5,7 @@ Stan: 2026-10-12. Ten plik jest dla agenta (i właściciela), który uruchamia *
 ## Kontekst
 
 - Właściciel zrobił snapshot dysku serwera `serwerek` (Hetzner CPX22: 2 vCPU, 4 GB RAM, 80 GB, Norymberga) i skasował serwer, żeby nie płacić ok. 20 EUR miesięcznie, gdy strona jest w becie (`noindex`) i nikt nad nią nie pracuje.
-- Snapshot zawiera: system, obrazy Dockera i kontenery z bazą (Postgres 17, PP Support, Redis), pliki env (sekrety), konfigurację tunelu Cloudflare, skrypty w `/opt/serwerek/scripts`, jednostki systemd, dokumentację w `/opt/serwerek/docs`.
+- Snapshot zawiera: system, obrazy Dockera i kontenery z bazą (Postgres 17, Polutek Support, Redis), pliki env (sekrety), konfigurację tunelu Cloudflare, skrypty w `/opt/serwerek/scripts`, jednostki systemd, dokumentację w `/opt/serwerek/docs`.
 - **Czego snapshot nie zawiera:** plików wideo i miniatur (są w Cloudflare R2: buckety `polutek`, `polutek-hls`, `polutek-thumbnails*`), kopii zapasowych bazy (R2 `serwerek-backups`, szyfrowane `age`, wygasają po 30 dniach) oraz klucza prywatnego `age`, gdy snapshot nie obejmuje `/root/.ai-secrets/` (klucz leży na serwerze w `/root/.ai-secrets/age/` i w dwóch kopiach na komputerze właściciela (stan 2026-12-02); opis: `deploy/serwerek/RESTORE.md`).
 - Reguły pracy: najpierw `CLAUDE.md` (§0, §8.1, §9). Zmiany na produkcji tylko na wyraźną zgodę właściciela w czacie. Każdą zmianę na serwerze zapisz: `AI_AGENT=<nazwa> ai-log "co i dlaczego"`.
 
@@ -22,7 +22,7 @@ Stan: 2026-10-12. Ten plik jest dla agenta (i właściciela), który uruchamia *
    - **Stripe:** endpoint mógł zostać wyłączony po kilku dniach błędów. Panel Stripe → Developers → Webhooks: włącz i użyj „Resend” dla zdarzeń z okresu przerwy. Potem `GET /api/cron/stripe-reconciliation` (z `CRON_SECRET`).
    - **Resend / SES (SNS) / Postmark:** sprawdź, czy webhooki dostarczają. SES nie zależy od IP serwera.
    - **Google OAuth i Turnstile** nie zależą od adresu serwera.
-9. **Poczta:** wysyłka idzie przez Amazon SES (SMTP po TLS), niezależnie od IP serwera. Własny MTA (`EMAIL_OWN_*`, mail-lab) jest wycofany (2026-11-26 / 2026-12-01), więc rDNS nowego adresu nie jest potrzebny do poczty. Poczta przychodząca: Cloudflare Email Routing → Worker `support-mail-ingest` → PP Support; sprawdź, że wiadomości z okresu przerwy nie odbiły się (nie ma ich w PP Support).
+9. **Poczta:** wysyłka idzie przez Amazon SES (SMTP po TLS), niezależnie od IP serwera. Własny MTA (`EMAIL_OWN_*`, mail-lab) jest wycofany (2026-11-26 / 2026-12-01), więc rDNS nowego adresu nie jest potrzebny do poczty. Poczta przychodząca: Cloudflare Email Routing → Worker `support-mail-ingest` → Polutek Support; sprawdź, że wiadomości z okresu przerwy nie odbiły się (nie ma ich w Polutek Support).
 10. **Kopie zapasowe:** uruchom `/opt/serwerek/scripts/backup.sh` i sprawdź, że 5 plików `.age` trafiło do R2 (`serwerek-backups`). Zrób tak zanim cokolwiek zmienisz. Jednostka `serwerek-backup.timer` robi to nocą o 02:30.
 11. **Ochrona w Hetznerze:** włącz ochronę przed usunięciem i przebudową serwera, sprawdź firewall (`ufw`/Hetzner) i że port 22 jest ograniczony do kluczy.
 12. **Zapis zmian:** wpis do `ai-log`, aktualizacja `STATUS.md` (sekcja o stanie wdrożenia).

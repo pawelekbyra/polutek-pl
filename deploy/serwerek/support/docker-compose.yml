@@ -1,4 +1,4 @@
-# PP Support (wspolna skrzynka obslugi) na serwerku. Zyje na serwerze w /opt/serwerek/apps/pp-support/ (dane: /opt/serwerek/data/pp-support/).
+# Polutek Support (wspolna skrzynka obslugi) na serwerku. Zyje na serwerze w /opt/serwerek/apps/pp-support/ (dane: /opt/serwerek/data/pp-support/).
 # Uklad tam:  docker-compose.yml  .env (600, sekrety, NIE w repo)  overrides/ (nadpisania marki, ten katalog z repo)
 # Wszystko slucha tylko na 127.0.0.1; droga publiczna: Cloudflare Tunnel -> 127.0.0.1:3010 (za Access).
 # Runbook: docs/operations/SUPPORT-CENTER.md. Architektura: docs/architecture/support-center.md.
@@ -16,7 +16,7 @@ x-pp-support: &pp-support
       condition: service_healthy
   volumes:
     - /opt/serwerek/data/pp-support/storage:/app/storage
-    # Marka PP Support: pojedyncze pliki nadpisywane woluminami (read-only), zob. SUPPORT-CENTER.md "Marka".
+    # Marka Polutek Support: pojedyncze pliki nadpisywane woluminami (read-only), zob. SUPPORT-CENTER.md "Marka".
     - ./overrides/config/schedule.yml:/app/config/schedule.yml:ro
     - ./overrides/config/locales/zz_pp_support.yml:/app/config/locales/zz_pp_support.yml:ro
     - ./overrides/views/super_admin/application/_javascript.html.erb:/app/app/views/super_admin/application/_javascript.html.erb:ro

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// WYSYŁKA odpowiedzi do klienta z PP Support (wiadomość publiczna w rozmowie = e-mail do klienta).
+// WYSYŁKA odpowiedzi do klienta z Polutek Support (wiadomość publiczna w rozmowie = e-mail do klienta).
 // Domyślnie podgląd (nic nie wysyła): PEŁNY adres odbiorcy, temat, ostatnia wiadomość klienta (niezaufana) i PEŁNA treść
 // odpowiedzi z odciskiem. Wysyłka wymaga --yes oraz --to=<adres> i --sha=<odcisk> dokładnie takich, jak w podglądzie,
 // który właściciel zatwierdził w czacie: inna treść albo inny odbiorca = nic nie wychodzi.
@@ -25,7 +25,7 @@ import {
   runSupportOperation,
 } from './lib.mjs';
 
-export const HELP = `Wysyłka odpowiedzi do klienta z PP Support. Domyślnie podgląd (pełna treść i adresat), nic nie wysyła.
+export const HELP = `Wysyłka odpowiedzi do klienta z Polutek Support. Domyślnie podgląd (pełna treść i adresat), nic nie wysyła.
   node scripts/ops/actions/send-reply.mjs --conversation=<nr> --file=<plik.txt>
   node scripts/ops/actions/send-reply.mjs --conversation=<nr> --file=<plik.txt> --to=<adres> --sha=<odcisk> --yes
       wysyłka (tylko po zatwierdzeniu treści przez właściciela; --to i --sha z podglądu)
@@ -49,7 +49,7 @@ export async function sendAction({ opts, input }, deps = {}) {
   const recipient = conv.senderEmail ?? null;
   const problems = [];
   if (!recipient) problems.push('Rozmowa nie ma adresu e-mail odbiorcy.');
-  else if (!isPlainEmail(recipient)) problems.push('Adres odbiorcy rozmowy wygląda nietypowo: wyślij ręcznie z panelu PP Support.');
+  else if (!isPlainEmail(recipient)) problems.push('Adres odbiorcy rozmowy wygląda nietypowo: wyślij ręcznie z panelu Polutek Support.');
   else if (isAutomatedSender(recipient)) problems.push('Odbiorca to adres automatyczny (no-reply, raporty, mailer-daemon): nie odpowiadam.');
   if (input.to && recipient && input.to.toLowerCase() !== recipient.toLowerCase()) problems.push('--to nie zgadza się z adresem odbiorcy tej rozmowy.');
   if (input.sha && input.sha !== sha) problems.push(`--sha=${input.sha} nie zgadza się z odciskiem tej treści (${sha}): treść zmieniła się od podglądu.`);
