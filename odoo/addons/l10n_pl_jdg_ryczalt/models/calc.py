@@ -76,7 +76,7 @@ class CalcContext:
 
     def donations(self, today):
         """Darowizny (poza przychodem): sumy dziś/miesiąc/rok oraz największa suma od jednego darczyńcy w oknie
-        kilku lat wobec limitu z reguł (SD-Z2). Szacunek, nie porada podatkowa."""
+        kilku lat wobec limitu z reguł (SD-3). Szacunek, nie porada podatkowa."""
         self.env.flush_all()
         cr = self.env.cr
         flt = (self.company.id, DONATION_KIND, self.include_test)
@@ -92,12 +92,14 @@ class CalcContext:
         day, month, year, count = cr.fetchone()
         limit = self.rules.num("donation.limit_pln", today)
         years = int(self.rules.num("donation.window_years", today))
+        # sumuje się rok ostatniej wpłaty i N pełnych lat przed nim, nie kroczące N*12 miesięcy
+        since = dt.date(today.year - years, 1, 1)
         cr.execute(
             """SELECT donor_key, SUM(pln_amount) AS total FROM jdg_income_entry
                 WHERE company_id = %s AND kind = %s AND state = 'posted' AND (%s OR NOT is_test)
-                  AND donor_key IS NOT NULL AND income_date > %s AND income_date <= %s
+                  AND donor_key IS NOT NULL AND income_date >= %s AND income_date <= %s
              GROUP BY donor_key ORDER BY total DESC LIMIT 1""",
-            flt + (engine.add_months(today, -12 * years), today))
+            flt + (since, today))
         top = cr.fetchone()
         top_total = dec(top[1]) if top else ZERO
         pct, level = engine.threshold_level(top_total, limit)
@@ -105,11 +107,11 @@ class CalcContext:
             "today": num(dec(day)), "month": num(dec(month)), "year": num(dec(year)), "count": int(count),
             "tips_as_income": bool(self.profile.tips_as_income),
             "limit": num(limit), "window_years": years, "top_total": num(top_total), "pct": round(pct, 1), "level": level,
-            "text": "Największa suma od jednego darczyńcy w ostatnich %d latach: %s zł z limitu %s zł." % (
-                years, _money(top_total), _money(limit, 0)),
-            "sdz2": "Po przekroczeniu limitu darowizn od jednej osoby w oknie %d lat sprawdź obowiązek zgłoszenia SD-Z2 "
-                    "do urzędu skarbowego (szczegóły w raporcie ODPOWIEDZI.md; do potwierdzenia z księgowym). "
-                    "Limit %s zł to parametr w tabeli reguł." % (years, _money(limit, 0)),
+            "text": "Największa suma od jednego darczyńcy od 1 stycznia %d r.: %s zł z limitu %s zł." % (
+                since.year, _money(top_total), _money(limit, 0)),
+            "sdz2": "Po przekroczeniu limitu darowizn od jednej osoby (rok ostatniej wpłaty i %d lat przed nim) od obcej "
+                    "osoby składa się zeznanie SD-3 i płaci podatek od nadwyżki (SD-Z2 dotyczy tylko najbliższej rodziny); "
+                    "potwierdź z księgowym. Limit %s zł to parametr w tabeli reguł." % (years, _money(limit, 0)),
         }
 
     def oss_totals(self, today):
@@ -393,14 +395,28 @@ class CalcContext:
             basis = ZERO  # nowy rok: przychód narastająco zaczyna się od zera
         else:
             basis = max(ZERO, self.cum(ref) - self.social_paid(ref))
+        return self._health_due(basis, m)
+
+    def health_annual_extra(self, upto):
+        """Szacunek dopłaty z rozliczenia rocznego za miesiące roku do `upto`: rok rozlicza się według progu
+        z przychodu całego roku, więc miesiące sprzed przekroczenia progu też drożeją."""
+        first = max(dt.date(upto.year, 1, 1), engine.month_start(self.profile.start_date))
+        basis = max(ZERO, self.cum(upto) - self.social_paid(upto))
+        extra, month = ZERO, first
+        while month <= upto:
+            extra += max(ZERO, self._health_due(basis, month).amount - self.health_for_month(month).amount)
+            month = engine.add_months(month, 1)
+        return extra
+
+    def _health_due(self, basis, month):
         return engine.health_due(
             basis,
-            avg_wage=self.rules.num("gus_avg_wage_q4", m),
-            min_wage=self.rules.num("min_wage", m),
-            rate_pct=self.rules.num("health.rate_pct", m),
-            limits=tuple(dec(x) for x in self.rules.json("health.tier_limits", m)),
-            tiers=tuple(dec(x) for x in self.rules.json("health.tier_pct", m)),
-            min_pct_of_min_wage=self.rules.num("health.min_pct_of_min_wage", m),
+            avg_wage=self.rules.num("gus_avg_wage_q4", month),
+            min_wage=self.rules.num("min_wage", month),
+            rate_pct=self.rules.num("health.rate_pct", month),
+            limits=tuple(dec(x) for x in self.rules.json("health.tier_limits", month)),
+            tiers=tuple(dec(x) for x in self.rules.json("health.tier_pct", month)),
+            min_pct_of_min_wage=self.rules.num("health.min_pct_of_min_wage", month),
         )
 
     # ------------------------------------------------------------------ podatek
@@ -441,7 +457,8 @@ class CalcContext:
                     "advance": computed, "due_date": due_date, "recorded": self.recorded_advances(ps, pe),
                 }
             recorded = None if rate_override is not None else self.recorded_advances(ps, pe)
-            prev_sum += recorded if recorded is not None else computed
+            # niedopłata zostaje długiem swojego okresu (nie wchodzi drugi raz do następnego), nadpłata się zalicza
+            prev_sum += computed if recorded is None else max(recorded, computed)
         raise UserError("Nie znaleziono okresu zaliczki zaczynającego się %s." % start)
 
     def month_figures(self, month):
@@ -494,6 +511,11 @@ class CalcContext:
         else:
             text = "Po przekroczeniu %s zł przychodu składka zdrowotna wyniesie %s zł miesięcznie (dziś %s zł)." % (
                 _money(limit, 0), _money(after.amount), _money(health_now.amount))
+        if basis > limits[0]:
+            extra = self.health_annual_extra(upto)
+            if extra > ZERO:
+                text += (" Rozliczenie roczne policzy według wyższego progu także wcześniejsze miesiące: szacunkowa "
+                         "dopłata %s zł po zakończeniu roku (odłóż ją; termin potwierdź z księgowym)." % _money(extra))
         items.append({
             "key": "health", "title": "Składka zdrowotna: próg %s zł" % _money(limit, 0), "value": num(basis),
             "limit": num(limit), "pct": round(pct, 1), "level": level, "unit": "zł", "text": text,

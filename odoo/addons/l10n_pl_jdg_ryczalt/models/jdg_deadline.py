@@ -189,7 +189,8 @@ class JdgDeadline(models.Model):
                     if pe < profile.start_date:
                         continue
                     raw = engine.month_end(engine.add_months(pe.replace(day=1), 1))
-                    add("oss:%s" % ps.strftime("%Y-%m"), "oss", "Deklaracja OSS za %s kwartał %d" % (ROMAN[(ps.month - 1) // 3], ps.year), raw)
+                    add("oss:%s" % ps.strftime("%Y-%m"), "oss", "Deklaracja OSS za %s kwartał %d" % (ROMAN[(ps.month - 1) // 3], ps.year), raw,
+                        bump=False)  # terminy OSS nie przesuwają się z dni wolnych
 
         # koniec ulgi na start (30 dni wcześniej i w dniu zmiany)
         if profile.uses_ulga_na_start and profile.ulga_end_date:
@@ -293,9 +294,30 @@ class JdgDeadline(models.Model):
         else:
             return
         deadline = self.sudo().search([("company_id", "=", payment.company_id.id), ("key", "=", key), ("state", "=", "todo")], limit=1)
+        if deadline and payment.kind == "income_tax_advance" and not self._advance_covered(payment, profile, deadline):
+            return  # częściowa zaliczka: przypomnienia o reszcie mają zostać
         if deadline:
             deadline.action_done()
             deadline.write({"done_on": payment.paid_on})
+
+    @api.model
+    def _advance_covered(self, payment, profile, deadline):
+        """Czy wpłaty zaliczki za okres płatności pokrywają należność (zamrożoną, a gdy okres otwarty: wyliczoną)."""
+        start, end = engine.period_bounds(payment.for_month, profile.advance_rhythm)
+        company = payment.company_id
+        frozen = self.env["jdg.tax.advance"].sudo().search([
+            ("company_id", "=", company.id), ("date_from", "=", start), ("date_to", "=", end)], limit=1)
+        if frozen:
+            due = frozen.advance_due
+        else:
+            try:
+                due = float(CalcContext(self.env, profile, end).period_advance(start, end)["advance"])
+            except UserError:  # brak reguły: zostaje szacunek z kalendarza
+                due = deadline.amount_estimate
+        paid = sum(self.env["jdg.contribution.payment"].sudo().search([
+            ("company_id", "=", company.id), ("kind", "=", "income_tax_advance"),
+            ("for_month", ">=", start), ("for_month", "<=", end)]).mapped("amount"))
+        return paid >= due - 0.005
 
     # ------------------------------------------------------------------ cron dzienny
 

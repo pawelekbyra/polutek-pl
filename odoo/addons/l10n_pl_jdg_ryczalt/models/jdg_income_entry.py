@@ -22,6 +22,11 @@ DONATION_KIND = "donation"
 
 # Po zaksięgowaniu wolno zmienić wyłącznie te pola (notatki). Reszta: tylko wpis korygujący.
 MUTABLE_AFTER_POST = {"note", "country_code", "buyer_type"}
+# Pola nadawane przez system: nie przyjmujemy ich z zewnątrz (`readonly` działa tylko w interfejsie, nie przez RPC).
+# Kod modułu zapisuje je przez super().write().
+POSTING_FIELDS = {"state", "seq_no", "entry_year", "posted_on", "posted_by"}
+COMPUTED_FIELDS = {"pln_amount", "tax_base_pln", "fee_pln", "vat_rate_pct", "vat_net", "vat_shadow", "vat_due",
+                   "fx_source", "fx_rate_id"}
 
 GUARD_SQL = """
 CREATE OR REPLACE FUNCTION jdg_income_entry_guard() RETURNS trigger AS $$
@@ -43,6 +48,9 @@ BEGIN
         OR NEW.rate_pct IS DISTINCT FROM OLD.rate_pct OR NEW.is_test IS DISTINCT FROM OLD.is_test
         OR NEW.external_ref IS DISTINCT FROM OLD.external_ref OR NEW.income_category IS DISTINCT FROM OLD.income_category
         OR NEW.donor_key IS DISTINCT FROM OLD.donor_key OR NEW.reverses_id IS DISTINCT FROM OLD.reverses_id OR NEW.fee_pln IS DISTINCT FROM OLD.fee_pln
+        OR NEW.fee_amount IS DISTINCT FROM OLD.fee_amount OR NEW.vat_rate_pct IS DISTINCT FROM OLD.vat_rate_pct
+        OR NEW.vat_net IS DISTINCT FROM OLD.vat_net OR NEW.vat_shadow IS DISTINCT FROM OLD.vat_shadow
+        OR NEW.vat_due IS DISTINCT FROM OLD.vat_due
     ) THEN
         RAISE EXCEPTION 'jdg: zaksiegowany wpis przychodu (id=%) jest niezmienny (append-only). Dodaj wpis korygujacy.', OLD.id;
     END IF;
@@ -243,17 +251,21 @@ class JdgIncomeEntry(models.Model):
         return vals
 
     @api.model
-    def _vat_values(self, kind, pln_amount, income_date, company=None):
+    def _vat_values(self, kind, pln_amount, income_date, company=None, origin=None):
         """VAT „w cieniu” dla wpisu: brutto x stawka / (100 + stawka). Gdy firma jest czynnym podatnikiem VAT, VAT jest
-        faktycznie należny, a przychód ryczałtowy (`tax_base_pln`) to kwota netto. Darowizny: bez VAT."""
+        faktycznie należny, a przychód ryczałtowy (`tax_base_pln`) to kwota netto. Darowizny: bez VAT.
+        Korekta (`origin` = wpis korygowany) bierze stawkę i należność VAT z niego, nie z dzisiejszego statusu firmy."""
         company = company or self.env.company
         if kind not in TAXABLE_KINDS:
             return {"vat_rate_pct": 0.0, "vat_net": 0.0, "vat_shadow": 0.0, "vat_due": False}
-        rate = engine.dec(self.env["jdg.tax.rule"]._lookup("vat.shadow_rate_pct", income_date, company).value_num)
+        if origin:
+            rate = engine.dec(origin.vat_rate_pct)
+        else:
+            rate = engine.dec(self.env["jdg.tax.rule"]._lookup("vat.shadow_rate_pct", income_date, company).value_num)
         gross = engine.dec(pln_amount)
         vat = engine.jdg_round(gross * rate / (100 + rate))
         net = gross - vat
-        due = self.env["jdg.profile"]._get(company).vat_status == "active"
+        due = origin.vat_due if origin else self.env["jdg.profile"]._get(company).vat_status == "active"
         vals = {"vat_rate_pct": float(rate), "vat_net": float(net), "vat_shadow": float(vat), "vat_due": due}
         if due:
             vals["tax_base_pln"] = float(net)
@@ -297,13 +309,16 @@ class JdgIncomeEntry(models.Model):
         for vals in vals_list:
             if vals.get("state") == "posted":
                 raise UserError("Wpis tworzymy jako roboczy, a potem go księgujemy (akcja 'Zaksięguj').")
+            for name in POSTING_FIELDS - {"state"}:
+                vals.pop(name, None)
             currency = self.env["res.currency"].browse(vals["currency_id"]) if vals.get("currency_id") else pln
             income_date = fields.Date.to_date(vals.get("income_date")) or fields.Date.context_today(self)
             manual = vals.get("fx_rate") if (vals.get("fx_rate") and currency != pln and not vals.get("fx_rate_id")) else None
             vals.update(self._money_values(
                 currency, income_date, vals.get("amount", 0.0), vals.get("fee_amount", 0.0), manual, vals.get("fx_table_no")))
             company = self.env["res.company"].browse(vals["company_id"]) if vals.get("company_id") else self.env.company
-            vals.update(self._vat_values(vals.get("kind", "sale"), vals["pln_amount"], income_date, company))
+            vals.update(self._vat_values(vals.get("kind", "sale"), vals["pln_amount"], income_date, company,
+                                         self.browse(vals.get("reverses_id"))))
             vals.setdefault("currency_id", currency.id)
             if vals.get("rate_pct") in (None, False):
                 vals["rate_pct"] = self._default_rate_pct()
@@ -314,8 +329,12 @@ class JdgIncomeEntry(models.Model):
     _MONEY_TRIGGERS = {"currency_id", "income_date", "amount", "fee_amount", "fx_rate", "fx_table_no", "kind"}
 
     def write(self, vals):
+        forbidden = (POSTING_FIELDS | COMPUTED_FIELDS) & set(vals)
+        if forbidden:
+            raise UserError("Tych pól nie zmienia się ręcznie, nadaje je system (księgowanie: 'Zaksięguj'): %s."
+                            % ", ".join(sorted(forbidden)))
         posted = self.filtered(lambda e: e.state == "posted")
-        if posted and not self.env.context.get("jdg_posting"):
+        if posted:
             blocked = set(vals) - MUTABLE_AFTER_POST - {"write_uid", "write_date", "pln_currency_id"}
             if blocked:
                 raise UserError(
@@ -330,17 +349,19 @@ class JdgIncomeEntry(models.Model):
                 is_test = vals["is_test"] if "is_test" in vals else entry.is_test
                 if not is_test:
                     self.env["jdg.period"]._assert_open(entry.company_id, day, "Wpis przychodu")
+        # kurs wpisany ręcznie przetrwa edycję, dopóki nie zmienia się waluta ani data
+        new_date = fields.Date.to_date(vals.get("income_date"))
+        kept_rates = {} if "fx_rate" in vals else {
+            e.id: e.fx_rate for e in self if e.fx_source == "manual"
+            and vals.get("currency_id", e.currency_id.id) == e.currency_id.id and (new_date or e.income_date) == e.income_date}
         res = super().write(vals)
-        if self._MONEY_TRIGGERS & set(vals) and not self.env.context.get("jdg_posting"):
+        if self._MONEY_TRIGGERS & set(vals):
             for entry in self.filtered(lambda e: e.state == "draft"):
-                if "fx_rate" in vals and entry.currency_id.name != "PLN" and vals["fx_rate"] and "currency_id" not in vals \
-                        and "income_date" not in vals:
-                    manual = vals["fx_rate"]
-                else:
-                    manual = None
+                manual = vals.get("fx_rate") if "fx_rate" in vals else kept_rates.get(entry.id)
                 new = self._money_values(entry.currency_id, entry.income_date, entry.amount, entry.fee_amount, manual,
                                          entry.fx_table_no)
-                new.update(self._vat_values(entry.kind, new["pln_amount"], entry.income_date, entry.company_id))
+                new.update(self._vat_values(entry.kind, new["pln_amount"], entry.income_date, entry.company_id,
+                                            entry.reverses_id))
                 super(JdgIncomeEntry, entry).write(new)
         return res
 
@@ -389,7 +410,7 @@ class JdgIncomeEntry(models.Model):
                 "SELECT COALESCE(MAX(seq_no), 0) + 1 FROM jdg_income_entry WHERE company_id = %s AND entry_year = %s",
                 (entry.company_id.id, year))
             seq_no = self.env.cr.fetchone()[0]
-            entry.with_context(jdg_posting=True).write({
+            super(JdgIncomeEntry, entry).write({
                 "state": "posted", "seq_no": seq_no, "entry_year": year,
                 "posted_on": fields.Datetime.now(), "posted_by": self.env.user.id,
             })
@@ -406,7 +427,8 @@ class JdgIncomeEntry(models.Model):
             new = self._money_values(entry.currency_id, entry.income_date, entry.amount, entry.fee_amount, None,
                                      entry.fx_table_no)
             if new.get("fx_source") != "missing":
-                new.update(self._vat_values(entry.kind, new["pln_amount"], entry.income_date, entry.company_id))
+                new.update(self._vat_values(entry.kind, new["pln_amount"], entry.income_date, entry.company_id,
+                                            entry.reverses_id))
                 super(JdgIncomeEntry, entry).write(new)  # z pominięciem write(), które liczyłoby kwoty drugi raz
                 resolved |= entry
         for entry in resolved.filtered("post_when_rate_ready"):

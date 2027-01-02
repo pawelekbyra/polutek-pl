@@ -79,7 +79,7 @@ Gotowe: 2 (kursy NBP), 3 (zamykanie okresów, alerty, terminy).
 ## Ograniczenia i pytania do księgowego
 Stawka ryczałtu (8,5/12/15%) [N], moment zmiany progu zdrowotnej [N], definicja dochodu dla Małego ZUS Plus [N], kurs NBP (dzień
 roboczy przed przychodem) [PR], odliczanie Funduszu Pracy [N], zwroty i spory (miesiąc pomniejszenia) [N], różnice kursowe z wypłat
-Stripe [N], darowizny a przychód i SD-Z2 [N], VAT/OSS dla zwolnionego [N], W na 2027 (do komunikatu GUS) [N].
+Stripe [N], darowizny a przychód i SD-3 [N], VAT/OSS dla zwolnionego [N], W na 2027 (do komunikatu GUS) [N].
 Pełna lista: `SPEC.md` sekcja 8 (poza repozytorium) i tabela reguł (pole „Źródło i uwagi”).
 
 ## Faktury (iteracja 4)

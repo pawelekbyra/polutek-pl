@@ -38,7 +38,7 @@
                             Na dzień
                             <input type="date" class="form-control form-control-sm" t-att-value="state.onDate" t-on-change="onDateChange"/>
                         </label>
-                        <button t-if="state.onDate" class="btn btn-link btn-sm p-0" t-on-click="resetDate">dziś</button>
+                        <button t-if="state.pickedDate" class="btn btn-link btn-sm p-0" t-on-click="resetDate">dziś</button>
                         <label t-if="d.meta.test_entries or state.includeTest" class="o_jdg_inline" title="Wpisy testowe nie wchodzą do prawdziwych obliczeń. Włącz, żeby zobaczyć je na pulpicie.">
                             <input type="checkbox" t-att-checked="state.includeTest" t-on-change="onToggleTest"/>
                             Pokaż dane testowe

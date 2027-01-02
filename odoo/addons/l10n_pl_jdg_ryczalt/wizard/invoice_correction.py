@@ -49,6 +49,10 @@ class JdgInvoiceCorrectionWizard(models.TransientModel):
         invoice = self.invoice_id
         if invoice.state != "issued" or invoice.doc_type != "invoice":
             raise UserError("Korektę wystawia się do wystawionej faktury sprzedaży.")
+        # szkic nie zmniejsza jeszcze "pozostaje na fakturze", więc drugie przejście dopisałoby drugi zwrot
+        if invoice.correction_ids.filtered(lambda c: c.state == "draft"):
+            raise UserError("Do tej faktury jest już szkic korekty. Otwórz go (przycisk „Korekty” na fakturze) i wystaw "
+                            "albo usuń, zanim zrobisz następną.")
         entry = self.refund_entry_id
         if not entry:
             if self.amount <= 0:

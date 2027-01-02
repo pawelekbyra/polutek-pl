@@ -53,8 +53,15 @@ echo "== 3/5 instalacja lub aktualizacja w bazie $DB"
 STATE="$(docker exec odoo-db-1 psql -U odoo -d "$DB" -Atc "select state from ir_module_module where name='${ADDON}'" || true)"
 if [ "$STATE" = "installed" ]; then FLAG="-u"; else FLAG="-i"; fi
 echo "   tryb: $FLAG (stan: ${STATE:-brak})"
-docker exec odoo-odoo-1 odoo -d "$DB" "$FLAG" "$ADDON" --stop-after-init --no-http --workers=0 --max-cron-threads=0 2>&1 \
-  | grep -E "ERROR|CRITICAL|Traceback|modules loaded|jdg" | tail -30 || true
+LOG="${BACKUPS}/${ADDON}-${STAMP}.log"
+STATUS=0
+docker exec odoo-odoo-1 odoo -d "$DB" "$FLAG" "$ADDON" --stop-after-init --no-http --workers=0 --max-cron-threads=0 \
+  >"$LOG" 2>&1 || STATUS=$?
+grep -E "ERROR|CRITICAL|Traceback|modules loaded|jdg" "$LOG" | tail -30 || true
+# po nieudanym -u stan modułu może zostać "installed", więc liczy się kod wyjścia i log
+if [ "$STATUS" -ne 0 ] || grep -qE " CRITICAL |Failed to (load|initialize)" "$LOG"; then
+  echo "Aktualizacja modułu nie powiodła się (kod $STATUS, log: $LOG)"; false
+fi
 docker exec odoo-db-1 psql -U odoo -d "$DB" -Atc "select state from ir_module_module where name='${ADDON}'" | grep -qx installed
 
 echo "== 4/5 restart Odoo i zdrowie"

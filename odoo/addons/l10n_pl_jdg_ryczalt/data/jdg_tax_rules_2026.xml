@@ -336,7 +336,7 @@
             <field name="confidence">N</field>
             <field name="state">active</field>
             <field name="source_url">https://isap.sejm.gov.pl</field>
-            <field name="source_note">Decyzja właściciela: napiwki i wsparcie bez świadczenia zwrotnego to darowizny, nie przychód ryczałtowy (wyrok NSA z 7.07.2026, III FSK 113/26: SYGNATURA DO WERYFIKACJI). Limit kwoty wolnej od podatku od spadków i darowizn dla grupy zerowej 5 733 zł (suma od jednej osoby w oknie 5 lat) oraz obowiązek zgłoszenia SD-Z2: do potwierdzenia z księgowym (raport ODPOWIEDZI.md).</field>
+            <field name="source_note">Decyzja właściciela: napiwki i wsparcie bez świadczenia zwrotnego to darowizny, nie przychód ryczałtowy (wyrok NSA z 7.07.2026, III FSK 113/26: SYGNATURA DO WERYFIKACJI). Limit kwoty wolnej od podatku od spadków i darowizn dla III grupy (osoby obce) 5 733 zł: suma od jednej osoby z roku ostatniego nabycia i 5 lat przed nim; po przekroczeniu zeznanie SD-3 i podatek od nadwyżki (SD-Z2 dotyczy tylko najbliższej rodziny). Do potwierdzenia z księgowym.</field>
             <field name="description">Alert na pulpicie, gdy suma darowizn od jednego darczyńcy zbliża się do limitu.</field>
         </record>
 

@@ -15,7 +15,7 @@ export class JdgTaxes extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ loading: true, error: null, data: null, period: "", onDate: "", includeTest: false, openWhy: {} });
+        this.state = useState({ loading: true, error: null, data: null, period: "", onDate: "", pickedDate: "", includeTest: false, openWhy: {} });
         this.fmt = { money: formatMoney, num: formatNumber, pct: formatPct };
         onWillStart(() => this.load());
     }
@@ -26,7 +26,7 @@ export class JdgTaxes extends Component {
             const data = await this.orm.call("jdg.dashboard", "get_taxes", [], {
                 period_start: this.state.period || false,
                 include_test: this.state.includeTest,
-                on_date: this.state.onDate || false,
+                on_date: this.state.pickedDate || false,
             });
             if (data.error) {
                 this.state.error = data.error;
@@ -35,9 +35,7 @@ export class JdgTaxes extends Component {
                 this.state.error = null;
                 this.state.data = data;
                 this.state.period = data.period;
-                if (!this.state.onDate) {
-                    this.state.onDate = data.meta.date;
-                }
+                this.state.onDate = data.meta.date;
             }
         } catch (e) {
             this.state.error = "Nie udało się pobrać danych. Spróbuj ponownie.";
@@ -52,7 +50,7 @@ export class JdgTaxes extends Component {
     }
 
     onDateChange(ev) {
-        this.state.onDate = ev.target.value;
+        this.state.onDate = this.state.pickedDate = ev.target.value;
         this.state.period = "";
         this.load();
     }
