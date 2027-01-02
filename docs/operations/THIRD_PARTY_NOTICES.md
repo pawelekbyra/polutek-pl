@@ -41,3 +41,9 @@ The four placeholder videos ("Film testowy 1-4") use CC0 / public-domain clips f
 | Film testowy 2 | "Overlooking a forest creek in the Tsimpsean Peninsula" (Extemporalist) | CC0 |
 | Film testowy 3 | "Running Stream Of Water" (jLasWilson, via Pixabay) | CC0 |
 | Film testowy 4 | "Winter Timelapse of Clouds Roiling over Rimrock on Okanagan Mountain" | CC0 |
+
+## Silnik Polutek Support (Chatwoot Community Edition)
+
+Obraz `pp-support:<wersja>` na serwerze to lokalny tag oficjalnego obrazu `chatwoot/chatwoot:v<wersja>-ce` (MIT Expat, Copyright (c) 2017-2026 Chatwoot Inc.; bez katalogu `enterprise/`). Wersja 4.21.0: `sha256:e27f75dd02652da0da511d5f19cf025272ef883937be5e6da145b4e136232a95`.
+
+Aktualizacja: `docker pull` i `docker tag` nowej wersji; porownanie plikow z `overrides/` z oryginalami w nowym obrazie; proba migracji na kopii bazy w odizolowanej sieci (`docker network create --internal`), bez Sidekiqa; potem kopia bazy, `docker compose --profile tools run --rm prepare`, `docker compose up -d`, `./apply-brand.sh`. Powrot: stary tag obrazu i odtworzenie bazy z kopii (migracje nie sa cofane).

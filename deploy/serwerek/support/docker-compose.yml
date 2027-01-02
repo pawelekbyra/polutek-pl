@@ -6,7 +6,7 @@
 name: pp-support
 
 x-pp-support: &pp-support
-  image: pp-support:4.18.0 # lokalny tag obrazu opisanego w docs/operations/THIRD_PARTY_NOTICES.md (tam tez aktualizacja)
+  image: pp-support:4.21.0 # lokalny tag obrazu opisanego w docs/operations/THIRD_PARTY_NOTICES.md (tam tez aktualizacja)
   restart: unless-stopped
   env_file: ./.env
   depends_on:
@@ -20,8 +20,8 @@ x-pp-support: &pp-support
     - ./overrides/config/schedule.yml:/app/config/schedule.yml:ro
     - ./overrides/config/locales/zz_pp_support.yml:/app/config/locales/zz_pp_support.yml:ro
     - ./overrides/views/super_admin/application/_javascript.html.erb:/app/app/views/super_admin/application/_javascript.html.erb:ro
-    - ./overrides/views/super_admin/application/_navigation.html.erb:/app/app/views/super_admin/application/_navigation.html.erb:ro
-    - ./overrides/views/super_admin/devise/sessions/new.html.erb:/app/app/views/super_admin/devise/sessions/new.html.erb:ro
+    - ./overrides/views/super_admin/application/_brand.html.erb:/app/app/views/super_admin/application/_brand.html.erb:ro
+    - ./overrides/views/super_admin/application/_standalone.html.erb:/app/app/views/super_admin/application/_standalone.html.erb:ro
     - ./overrides/views/mailers/account_notification/account_deletion_for_inactivity.liquid:/app/app/views/mailers/administrator_notifications/account_notification_mailer/account_deletion_for_inactivity.liquid:ro
     - ./overrides/views/mailers/account_notification/account_deletion_user_initiated.liquid:/app/app/views/mailers/administrator_notifications/account_notification_mailer/account_deletion_user_initiated.liquid:ro
     - ./overrides/views/mailers/account_compliance/account_deleted.liquid:/app/app/views/mailers/administrator_notifications/account_compliance_mailer/account_deleted.liquid:ro
